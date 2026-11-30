@@ -397,6 +397,7 @@ function drawStore(skyKey, y0, y1, t, peak) { // 매장 벽, 창밖, 간판 아�
   if (peak) fillRect(0, y0, W, y1 - y0, `rgba(255,79,100,${0.06 + 0.05 * Math.sin(t * 6)})`);
 }
 function drawLoc(loc, t) { // 이벤트 배경
+  if (window.ART && ART.bg && !ART.bg[loc] && ART.bgAlias && ART.bgAlias[loc]) loc = ART.bgAlias[loc]; // 그림이 없는 장소는 비슷한 배경으로
   const bp = window.ART && ART.bg && ART.bg[loc], bi = bp ? getImg(bp) : null;
   if (bi) {
     const k = Math.max(W / bi.naturalWidth, H / bi.naturalHeight);

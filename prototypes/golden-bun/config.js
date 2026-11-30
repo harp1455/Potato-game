@@ -130,6 +130,8 @@ window.CONFIG = {
   affA: { value: 2, min: 0, max: 10, step: 1 },
   affB: { value: 1, min: 0, max: 10, step: 1 },
   affDaily: { value: 1, min: 0, max: 5, step: 1 },            // 일상 장면 한 번
+  affWeekend: { value: 3, min: 0, max: 10, step: 1 },         // 주말 약속 한 번 (호감 단계부터)
+  beforeRiderEvery: { value: 3, min: 1, max: 10, step: 1 },   // 며칠에 한 번 출근 전 장면이 오늘의 라이더와의 장면이 되는가
   // 근무 중 잡담과 퇴근 후 약속
   chatAt: { value: 80, min: 10, max: 200, step: 5 },          // 파트너가 말을 거는 시각 (근무 시작 뒤 초, 한산할 때만)
   chatTime: { value: 12, min: 4, max: 30, step: 1 },          // 대답을 기다려 주는 시간 (초)
@@ -178,7 +180,14 @@ window.ART = {
     hall: 'assets/bg/hall.webp',
     home: 'assets/bg/home.webp',
     street: 'assets/bg/street.webp',
+    river: 'assets/bg/river.webp',
+    rooftop: 'assets/bg/rooftop.webp',
+    car: 'assets/bg/car.webp',
+    park: 'assets/bg/park.webp',
+    cinema: 'assets/bg/cinema.webp',
   },
+  // 아직 그림이 없는 장소는 비슷한 배경을 빌려 쓴다 (bg 에 그 장소의 그림을 넣으면 그 그림이 쓰인다)
+  bgAlias: { river: 'street', rooftop: 'street', car: 'street', park: 'street', cinema: 'bar' },
   // 이벤트 CG: 이벤트 id(story.js) -> 파일. 있으면 그 이벤트 동안 스탠딩 자리에 표시된다.
   cg: {},
 };
