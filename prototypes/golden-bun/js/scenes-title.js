@@ -3,6 +3,8 @@
 // Date: 2026-11-25
 // 장면: 시작 화면
 'use strict';
+// 시작 화면의 크루 배치: [크루, 가운데 x, 한 변, 아래 끝 y, 등장 지연, 들어오는 쪽(-1 왼쪽, 1 오른쪽, 0 아래)]. 뒷줄부터 그린다
+const TITLE_CREW = [['gwangsik', 125, 350, 655, 0.1, -1], ['gwancheol', 457, 350, 655, 0.1, 1], ['minjun', 305, 380, 830, 0.04, -1], ['seongdo', 635, 380, 830, 0, 1]];
 scenes.title = {
   keys: { Enter: 'start', KeyC: 'continue' },
   act(id) {
@@ -25,10 +27,12 @@ scenes.title = {
     clear(UI.brand); ctx.globalAlpha = 0.38; uiBands(0, 0, W, 800, UI.brandL, t); ctx.globalAlpha = 1;
     // 키 비주얼: 크루 넷이 겹쳐 서고, 아래를 크림색 판이 덮는다. 그림이 없으면 버니를 크게
     if (artKey('seongdo', 'smile')) {
-      [['gwancheol', 648, 420, 0.12, 1], ['minjun', 138, 450, 0.06, -1], ['gwangsik', 548, 450, 0.06, 1], ['seongdo', 350, 530, 0, 0]].forEach(([id, cx, size, wait, dir]) => {
+      // 뒷줄 둘(광식, 관철)은 조금 높이, 앞줄 둘(민준, 성도)은 그 사이 아래에: 네 얼굴이 모두 화면 안에서 겹치지 않는다
+      TITLE_CREW.forEach(([id, cx, size, bottom, wait, dir], k) => {
+        if (k === 2) { fillRect(0, 612, W, 160, UI.brandD); fillRect(0, 600, W, 14, UI.brandL); } // 뒷줄과 앞줄 사이의 카운터: 뒷줄 그림의 아래 끝을 가린다
         const p = easeOut((T - 0.12 - wait) / tune.titleCrewIn);
         if (p <= 0 || !artKey(id, 'smile')) return;
-        ctx.globalAlpha = p; drawChar(id, 'smile', cx + dir * (1 - p) * 90, 812 + (dir ? 0 : (1 - p) * 36), size); ctx.globalAlpha = 1;
+        ctx.globalAlpha = p; drawChar(id, 'smile', cx + dir * (1 - p) * 90, bottom + (dir ? 0 : (1 - p) * 36), size); ctx.globalAlpha = 1;
       });
     } else {
       const p = easeOut((T - 0.12) / tune.titleCrewIn);

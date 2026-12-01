@@ -97,7 +97,16 @@ scenes.after = { // 마감 후: 누구와 시간을 보낼까
         const req = x.kind === 'request';
         btn(x.id, 24, y, 672, CH, req ? UI.pinkL : UI.card, null, () => {
           if (cr) drawPortrait(x.who, req ? 'smile' : 'neutral', 38, y + 14, PW, CH - 28, null, { shadow: 0, r: 16 });
-          else { rr(38, y + 14, PW, CH - 28, 16, UI.pinkL, null); drawHeart(38 + PW / 2, y + CH / 2, 3.2); }
+          else { // 내가 먼저 제안하기: 오늘 제안할 수 있는 크루의 치비가 나란히 서고 그 위에 작은 하트가 떠 있다
+            const can = a.present.filter(p => relIdx(sv.aff[p]) >= 1), bh = CH - 28, n = Math.max(1, can.length), ch = Math.min(bh * 0.8, PW / n * 1.15);
+            rr(38, y + 14, PW, bh, 16, UI.pinkL, null);
+            ctx.save(); ctx.beginPath(); ctx.roundRect(38, y + 14, PW, bh, 16); ctx.clip();
+            rr(38, y + 14 + bh - 30, PW, 30, 0, '#ffd0de', null);
+            can.forEach((id, k) => { const cx = 38 + PW * (k + 0.5) / n; if (ART.chibi && ART.chibi[id]) drawChibi(id, cx, y + 14 + bh - 8, ch); else drawPortrait(id, 'smile', cx - ch * 0.42, y + 14 + bh - ch * 0.84 - 10, ch * 0.84, ch * 0.84, null, { shadow: 0, r: 14 }); });
+            const hb = Math.sin(state.t * 2.2) * 3;
+            if (can.length > 1) drawHeart(38 + PW / 2, y + 44 + hb, 1.1); else { drawHeart(38 + PW - 34, y + 46 + hb, 1.0); drawHeart(38 + 30, y + 70 - hb, 0.7); }
+            ctx.restore();
+          }
           menuNum(i + 1, 62, y + 38);
           if (x.kind === 'event') {
             const isNew = !!nextStory(x.who), lock = lockedStory(x.who);
@@ -114,7 +123,9 @@ scenes.after = { // 마감 후: 누구와 시간을 보낼까
             text('터치해서 같이 가기', tx, y + CH - 46, 20, UI.pinkD, 'left');
           } else if (x.kind === 'invite') {
             text('내가 먼저 제안하기', tx, y + 88, 28, UI.ink, 'left', true);
-            text('커피, 산책, 밥, 술, 집 놀러 가기', tx, y + 132, 20, UI.ink2, 'left');
+            const can = a.present.filter(p => relIdx(sv.aff[p]) >= 1);
+            text(can.map(id => STORY.crew[id].name).join(', ') + '에게 약속을 청해요', tx, y + 130, 22, UI.ink2, 'left');
+            uiTag(tx, y + 172, '커피 · 산책 · 밥 · 술 한잔', UI.pinkL, UI.pinkD, { size: 20 });
           } else { // who
             text(`${cr.name}에게 제안하기`, tx, y + 88, 28, UI.ink, 'left', true);
             relLine(x.who, tx, y + 132);
