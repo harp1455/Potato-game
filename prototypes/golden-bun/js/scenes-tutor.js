@@ -188,49 +188,48 @@ scenes.tutor = {
     const dim = T.dimFrom + ((goal ? tune.tutDim : say ? tune.tutDimSay : 0) - T.dimFrom) * m;
     T.spotNow = spot; T.dimNow = dim;
     if (dim > 0.005) {
-      ctx.fillStyle = `rgba(16,28,56,${dim})`; ctx.beginPath(); ctx.rect(0, 0, W, H);
+      ctx.fillStyle = rgbA('#101826', dim); ctx.beginPath(); ctx.rect(0, 0, W, H); // UI.scrim 과 같은 색, 진하기만 단계에 맞춘다
       if (spot) ctx.roundRect(spot[0] - 8, spot[1] - 8, spot[2] + 16, spot[3] + 16, 22);
       ctx.fill('evenodd');
     }
-    if (spot) { // 목표 둘레를 도는 테두리
-      const k = 9 + 3 * Math.sin(t * 7), hot = T.nudge > 0;
-      ctx.save(); ctx.beginPath(); ctx.roundRect(spot[0] - k, spot[1] - k, spot[2] + k * 2, spot[3] + k * 2, 24);
-      ctx.strokeStyle = C.white; ctx.lineWidth = hot ? 11 : 7; ctx.stroke();
-      ctx.setLineDash([26, 18]); ctx.lineDashOffset = -t * 70; ctx.strokeStyle = hot ? C.cherry : C.sunD; ctx.lineWidth = hot ? 11 : 7; ctx.stroke();
-      ctx.restore();
+    if (spot) { // 목표 둘레의 테두리: 흰 선 하나가 천천히 숨쉰다. 다른 곳을 누르면 체리색으로 번쩍
+      const k = 9 + 3 * Math.sin(t * 5), hot = T.nudge > 0;
+      ctx.beginPath(); ctx.roundRect(spot[0] - k, spot[1] - k, spot[2] + k * 2, spot[3] + k * 2, 24);
+      ctx.strokeStyle = hot ? UI.cherry : say ? '#ffffff' : UI.brand; ctx.lineWidth = hot ? 6 : 4; ctx.stroke();
       if (!say && r.ripple !== false) { // 해 보기: 누를 곳에 번지는 터치 표시
         const zr = (r.spot && tg && zoneRects[tg]) || spot, cx = zr[0] + zr[2] / 2, cy = zr[1] + zr[3] / 2; // 비추는 네모와 누를 버튼이 다르면 버튼 쪽에
-        for (let i = 0; i < 2; i++) { const p = (t * 1.1 + i * 0.5) % 1; ctx.globalAlpha = (1 - p) * 0.85; ell(cx, cy, 12 + 34 * p, 12 + 34 * p, null, C.white, 9); ell(cx, cy, 12 + 34 * p, 12 + 34 * p, null, C.cherry, 5); }
+        for (let i = 0; i < 2; i++) { const p = (t * 1.1 + i * 0.5) % 1; ctx.globalAlpha = (1 - p) * 0.9; ell(cx, cy, 12 + 34 * p, 12 + 34 * p, null, '#ffffff', 7); ell(cx, cy, 12 + 34 * p, 12 + 34 * p, null, UI.brand, 3.5); }
         ctx.globalAlpha = 1;
       }
     }
     drawToast(d, 506); // 알림은 말풍선 칸에 가리지 않게 카운터 위에
-    // 성도의 얼굴과 말풍선
+    // 성도의 얼굴과 말풍선: 흰 카드 + 얼굴 칸 + 이름 태그
     const cr = STORY.crew[STORY.tutorial.coach], py = T.panelFrom + (TUT_SLOT[tutPanelSlot(r, goal)] - T.panelFrom) * m;
     T.panelNow = py;
-    panel(8, py, 704, TUT_PANEL_H, 24, C.white, C.white, { shadow: 6, stroke: shade(cr.color, -0.12), lw: 4 });
+    uiCard(8, py, 704, TUT_PANEL_H, { r: 24 });
     drawPortrait(STORY.tutorial.coach, (s && st.altF && st.altF[s]) || st.f || 'smile', 18, py + 9, 124, 100, null, { shadow: 0, r: 16, zoom: 1.0 });
-    panel(24, py + 84, 62, 28, 14, cr.color, cr.color, { shadow: 0, lip: false }); textO(cr.name, 55, py + 99, 20, C.white, C.ink, 4);
+    uiTag(80, py + 96, cr.name, cr.color, luma(cr.color) > 0.68 ? UI.ink : '#ffffff', { align: 'center', size: 20, h: 28 });
     const txt = tutText(st, s);
     let size = 24, lines = wrap(txt, 540, size, true);
     if (lines.length > 2) { size = 22; lines = wrap(txt, 540, size, true); }
-    const lh = size === 24 ? 32 : 27, top = lines.length > 2 ? py + 21 : py + 44 - (lines.length - 1) * lh / 2;
+    const lh = size === 24 ? 32 : 27, top = lines.length > 2 ? py + 21 : py + 42 - (lines.length - 1) * lh / 2;
     ctx.globalAlpha = clamp((T.clock - T.moveT) / 0.15, 0.25, 1);
-    lines.slice(0, 3).forEach((l, j) => text(l, 156, top + j * lh, size, C.ink, 'left', true));
+    lines.slice(0, 3).forEach((l, j) => text(l, 156, top + j * lh, size, UI.ink, 'left', true));
     ctx.globalAlpha = 1;
-    const parts = STORY.tutorial.steps.reduce((a, x) => Math.max(a, x.p || 0), 0); // 작은 진행 표시 (예: 3/9)
-    rr(644, py + 88, 54, 24, 12, '#eef2f6', null); text(`${st.p || parts}/${parts}`, 671, py + 101, 20, C.ink2, 'center', true);
+    const parts = STORY.tutorial.steps.reduce((a, x) => Math.max(a, x.p || 0), 0), cur = st.p || parts; // 진행 점: 지난 묶음은 브랜드색, 지금은 길쭉하게
+    let dx = 698;
+    for (let i = parts; i >= 1; i--) { const w = i === cur ? 18 : 8; dx -= w; rr(dx, py + 97, w, 8, 4, i < cur ? UI.brand : i === cur ? UI.ink : UI.line, null); dx -= 5; }
     if (say) {
-      const on = T.age >= tune.tutSayLock, bx = 624 + (on ? Math.sin(t * 6) * 3 : 0);
-      ctx.globalAlpha = on ? 1 : 0.35; text(U.next, 606, py + 101, 20, C.cherryD, 'right', true); poly([bx - 8, py + 93, bx + 6, py + 101, bx - 8, py + 109], C.cherry, null); ctx.globalAlpha = 1;
-    } else text(U.doIt, 632, py + 101, 20, C.mintD, 'right', true);
+      const on = T.age >= tune.tutSayLock, bx = dx - 10 + (on ? Math.sin(t * 6) * 3 : 0);
+      ctx.globalAlpha = on ? 1 : 0.35; text(U.next, dx - 26, py + 101, 20, UI.ink2, 'right', true); uiIcon('arrow', bx, py + 101, 18, UI.cherry); ctx.globalAlpha = 1;
+    } else uiTag(dx - 6, py + 101, U.doIt, UI.mintL, UI.mintD, { align: 'right', size: 20, h: 28 });
     if (T.cheer) { // 칭찬 한마디
-      const c = T.cheer, k = easeBack(c.age / 0.18) * clamp((tune.tutCheer - c.age) / 0.2, 0, 1);
+      const c = T.cheer, k = popScale(c.age, 0.3, 0.14) * easeOut(c.age / 0.12), a = clamp((tune.tutCheer - c.age) / 0.2, 0, 1);
       setFont(26, true); const w = ctx.measureText(c.text).width + 48;
-      at(700 - w / 2, py - 20, k, () => { /* 두 줄짜리 말풍선의 첫 줄 끝을 가리지 않게 칸 위로 올려 띄운다 */ panel(-w / 2, -25, w, 50, 25, C.sun, C.sunD, { shadow: 4 }); textO(c.text, 0, 1, 26, C.white, C.ink, 6); }, -0.05);
+      ctx.globalAlpha = a; at(700 - w / 2, py - 20, k, () => { /* 두 줄짜리 말풍선의 첫 줄 끝을 가리지 않게 칸 위로 올려 띄운다 */ rr(-w / 2, -25, w, 50, 25, UI.brand, null); text(c.text, 0, 1, 26, UI.ink, 'center', true); }, -0.04); ctx.globalAlpha = 1;
     }
     if (say) zone('tut_next', 0, 0, W, H); // 설명: 화면 어디를 눌러도 다음
     const armed = T.skipArm > 0; // 건너뛰기는 늘 맨 위에
-    btn('tut_skip', 500, 8, 208, 54, armed ? C.sun : C.white, armed ? C.sunD : C.steel, () => text(armed ? U.skipSure : U.skip, 604, 36, 22, C.ink, 'center', true), { r: 16, shadow: 3 });
+    uiBtn('tut_skip', 500, 8, 208, 54, armed ? U.skipSure : U.skip, armed ? 'primary' : 'ghost', { size: 22, icon: armed ? null : 'skip', lip: 4 });
   },
 };

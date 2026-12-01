@@ -7,19 +7,25 @@ scenes.figures = {
   keys: {}, act() {},
   update(dt) { state.t += dt; },
   draw() {
-    checker(0, 0, W, H, 60, C.paper, '#e3f7f1');
-    text('손님', W / 2, 40, 28, C.ink, 'center', true);
-    CUSTOMER_NAMES.forEach((n, i) => { drawCustomer(i, 76 + i * 118, 270, ['happy', 'ok', 'angry', 'ok', 'happy'][i], 0.8); text(n, 76 + i * 118, 296, 20, C.ink); });
-    drawItem('bag', 664, 220, 0.9); text('배달', 664, 296, 20, C.ink);
-    text('크루 (임시 스탠딩)', W / 2, 344, 28, C.ink, 'center', true);
-    CREW_IDS.forEach((id, i) => {
-      const x = 130 + (i % 3) * 230, y = 500 + Math.floor(i / 3) * 250;
-      drawCrewBust(id, x, y, 0.62, ['smile', 'neutral', 'neutral', 'smile', 'smile', 'smile'][i]); text(STORY.crew[id].name, x, y + 112, 22, C.ink, 'center', true);
+    clear(UI.paper);
+    const cap = (s, x, y) => text(s, x, y, 20, UI.ink2, 'center', true), title = (s, y) => { text(s, 36, y, 26, UI.ink, 'left', true); fillRect(36, y + 22, W - 72, 1.5, UI.line); };
+    title('손님 10종 · 기분 3가지', 30);
+    FIG_PEOPLE.forEach((K, i) => { // art-figures.js 의 손님 열 명: 줄마다 다섯, 기분을 돌려 가며
+      const x = 84 + (i % 5) * 138, y = 180 + Math.floor(i / 5) * 170;
+      drawCustomer(i, x, y, ['happy', 'ok', 'angry'][(i + Math.floor(i / 5)) % 3], 0.74); cap(K.name, x, y + 36);
     });
-    text('메뉴와 재료', W / 2, 900, 28, C.ink, 'center', true);
-    ITEMS.forEach((id, i) => { drawItem(id, 56 + i * 101, 980, 0.9); text(itemName(id).replace('골든번(피클 빼기)', '피클 빼기').replace('아이스크림 콘', '콘'), 56 + i * 101, 1044, 20, C.ink); });
-    Object.keys(STORY.ingredients).forEach((id, i) => { drawItem(id, 66 + i * 118, 1120, 0.8); text(STORY.ingredients[id], 66 + i * 118, 1172, 20, C.ink); });
-    drawBunny(360, 1226, 0.9);
+    title('크루 (스탠딩이 없을 때의 흉상)', 428);
+    CREW_IDS.forEach((id, i) => {
+      const x = 84 + i * 110;
+      drawCrewBust(id, x, 540, 0.36, ['smile', 'neutral', 'neutral', 'smile', 'smile', 'smile'][i % 6]); cap(STORY.crew[id].name, x, 612);
+    });
+    title('메뉴', 650);
+    ITEMS.concat('bag').forEach((id, i) => { drawItem(id, 62 + i * 85, 730, 0.86); cap(id === 'bag' ? '배달' : itemName(id).replace('골든번(피클 빼기)', '피클 빼기').replace('아이스크림 콘', '콘').replace('골든번버거', '골든번'), 62 + i * 85, 792); });
+    title('재료', 836);
+    Object.keys(STORY.ingredients).concat('special', 'trash').forEach((id, i) => { drawItem(id, 62 + i * 85, 912, 0.8); cap(id === 'trash' ? '버리기' : ingName(id), 62 + i * 85, 966); });
+    title('아이콘', 1010);
+    drawBunny(80, 1100, 0.9); drawStar(200, 1096, 34, UI.brand, -0.15); drawCoin(300, 1096, 28); drawHeart(400, 1096, 1.6); drawBolt(490, 1096, 1.5, true); drawBolt(560, 1096, 1.5, false);
+    ['pin', 'heart', 'bolt', 'clock', 'coin', 'star', 'check', 'lock', 'skip', 'auto', 'log', 'pause', 'close', 'arrow'].forEach((n, i) => uiIcon(n, 60 + i * 46, 1200, 26, UI.ink));
   },
 };
 
@@ -29,9 +35,13 @@ scenes.pause = {
   update() {},
   draw() {
     drawPlay(); zones = []; zoneRects = {};
-    ctx.fillStyle = 'rgba(26,38,52,0.78)'; ctx.fillRect(0, 0, W, H);
-    textO('일시정지', 360, 470, 60, C.white, C.ink, 10);
-    labelBtn('resume', 150, 570, 420, 104, '계속하기', C.sun, C.sunD, 36);
-    labelBtn('mute', 150, 704, 420, 90, muted ? '소리 켜기' : '소리 끄기', C.white, C.steel, 30, false);
+    uiScrim();
+    const p = stagger(0);
+    enter(p);
+    uiCard(110, 430, 500, 372);
+    uiIcon('pause', 360, 482, 30, UI.ink3); text('일시정지', 360, 530, 36, UI.ink, 'center', true);
+    uiBtn('resume', 150, 584, 420, 96, '계속하기', 'primary');
+    uiBtn('mute', 150, 700, 420, 76, muted ? '소리 켜기' : '소리 끄기', 'ghost', { size: 26 });
+    enterEnd();
   },
 };

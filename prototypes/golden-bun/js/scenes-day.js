@@ -1,42 +1,62 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Question: 파트너 크루와 함께 피크타임을 넘기는 영업 루프가 3일 동안 재미있는가?
 // Date: 2026-11-25
-// 장면: 파트너 선택, 마감 후 선택
+// 장면: 파트너 선택, 마감 후 선택 (+ 메뉴 화면이 같이 쓰는 작은 부품)
 'use strict';
+// ---- 메뉴 화면이 같이 쓰는 작은 부품 (정산·주간 평가·주말도 쓴다) ---------------------------------
+// menuNum(n, x, y, bg, fg): 키 번호를 적은 작은 원(지름 28)
+function menuNum(n, x, y, bg = UI.card, fg = UI.ink) { ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.fill(); text(String(n), x, y + 1, 20, fg, 'center', true); }
+// menuTop(title, sub, band, bandH): 색 띠가 깔린 화면 머리. 크림 바탕 위쪽에 옅은 색 띠(band)를 크게 깔고 제목(36)과 보조 문구(22)를 얹는다
+function menuTop(title, sub, band, bandH = 330) {
+  clear(UI.paper); fillRect(0, 0, W, bandH, band);
+  ctx.globalAlpha = 0.5; uiBands(0, 0, W, bandH, UI.paper, 0); ctx.globalAlpha = 1;
+  text(title, 360, sub ? 56 : 72, 36, UI.ink, 'center', true);
+  if (sub) text(sub, 360, 102, 22, UI.ink2, 'center');
+}
+// relLine(id, x, y): 관계 이모지 + 단계 이름 (20, 보조 글자)
+function relLine(id, x, y, align = 'left') { const R = relOf(id); text(`${R.e} ${R.label}`, x, y, 20, UI.ink2, align); }
+
 scenes.pick = {
   keys: { Digit1: 'p0', Digit2: 'p1', Digit3: 'p2', Digit4: 'p3' },
   act(id) { const k = PARTNERS[Number(id[1])]; if (k) { startDay(k); sfx.choice(); startBefore(k); } },
   update(dt) { state.t += dt; },
   draw() {
     const sv = state.save, sh = shiftOf(sv), rid = riderOf(sv), rc = STORY.crew[rid], ss = seasonOf(sv);
-    checker(0, 0, W, H, 60, '#e8fbf6', '#d6f5ec');
+    clear(UI.paper);
     header(`${sv.week}주차 ${sv.day}일 · ${sh.name}조 ${String(sh.hour).padStart(2, '0')}:00`, '오늘의 파트너를 선택하세요');
-    panel(20, 156, 680, 76, 20, C.white, C.white, { shadow: 4 });
-    drawChibi(rid, 76, 230, 70);
-    text(`오늘의 라이더 ${rc.name}`, 134, 182, 22, C.ink, 'left', true); text(rc.station, 134, 210, 20, C.ink2, 'left');
+    // 오늘의 라이더와 시즌 메뉴: 카드 하나에 좌우로
+    enter(stagger(0));
+    uiCard(20, 156, 680, 88);
+    drawChibi(rid, 70, 240, 74);
+    text('오늘의 라이더', 118, 184, 20, UI.ink2, 'left'); text(rc.name, 118, 214, 26, UI.ink, 'left', true);
+    uiTag(118 + 26 * rc.name.length + 12, 214, rc.station, UI.mintL, UI.mintD);
+    fillRect(408, 174, 1.5, 52, UI.line);
     curSeason = ss;
-    if (ss) { drawItem('season', 420, 194, 0.6); text('이번 주 시즌 메뉴', 456, 182, 20, C.cherryD, 'left', true); text(ss.name, 456, 210, 22, C.ink, 'left', true); }
-    else text(`시즌 메뉴는 ${tune.seasonWeek}주차부터`, 686, 196, 20, C.ink2, 'right');
+    if (ss) { drawItem('season', 452, 200, 0.62); text('이번 주 시즌 메뉴', 494, 184, 20, UI.cherryD, 'left'); text(ss.name, 494, 214, 24, UI.ink, 'left', true); }
+    else { text('시즌 메뉴', 430, 184, 20, UI.ink2, 'left'); text(`${tune.seasonWeek}주차부터 나와요`, 430, 214, 22, UI.ink3, 'left'); }
+    enterEnd();
     PARTNERS.forEach((id, i) => {
-      const cr = STORY.crew[id], R = relOf(id), x = 20 + (i % 2) * 350, y0 = 248 + Math.floor(i / 2) * 474;
-      const p = easeBack((state.sceneT - i * 0.05) / 0.35), y = y0 + (1 - p) * 60;
-      if (state.sceneT < i * 0.05) return;
-      ctx.globalAlpha = clamp(p, 0, 1);
-      btn('p' + i, x, y, 330, 460, C.white, C.white, () => {
-        drawPortrait(id, 'neutral', x + 12, y + 12, 306, 296, null, { shadow: 0, r: 14, zoom: 1.5 });
-        ell(x + 36, y + 36, 18, 18, cr.color, C.white, 4); textO(String(i + 1), x + 36, y + 37, 22, C.white, C.ink, 4);
-        text(cr.full, x + 16, y + 338, 28, C.ink, 'left', true); text(cr.role, x + 314, y + 340, 20, C.ink2, 'right');
-        rr(x + 12, y + 362, 306, 38, 12, shade(cr.color, 0.7), null);
-        text(cr.station, x + 165, y + 382, 20, C.ink, 'center', true);
-        text(`${R.e} ${R.label}`, x + 16, y + 428, 22, C.ink, 'left', true); text(`같이 근무 ${sv.count[id]}회`, x + 314, y + 428, 20, C.ink2, 'right');
-      }, { r: 22 });
-      ctx.globalAlpha = 1;
+      const cr = STORY.crew[id], x = 20 + (i % 2) * 350, y = 260 + Math.floor(i / 2) * 458;
+      enter(stagger(i + 1));
+      btn('p' + i, x, y, 330, 442, UI.card, null, () => {
+        drawPortrait(id, 'neutral', x + 10, y + 10, 310, 262, null, { shadow: 0, r: 16, zoom: 1.5 });
+        menuNum(i + 1, x + 34, y + 34);
+        text(cr.full, x + 18, y + 306, 28, UI.ink, 'left', true); uiTag(x + 312, y + 306, cr.role, UI.paper2, UI.ink2, { align: 'right' });
+        uiTag(x + 18, y + 350, cr.station, shade(cr.color, 0.8), shade(cr.color, -0.45), { size: 22 });
+        fillRect(x + 18, y + 382, 294, 1.5, UI.line);
+        relLine(id, x + 18, y + 410); text(`같이 근무 ${sv.count[id]}회`, x + 312, y + 410, 20, UI.ink2, 'right');
+      }, { r: UI.rCard, stroke: UI.line, lw: 1.5 });
+      enterEnd();
     });
-    text('체력', 250, 1236, 22, C.ink, 'right', true); staminaRow(284, 1236, sv.stamina, 1.2);
-    if (sv.stamina <= tune.staminaLow) text('지쳐서 조리가 느려져요', 590, 1236, 20, C.cherryD, 'center', true);
+    enter(stagger(5));
+    const low = sv.stamina <= tune.staminaLow, sx = low ? 150 : 268;
+    text('체력', sx, 1240, 22, UI.ink2, 'right'); staminaRow(sx + 34, 1240, sv.stamina, 1.2);
+    if (low) uiTag(sx + 200, 1240, '지쳐서 조리가 느려져요', UI.cherryL, UI.cherryD);
+    enterEnd();
   },
 };
 
+let saidRef = null, saidAt = 0; // 마감 후: 아래 한마디가 바뀐 때 (살짝 올라오는 연출용)
 scenes.after = { // 마감 후: 누구와 시간을 보낼까
   keys: { Digit1: 'k1', Digit2: 'k2', Digit3: 'k3', Digit4: 'k4', Digit5: 'k5', Digit6: 'k6', KeyN: 'no', Escape: 'back' },
   act(id) {
@@ -55,37 +75,65 @@ scenes.after = { // 마감 후: 누구와 시간을 보낼까
   update(dt) { state.t += dt; },
   draw() {
     const a = state.after, sv = state.save, acts = afterActs();
-    checker(0, 0, W, H, 60, '#fff6dc', '#ffeec0');
+    clear(UI.paper);
     header('마감 후', a.mode === 'main' ? '누구와 시간을 보낼까요?' : a.mode === 'who' ? '누구에게 제안할까요?' : `${STORY.crew[a.who].name}에게 뭘 하자고 할까요?`);
+    const CH = 232, PW = 262; // 큰 카드의 높이와 그림 칸의 폭
+    let y = 164;
     acts.forEach((x, i) => {
-      const ch = Math.min(232, Math.floor(1010 / acts.length) - 16), m = (ch - 132) / 2; // 고를 것이 적으면 카드와 그림을 크게
-      const y0 = 168 + i * (ch + 16), p = easeBack((state.sceneT - i * 0.05) / 0.3), y = y0 + (1 - p) * 40, cr = x.who ? STORY.crew[x.who] : null;
-      if (state.sceneT < i * 0.05) return;
-      ctx.globalAlpha = clamp(p, 0, 1);
-      const pinkish = x.kind === 'request';
-      btn(x.id, 24, y, 672, ch, x.locked ? '#e8ecf0' : pinkish ? '#ffe3ee' : C.white, C.white, () => {
-        ell(54, y + 30, 18, 18, pinkish ? C.pink : C.sun, C.ink, 3); text(String(i + 1), 54, y + 31, 20, C.ink, 'center', true);
-        let tx = 86;
-        if (cr && x.kind !== 'type') { const pw = Math.round((ch - 28) * 1.3); drawPortrait(x.who, x.kind === 'request' ? 'smile' : 'neutral', 84, y + 14, pw, ch - 28, null, { shadow: 0, r: 12 }); tx = 84 + pw + 18; }
-        ctx.save(); ctx.translate(0, m);
-        if (x.kind === 'event') {
-          const isNew = !!nextStory(x.who), lock = lockedStory(x.who), R = relOf(x.who);
-          text(cr.rider ? `${cr.name}와 뒷문에서` : `${cr.name}와 마감 정리`, tx, y + 40, 26, C.ink, 'left', true);
-          text(isNew ? '새로운 이야기' : lock ? `소소한 일상 · 다음 이야기는 ${STORY.rel[lock.rel].label}부터` : '소소한 일상', tx, y + 78, 20, isNew ? C.cherryD : C.ink2, 'left', true);
-          text(`${R.e} ${R.label}`, tx, y + 106, 20, C.ink2, 'left');
-        } else if (x.kind === 'request') {
-          const D = STORY.dates[x.who][a.request.type], tn = STORY.dateTypes.find(t => t.id === a.request.type).name;
-          text(`${cr.name}의 제안 · ${tn}`, tx, y + 32, 24, C.cherryD, 'left', true);
-          wrap('"' + ((bm(x.who) && D.askB) || D.ask) + '"', 546 - tx, 20).slice(0, 3).forEach((l, j) => text(l, tx, y + 64 + j * 24, 20, C.ink, 'left'));
-        } else if (x.kind === 'invite') { drawHeart(120, y + 66, 2); text('내가 먼저 제안하기', 190, y + 52, 26, C.ink, 'left', true); text('커피, 산책, 밥, 술, 집 놀러 가기', 190, y + 88, 20, C.ink2, 'left'); }
-        else if (x.kind === 'who') { text(`${cr.name}에게 제안하기`, tx, y + 52, 26, C.ink, 'left', true); text(`${relOf(x.who).e} ${relOf(x.who).label}`, tx, y + 88, 20, C.ink2, 'left'); }
-        else if (x.kind === 'type') { text(x.type.name, 90, y + 52, 28, x.locked ? C.ink2 : C.ink, 'left', true); text(x.locked ? `${STORY.rel[x.type.rel].label} 단계부터` : sv.dates[x.who + ':' + x.type.id] ? '가 본 적 있어요' : '아직 안 가 봤어요', 90, y + 90, 20, C.ink2, 'left'); }
-        else text('돌아가기', 360, y + 66, 26, C.ink, 'center', true);
-        ctx.restore();
-      }, { r: 22 });
-      if (x.kind === 'request') btn('no', 566, y + m + 44, 116, 46, C.white, C.white, () => text('다음에', 624, y + m + 67, 20, C.ink, 'center', true), { r: 16, shadow: 3 });
-      ctx.globalAlpha = 1;
+      const cr = x.who ? STORY.crew[x.who] : null, tx = 38 + PW + 22;
+      enter(stagger(i));
+      if (x.kind === 'back') { uiBtn('back', 190, y + 4, 340, 80, '돌아가기', 'ghost', { icon: 'left', size: 26 }); y += 100; }
+      else if (x.kind === 'type') { // 약속 종류: 낮은 줄
+        const went = sv.dates[x.who + ':' + x.type.id];
+        btn(x.id, 24, y, 672, 98, x.locked ? UI.paper2 : UI.card, null, () => {
+          if (i < 6) menuNum(i + 1, 62, y + 49, x.locked ? UI.line : UI.brand, x.locked ? UI.ink2 : UI.ink);
+          text(x.type.name, 96, y + 50, 28, x.locked ? UI.ink3 : UI.ink, 'left', true);
+          if (x.locked) uiTag(676, y + 49, `${STORY.rel[x.type.rel].label} 단계부터`, UI.line, UI.ink2, { align: 'right', icon: 'lock' });
+          else if (went) uiTag(676, y + 49, '가 본 적 있어요', UI.mintL, UI.mintD, { align: 'right', icon: 'check' });
+          else uiTag(676, y + 49, '아직 안 가 봤어요', UI.cherryL, UI.cherryD, { align: 'right' });
+        }, { r: UI.rBtn, stroke: UI.line, lw: 1.5, shadow: x.locked ? 0 : 6 });
+        y += 112;
+      } else { // 사람이 나오는 큰 카드
+        const req = x.kind === 'request';
+        btn(x.id, 24, y, 672, CH, req ? UI.pinkL : UI.card, null, () => {
+          if (cr) drawPortrait(x.who, req ? 'smile' : 'neutral', 38, y + 14, PW, CH - 28, null, { shadow: 0, r: 16 });
+          else { rr(38, y + 14, PW, CH - 28, 16, UI.pinkL, null); drawHeart(38 + PW / 2, y + CH / 2, 3.2); }
+          menuNum(i + 1, 62, y + 38);
+          if (x.kind === 'event') {
+            const isNew = !!nextStory(x.who), lock = lockedStory(x.who);
+            text(cr.rider ? `${cr.name}와 뒷문에서` : `${cr.name}와 마감 정리`, tx, y + 62, 28, UI.ink, 'left', true);
+            if (isNew) uiTag(tx, y + 110, '새로운 이야기', UI.cherry, '#ffffff');
+            else text('소소한 일상', tx, y + 110, 22, UI.ink2, 'left');
+            if (lock) text(`다음 이야기는 ${STORY.rel[lock.rel].label}부터`, tx, y + 140, 20, UI.ink3, 'left');
+            relLine(x.who, tx, y + 186);
+          } else if (req) {
+            const D = STORY.dates[x.who][a.request.type], tn = STORY.dateTypes.find(t => t.id === a.request.type).name;
+            const tw = uiTag(tx, y + 38, '제안', UI.pink, '#ffffff');
+            text(`${cr.name} · ${tn}`, tx + tw + 10, y + 39, 26, UI.ink, 'left', true);
+            wrap('"' + ((bm(x.who) && D.askB) || D.ask) + '"', 672 - tx, 22).slice(0, 3).forEach((l, j) => text(l, tx, y + 84 + j * 28, 22, UI.ink, 'left'));
+            text('터치해서 같이 가기', tx, y + CH - 46, 20, UI.pinkD, 'left');
+          } else if (x.kind === 'invite') {
+            text('내가 먼저 제안하기', tx, y + 88, 28, UI.ink, 'left', true);
+            text('커피, 산책, 밥, 술, 집 놀러 가기', tx, y + 132, 20, UI.ink2, 'left');
+          } else { // who
+            text(`${cr.name}에게 제안하기`, tx, y + 88, 28, UI.ink, 'left', true);
+            relLine(x.who, tx, y + 132);
+          }
+        }, { r: UI.rCard, stroke: req ? false : UI.line, lw: 1.5 });
+        if (req) uiBtn('no', 548, y + CH - 78, 132, 60, '다음에', 'ghost', { size: 22, lip: 4 });
+        y += CH + 14;
+      }
+      enterEnd();
     });
-    if (a.said) { panel(24, 1150, 672, 96, 22, C.white, C.white); const cr = STORY.crew[a.said.id]; wrap(a.said.sys ? a.said.text : `${cr.name}: "${a.said.text}"`, 620, 22).slice(0, 2).forEach((l, j, arr) => text(l, 360, 1198 + (j - (arr.length - 1) / 2) * 28, 22, C.ink, 'center', true)); }
+    if (a.said) { // 아래 한마디: 크루의 대답이나 잠긴 약속 안내
+      if (saidRef !== a.said) { saidRef = a.said; saidAt = fxClock; }
+      const cr = STORY.crew[a.said.id], lines = wrap(a.said.sys ? a.said.text : `"${a.said.text}"`, 520, 22).slice(0, 2);
+      enter(easeOut((fxClock - saidAt) / tune.uiIn));
+      panel(24, 1156, 672, 96, UI.rCard, UI.navy, null, { shadow: 0 });
+      if (a.said.sys) uiIcon('lock', 82, 1204, 32, '#ffffff'); else drawPortrait(a.said.id, 'smile', 40, 1168, 84, 72, null, { shadow: 0, r: 16 });
+      if (!a.said.sys && lines.length < 2) { const w = uiTag(144, 1204, cr.name, cr.color, '#ffffff'); text(lines[0], 144 + w + 12, 1205, 22, '#ffffff', 'left'); }
+      else lines.forEach((l, j, arr) => text(l, a.said.sys ? 122 : 144, 1205 + (j - (arr.length - 1) / 2) * 30, 22, '#ffffff', 'left'));
+      enterEnd();
+    }
   },
 };

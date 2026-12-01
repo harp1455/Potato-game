@@ -36,8 +36,10 @@ function fit() {
   canvas.style.marginTop = top + 'px';
   ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingEnabled = !PIXEL;
   const left = (innerWidth - W * s) / 2;
-  nameInput.style.left = (left + 190 * s) + 'px'; nameInput.style.top = (top + 742 * s) + 'px';
-  nameInput.style.width = (340 * s) + 'px'; nameInput.style.height = (72 * s) + 'px';
-  nameInput.style.fontSize = (30 * s) + 'px';
+  // 이름 입력 칸: 시작 화면이 그린 칸(190, 832, 340×72) 위에 정확히 겹친다. 칸의 모양은 캔버스가 그리고, 입력 칸은 글자만 얹는다
+  const st = nameInput.style;
+  st.left = (left + 190 * s) + 'px'; st.top = (top + 832 * s) + 'px';
+  st.width = (340 * s) + 'px'; st.height = (72 * s) + 'px';
+  st.fontSize = (30 * s) + 'px'; st.border = '0'; st.borderRadius = (20 * s) + 'px'; st.background = 'transparent'; st.color = '#1d2a3c';
 }
 addEventListener('resize', fit); fit();

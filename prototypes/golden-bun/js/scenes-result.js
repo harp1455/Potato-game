@@ -1,48 +1,82 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Question: 파트너 크루와 함께 피크타임을 넘기는 영업 루프가 3일 동안 재미있는가?
 // Date: 2026-11-25
-// 장면: 하루 정산, 주간 평가
+// 장면: 하루 정산, 주간 평가, 주말
 'use strict';
+// gradeStamp(g, x, y, r, p): 등급 도장. p = 0~1 내려찍히는 진행값 (2배에서 줄어들며 또렷해진다)
+function gradeStamp(g, x, y, r, p) {
+  if (p <= 0) return;
+  const c = GRADE_COLOR[g], a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * clamp(p * 2, 0, 1);
+  at(x, y, 2 - p * p, () => { drawStar(0, 0, r, c, -0.15); textO(g, 0, r * 0.07, r * 0.9, '#ffffff', shade(c, -0.35), 3); });
+  ctx.globalAlpha = a0;
+}
 scenes.settle = {
   keys: { Enter: 'next' },
   act(id) { if (id !== 'next') return; if (state.sum.t < 2.2) state.sum.t = 2.2; else openAfter(); },
-  update(dt) { state.t += dt; const s = state.sum; s.t += dt; if (!s.stamped && s.t > 0.35) { s.stamped = true; sfx.stamp(); burst('star', 150, 300, 12, { sp: 500 }); } },
-  draw() {
-    const d = state.d, s = state.sum, sv = state.save, cr = STORY.crew[s.partner], R = STORY.rel, t = s.t;
-    checker(0, 0, W, H, 60, '#e8f6ff', '#d5edff');
-    header(`${s.week}주차 ${s.day}일 정산`);
-    panel(30, 166, 660, 250, 28, C.white, C.paper);
-    if (t > 0.35) { const k = 3 - 2 * easeBack((t - 0.35) / 0.3); at(150, 292, k, () => { drawStar(0, 0, 84, GRADE_COLOR[s.grade], -0.15); textO(s.grade, 0, 6, 76, C.white, C.ink, 10); }); }
-    text('근무 평가', 450, 216, 24, C.ink2, 'center', true);
-    textO(`${Math.round(s.score * easeOut(t / 0.8))}점`, 450, 286, 64, C.sun, C.ink, 10);
-    text(`제공 ${d.served} · 클레임 ${d.lost} · 폐기 ${d.wastes} · 완벽 ${d.perfects}`, 450, 360, 22, C.ink, 'center', true);
-    panel(30, 440, 660, 420, 28, C.white, C.paper);
-    text('매출 정산', 60, 478, 26, C.ink, 'left', true);
-    const rows = [];
-    ITEMS.forEach(id => { if (d.sold[id]) rows.push([`${itemName(id)} × ${d.sold[id]}`, won(priceOf(id) * d.sold[id]), C.ink]); });
-    if (d.discount) rows.push(['세트 할인', '-' + won(d.discount), C.ink2]);
-    if (d.fee) rows.push(['배달비', '+' + won(d.fee), C.mintD]);
-    if (d.bonus) rows.push([`${cr.name}의 계산 솜씨`, '+' + won(d.bonus), C.mintD]);
-    if (d.tips) rows.push(['팁', '+' + won(d.tips), C.mintD]);
-    if (s.wasteCost) rows.push(['폐기', '-' + won(s.wasteCost), C.cherryD]);
-    const lh = Math.min(36, 280 / Math.max(1, rows.length));
-    if (!rows.length && t > 0.7) text('오늘은 매출이 없어요', 360, 640, 22, C.ink2);
-    rows.forEach((r, i) => { if (t < 0.7 + i * 0.08) return; text(r[0], 60, 522 + i * lh, 22, r[2], 'left'); text(r[1], 660, 522 + i * lh, 22, r[2], 'right', true); });
-    line(60, 814, 660, 814, C.ink, 3);
-    text('오늘 매출', 60, 838, 24, C.ink, 'left', true); text(won(s.total * easeOut((t - 0.7) / 0.8)), 660, 838, 28, C.ink, 'right', true);
-    if (t > 1.5) {
-      const p = easeBack((t - 1.5) / 0.3), oy = (1 - p) * 40; ctx.globalAlpha = clamp(p, 0, 1);
-      panel(30, 884 + oy, 660, 180, 28, C.white, C.paper);
-      ctx.save(); ctx.beginPath(); ctx.rect(30, 600, 260, 461 + oy); ctx.clip(); // 아래만 패널에 맞춰 자르고 위로는 튀어나오게
-      drawChar(s.partner, GRADES.indexOf(s.grade) >= 3 ? 'happy' : GRADES.indexOf(s.grade) <= 0 ? 'flustered' : 'smile', 160, 1104 + oy, 256);
-      ctx.restore();
-      textO(`${cr.name} 호감도 +${s.gain}`, 478, 926 + oy, 28, C.pink, C.ink, 6);
-      text(s.after !== s.before ? `${R[s.before].e} → ${R[s.after].e} ${R[s.after].label}` : `${R[s.after].e} ${R[s.after].label}`, 478, 972 + oy, 26, C.ink, 'center', true);
-      text(GRADES.indexOf(s.grade) >= 3 ? '평가 A 이상! 추가 장면이 열려요' : '평가 A 이상이면 추가 장면이 열려요', 478, 1012 + oy, 20, C.ink2);
-      text(`${STORY.crew[s.rider].name} 호감도 +${s.riderGain} · 배달 ${s.riderPts}건`, 478, 1044 + oy, 20, C.ink, 'center', true);
-      ctx.globalAlpha = 1;
+  update(dt) {
+    state.t += dt; const s = state.sum; s.t += dt;
+    if (!s.stamped && s.t > 0.35 + tune.settleStamp) { // 도장이 찍히는 순간: 고리가 퍼지고 화면이 살짝 흔들린다
+      s.stamped = true; sfx.stamp(); shake(4, 0.15);
+      burst('ring', 148, 278, 2, { c: GRADE_COLOR[s.grade], r: 120 });
+      if (GRADES.indexOf(s.grade) >= 3) burst('star', 148, 278, 8, { sp: 420 });
+      if (s.grade === 'S') burst('confetti', 360, 250, 36);
     }
-    if (t > 2.0) labelBtn('next', 150, 1110, 420, 104, '퇴근하기', C.cherry, C.cherryD, 38);
+    if (!s.hearted && s.t > 1.9) { // 호감도: 하트가 파트너에게서 관계 표시로 날아간다 (보이기만 한다)
+      s.hearted = true;
+      for (let i = 0; i < Math.min(5, Math.max(1, s.gain)); i++) flyTo('heart', 170, 960, 478, 946, { delay: i * 0.07, done: () => { s.relPop = fxClock; } });
+    }
+  },
+  draw() {
+    const d = state.d, s = state.sum, cr = STORY.crew[s.partner], R = STORY.rel, t = s.t, gi = GRADES.indexOf(s.grade);
+    clear(UI.paper);
+    header(`${s.week}주차 ${s.day}일 정산`);
+    // 근무 평가
+    enter(stagger(0));
+    uiCard(24, 160, 672, 236);
+    text('근무 평가', 470, 206, 22, UI.ink2, 'center');
+    const nw = uiNum(String(Math.round(s.score * easeOut(t / 0.8))), 462, 268, 64, UI.ink, 'center'); text('점', 462 + nw / 2 + 8, 276, 30, UI.ink2, 'left');
+    setFont(20, true);
+    const stats = [['제공', d.served, UI.paper2, UI.ink], ['클레임', d.lost, d.lost ? UI.cherryL : UI.paper2, d.lost ? UI.cherryD : UI.ink], ['폐기', d.wastes, UI.paper2, UI.ink], ['완벽', d.perfects, d.perfects ? UI.mintL : UI.paper2, d.perfects ? UI.mintD : UI.ink]].map(a => [`${a[0]} ${a[1]}`, a[2], a[3]]);
+    let sx = 470 - (stats.reduce((a, b) => a + Math.ceil(ctx.measureText(b[0]).width) + 28, 0) + 8 * 3) / 2;
+    stats.forEach(a => { sx += uiTag(sx, 346, a[0], a[1], a[2]) + 8; });
+    enterEnd();
+    gradeStamp(s.grade, 148, 278, 84, clamp((t - 0.35) / tune.settleStamp, 0, 1));
+    // 매출 정산: 줄이 차례로 나오고 합계가 굴러 올라간다
+    enter(stagger(1));
+    uiCard(24, 414, 672, 426);
+    text('매출 정산', 56, 456, 26, UI.ink, 'left', true);
+    const rows = [];
+    ITEMS.forEach(id => { if (d.sold[id]) rows.push([`${itemName(id)} × ${d.sold[id]}`, won(priceOf(id) * d.sold[id]), UI.ink]); });
+    if (d.discount) rows.push(['세트 할인', '-' + won(d.discount), UI.ink2]);
+    if (d.fee) rows.push(['배달비', '+' + won(d.fee), UI.mintD]);
+    if (d.bonus) rows.push([`${cr.name}의 계산 솜씨`, '+' + won(d.bonus), UI.mintD]);
+    if (d.tips) rows.push(['팁', '+' + won(d.tips), UI.mintD]);
+    if (s.wasteCost) rows.push(['폐기', '-' + won(s.wasteCost), UI.cherryD]);
+    const lh = Math.min(38, 270 / Math.max(1, rows.length));
+    if (!rows.length && t > 0.7) text('오늘은 매출이 없어요', 360, 630, 22, UI.ink2);
+    rows.forEach((r, i) => {
+      const p = easeOut((t - 0.7 - i * 0.06) / tune.uiIn); if (p <= 0) return;
+      enter(p); text(r[0], 56, 508 + i * lh, 22, r[2] === UI.ink ? UI.ink : UI.ink2, 'left'); uiNum(r[1], 664, 508 + i * lh, 22, r[2], 'right'); enterEnd();
+    });
+    fillRect(56, 782, 608, 1.5, UI.line);
+    text('오늘 매출', 56, 810, 24, UI.ink, 'left', true); uiNum(won(s.total * easeOut((t - 0.7) / 0.8)), 664, 810, 32, UI.ink, 'right');
+    enterEnd();
+    // 호감도: 파트너가 카드 왼쪽에서 올라온다
+    if (t > 1.5) {
+      const p = easeOut((t - 1.5) / tune.uiIn), rise = 1 - easeOut((t - 1.55) / 0.3);
+      enter(p);
+      uiCard(24, 858, 672, 200);
+      ctx.save(); ctx.beginPath(); ctx.roundRect(24, 858, 300, 200, UI.rCard); ctx.clip();
+      drawChar(s.partner, gi >= 3 ? 'happy' : gi <= 0 ? 'flustered' : 'smile', 164, 1126 + rise * 40, 280);
+      ctx.restore();
+      uiTag(478, 898, `${cr.name} 호감도 +${s.gain}`, UI.pink, '#ffffff', { align: 'center', size: 24, icon: 'heart' });
+      at(478, 946, popScale(fxClock - (s.relPop || -9)), () => text(s.after !== s.before ? `${R[s.before].e} → ${R[s.after].e} ${R[s.after].label}` : `${R[s.after].e} ${R[s.after].label}`, 0, 0, 26, UI.ink, 'center', true));
+      text(gi >= 3 ? '평가 A 이상! 추가 장면이 열려요' : '평가 A 이상이면 추가 장면이 열려요', 478, 986, 20, gi >= 3 ? UI.cherryD : UI.ink2);
+      fillRect(318, 1008, 340, 1.5, UI.line);
+      text(`${STORY.crew[s.rider].name} 호감도 +${s.riderGain} · 배달 ${s.riderPts}건`, 478, 1032, 20, UI.ink2);
+      enterEnd();
+    }
+    if (t > 2.0) { enter(easeOut((t - 2.0) / tune.uiIn)); uiBtn('next', 150, 1096, 420, 100, '퇴근하기', 'accent', { size: 36 }); enterEnd(); }
     else zone('next', 0, 0, W, H);
   },
 };
@@ -53,32 +87,38 @@ scenes.results = { // 주간 평가: 한 주가 끝날 때마다 나오고, 다�
   update(dt) { state.t += dt; },
   draw() {
     const sv = state.save, t = state.sceneT;
-    sunburst(360, 300, state.t, C.mint, '#3fd6bb');
-    textO(`${sv.week}주차 주간 평가`, 360, 76, 48, C.white, C.ink, 10);
-    panel(30, 130, 660, 330, 30, C.white, C.paper);
-    sv.grades.forEach((g, i) => {
-      if (t < 0.2 + i * 0.15) return;
-      const k = 2 - easeBack((t - 0.2 - i * 0.15) / 0.3), x = 360 + (i - (sv.grades.length - 1) / 2) * 118;
-      at(x, 222, k, () => { drawStar(0, 0, 50, GRADE_COLOR[g], -0.15); textO(g, 0, 4, 44, C.white, C.ink, 8); });
-      text(`${i + 1}일`, x, 290, 20, C.ink2, 'center', true);
-    });
+    menuTop(`${sv.week}주차 주간 평가`, `${sv.name} · 누적 매출 ${won(sv.total)}`, UI.mintL, 330);
+    enter(stagger(0));
+    uiCard(24, 136, 672, 290);
     const avg = sv.grades.length ? GRADES[Math.round(sv.grades.reduce((a, g) => a + GRADES.indexOf(g), 0) / sv.grades.length)] : '-';
-    text(`평균 ${avg} 등급`, 190, 356, 26, C.ink, 'center', true);
-    textO(won(sv.sales * easeOut((t - 0.6) / 1)), 490, 356, 38, C.sun, C.ink, 8);
-    text(`${sv.name} · 누적 매출 ${won(sv.total)}`, 360, 418, 22, C.ink2, 'center', true);
+    fillRect(56, 312, 608, 1.5, UI.line); fillRect(359, 330, 1.5, 76, UI.line);
+    text('평균', 208, 348, 20, UI.ink2); text(`${avg} 등급`, 208, 386, 30, UI.ink, 'center', true);
+    text('이번 주 매출', 512, 348, 20, UI.ink2); uiNum(won(sv.sales * easeOut((t - 0.5) / 1)), 512, 386, 34, UI.ink, 'center');
+    sv.grades.forEach((g, i) => { const x = 360 + (i - (sv.grades.length - 1) / 2) * 120; text(`${i + 1}일`, x, 284, 20, UI.ink2); });
+    enterEnd();
+    sv.grades.forEach((g, i) => gradeStamp(g, 360 + (i - (sv.grades.length - 1) / 2) * 120, 214, 46, clamp((t - 0.25 - i * 0.12) / tune.settleStamp, 0, 1)));
     CREW_IDS.forEach((id, i) => {
-      const cr = STORY.crew[id], k = relIdx(sv.aff[id]), R = STORY.rel[k], x = 30 + (i % 3) * 224, y = 486 + Math.floor(i / 3) * 190;
-      panel(x, y, 212, 178, 22, C.white, C.paper, { shadow: 4 });
-      drawPortrait(id, k >= 2 ? 'smile' : 'neutral', x + 10, y + 10, 192, 100, null, { shadow: 0, r: 12 });
-      text(cr.name, x + 16, y + 132, 22, C.ink, 'left', true); text(`${sv.count[id]}회`, x + 196, y + 132, 20, C.ink2, 'right');
-      text(`${R.e} ${R.label}`, x + 16, y + 158, 20, C.ink, 'left');
+      const cr = STORY.crew[id], k = relIdx(sv.aff[id]), x = 24 + (i % 3) * 228, y = 444 + Math.floor(i / 3) * 196;
+      enter(stagger(i + 2));
+      uiCard(x, y, 216, 182, { r: UI.rBtn });
+      drawPortrait(id, k >= 2 ? 'smile' : 'neutral', x + 8, y + 8, 200, 100, null, { shadow: 0, r: 14 });
+      text(cr.name, x + 16, y + 132, 22, UI.ink, 'left', true); text(`${sv.count[id]}회`, x + 200, y + 132, 20, UI.ink2, 'right');
+      relLine(id, x + 16, y + 158);
+      enterEnd();
     });
     const top = CREW_IDS.filter(id => sv.count[id] > 0).sort((a, b) => sv.aff[b] - sv.aff[a])[0];
-    panel(30, 880, 660, 150, 26, C.white, C.paper);
-    if (top) { const lines = wrap(fill(STORY.crew[top].weekly[relIdx(sv.aff[top])]), 600, 24, true); lines.forEach((l, j) => text(l, 360, 955 + (j - (lines.length - 1) / 2) * 36, 24, C.ink, 'center', true)); }
-    labelBtn('next', 110, 1070, 500, 104, '다음 주 출근하기', C.cherry, C.cherryD, 36);
+    enter(stagger(8));
+    uiCard(24, 842, 672, 150);
+    if (top) {
+      drawPortrait(top, 'smile', 40, 858, 118, 118, null, { shadow: 0, r: 16 });
+      const lines = wrap(fill(STORY.crew[top].weekly[relIdx(sv.aff[top])]), 490, 24).slice(0, 3);
+      lines.forEach((l, j) => text(l, 178, 918 + (j - (lines.length - 1) / 2) * 34, 24, UI.ink, 'left'));
+    } else text('이번 주에는 같이 근무한 크루가 없어요', 360, 917, 22, UI.ink2);
+    enterEnd();
+    enter(stagger(9)); uiBtn('next', 110, 1022, 500, 100, '다음 주 출근하기', 'accent', { size: 34 }); enterEnd();
     const nx = STORY.seasons[(sv.week + 1 - tune.seasonWeek + STORY.seasons.length * 99) % STORY.seasons.length];
-    text(sv.week + 1 >= tune.seasonWeek ? `다음 주 시즌 메뉴: ${nx.name} · 주말에 체력이 모두 회복돼요` : '주말 동안 체력이 모두 회복돼요', 360, 1216, 22, C.ink, 'center', true);
+    if (sv.week + 1 >= tune.seasonWeek) { uiTag(360, 1178, `다음 주 시즌 메뉴 · ${nx.name}`, UI.cherryL, UI.cherryD, { align: 'center', size: 22 }); text('주말 동안 체력이 모두 회복돼요', 360, 1226, 20, UI.ink2); }
+    else text('주말 동안 체력이 모두 회복돼요', 360, 1196, 20, UI.ink2);
   },
 };
 
@@ -91,23 +131,23 @@ scenes.weekend = { // 주말: 호감 단계의 크루와 약속을 잡거나 혼
   },
   update(dt) { state.t += dt; },
   draw() {
-    const sv = state.save, list = weekendCrew();
-    checker(0, 0, W, H, 60, '#fff0f4', '#ffe2ea');
-    header('주말', '쉬는 날, 누구와 보낼까요?');
+    const sv = state.save, list = weekendCrew(), n = list.length;
+    menuTop('주말', '쉬는 날, 누구와 보낼까요?', UI.pinkL, 300);
+    const ch = n <= 1 ? 460 : n === 2 ? 330 : 262, pw = n === 3 ? 250 : 280, tx = 38 + pw + 22; // 고를 사람이 적으면 카드와 그림을 크게
     list.forEach((id, i) => {
-      const cr = STORY.crew[id], ev = pickScene(STORY.weekend[id], id, sv.weekend), y0 = 172 + i * 258, p = easeBack((state.sceneT - i * 0.06) / 0.3), y = y0 + (1 - p) * 40;
-      if (state.sceneT < i * 0.06) return;
-      ctx.globalAlpha = clamp(p, 0, 1);
-      btn('w' + i, 24, y, 672, 240, '#ffe3ee', C.white, () => {
-        drawPortrait(id, 'smile', 40, y + 16, 270, 208, null, { shadow: 0, r: 14 });
-        ell(54, y + 30, 18, 18, C.pink, C.ink, 3); text(String(i + 1), 54, y + 31, 20, C.ink, 'center', true);
-        text(`${cr.name} · ${ev.place}`, 330, y + 44, 26, C.cherryD, 'left', true);
-        wrap('"' + ((bm(id) && ev.askB) || ev.ask) + '"', 340, 22).slice(0, 4).forEach((l, j) => text(l, 330, y + 88 + j * 30, 22, C.ink, 'left'));
-        text(`${relOf(id).e} ${relOf(id).label}`, 330, y + 212, 20, C.ink2, 'left');
-      }, { r: 22 });
-      ctx.globalAlpha = 1;
+      const cr = STORY.crew[id], ev = pickScene(STORY.weekend[id], id, sv.weekend), y = 150 + i * (ch + 14);
+      enter(stagger(i));
+      btn('w' + i, 24, y, 672, ch, UI.card, null, () => {
+        drawPortrait(id, 'smile', 38, y + 14, pw, ch - 28, null, { shadow: 0, r: 16 });
+        menuNum(i + 1, 62, y + 38);
+        uiTag(tx, y + 40, ev.place, UI.pink, '#ffffff', { icon: 'pin' });
+        text(cr.name, tx, y + 86, 28, UI.ink, 'left', true);
+        wrap('"' + ((bm(id) && ev.askB) || ev.ask) + '"', 672 - tx, 22).slice(0, n === 3 ? 3 : 5).forEach((l, j) => text(l, tx, y + 128 + j * 30, 22, UI.ink, 'left'));
+        relLine(id, tx, y + ch - 34);
+      }, { r: UI.rCard, stroke: UI.line, lw: 1.5 });
+      enterEnd();
     });
-    labelBtn('rest', 150, 1110, 420, 96, '혼자 푹 쉬기', C.white, C.steel, 32, false);
-    text('주말 약속은 호감 단계의 크루와만 잡을 수 있어요', 360, 1236, 20, C.ink2, 'center', true);
+    enter(stagger(n)); uiBtn('rest', 150, 1096, 420, 84, '혼자 푹 쉬기', 'ghost'); enterEnd();
+    text('주말 약속은 호감 단계의 크루와만 잡을 수 있어요', 360, 1226, 20, UI.ink2);
   },
 };

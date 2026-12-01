@@ -31,157 +31,281 @@ scenes.play = {
   draw() { drawPlay(); },
 };
 
-// ---- 영업 화면 ------------------------------------------------------------------------------
-function stationTile(id, x, y, w, h, label, color, icon, st) { // st: { status, prog, pc, theirs, locked, alert, busy, dark }
-  const t = state.t, off = st.theirs || st.locked, jx = st.alert ? Math.sin(t * 40) * 3 : 0;
-  ctx.save(); ctx.translate(jx, 0);
-  btn(id, x, y, w, h, off ? '#e8ecf0' : C.white, off ? '#d6dde4' : C.steel, () => {
-    panel(x + 12, y + 12, w - 24, 40, 14, color, color, { shadow: 0 }); textO(label, x + w / 2, y + 33, 24, C.white, C.ink, 5);
-    ctx.globalAlpha = off ? 0.4 : 1;
-    const bob = st.busy ? Math.sin(t * 10) * 3 : 0;
-    if (st.dark) ctx.filter = 'brightness(0.35)';
-    if (icon) drawItem(icon, x + w / 2 + (st.theirs ? 56 : 0), y + 112 + bob + (st.theirs ? 22 : 0), st.theirs ? 0.6 : 1.05);
-    ctx.filter = 'none'; ctx.globalAlpha = 1;
-    if (st.theirs) drawChibi(state.d.partner, x + w / 2 - 22, y + 158 - Math.abs(bob), 98); // 맡은 구역에서 일하는 파트너
-    if (st.prog >= 0) bar(x + 18, y + h - 76, w - 36, 20, st.prog, st.pc || C.green);
-    const lines = wrap(st.status, w - 20, 20, true);
-    lines.forEach((l, j) => text(l, x + w / 2, y + h - 30 + (j - (lines.length - 1) / 2) * 22, 20, st.alert ? C.cherryD : off ? C.ink2 : C.ink, 'center', true));
-  }, { r: 22 });
-  if (st.alert) { ctx.beginPath(); ctx.roundRect(x - 3, y - 3, w + 6, h + 6, 24); ctx.strokeStyle = C.cherry; ctx.lineWidth = 5; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 12); ctx.stroke(); ctx.globalAlpha = 1; }
+// ---- 연출용 기억과 피드백 (보이기만 한다: 규칙과 판정에는 닿지 않는다) ---------------------------
+const SLOT_X = i => 96 + i * 176; // 주문 자리 네 곳의 가운데 x
+function mixC(a, b, t) { const p = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; }
+function shelfPos(id) { const shown = ITEMS.filter(itemOpen), gap = Math.min(122, 566 / shown.length); return 140 + Math.max(0, shown.indexOf(id)) * gap; } // 완성 선반에서 그 메뉴의 자리
+function playView(d) { // 그 근무 동안 화면이 기억하는 것: 직전 값과 비교해 효과를 낸다
+  if (!d.view) {
+    d.view = { wasPeak: inPeak(d), peakT: -9, pill: -9, lost: d.lost, perfects: d.perfects, shake: 0, helped: d.helped, shelf: { ...d.shelf }, had: [false, false, false, false],
+      streak: 0, lastServe: -99, streakShow: null, stamp: null, angry: [], banner: false, needs: 0, needsT: -9 };
+    rollSet('sales', d.income + d.tips);
+  }
+  return d.view;
+}
+function playFeedback(d, V) {
+  const peak = inPeak(d);
+  if (peak !== V.wasPeak) { V.wasPeak = peak; V.peakT = fxClock; } // 위 표시줄의 색이 바뀌기 시작한다
+  if (d.banner > 0 && !V.banner) banner('피크타임!', '손님이 몰려와요', UI.cherry, 1.4, 300);
+  V.banner = d.banner > 0;
+  // 제공: 동전이 매출 칸으로 날아가고, 이어서 내면 '연속' 태그
+  const fresh = d.ghosts.filter(gh => !gh.seen);
+  fresh.forEach(gh => {
+    gh.seen = true;
+    if (gh.t > 0.2) return;
+    if (!d.practice) for (let i = 0; i < tune.fxCoins; i++) flyTo('coin', gh.x + (i - (tune.fxCoins - 1) / 2) * 16, 430, 492, 36, { delay: 0.1 + i * 0.05, dur: 0.46, s: 1.1, done: () => { V.pill = fxClock; } });
+    V.streak = fxClock - V.lastServe <= tune.fxStreakGap ? V.streak + 1 : 1; V.lastServe = fxClock;
+    if (V.streak >= tune.fxStreakMin) V.streakShow = { x: gh.x, n: V.streak, t0: fxClock };
+  });
+  // 클레임: 화면이 흔들리고 그 자리에 화남 표시. 폐기: 붉게 번쩍
+  const lostUp = d.lost > V.lost;
+  if (lostUp) {
+    V.streak = 0; shake(6, 0.25);
+    d.orders.forEach((o, i) => { if (!o && V.had[i] && !fresh.some(gh => gh.x === SLOT_X(i))) V.angry.push({ x: SLOT_X(i), t0: fxClock }); });
+  } else if (d.shake > V.shake + 0.05) flash(UI.cherry, 0.15);
+  V.lost = d.lost; V.shake = d.shake;
+  d.orders.forEach((o, i) => { V.had[i] = !!o; });
+  // 완벽 판정: 도장과 고리 (콘은 팝업 안의 결과 도장이 대신한다)
+  if (d.perfects > V.perfects) {
+    const cone = d.popup === 'cone', p = cone ? [360, 1010] : d.popup === 'burger' ? [370, 846] : [130, 1120];
+    if (!cone) V.stamp = { x: p[0], y: p[1], t0: fxClock };
+    burst('ring', p[0], p[1], 2, { c: UI.brand, r: 120 });
+  }
+  V.perfects = d.perfects;
+  // 완성품이 선반으로 날아간다 (파트너의 도움으로 채워진 것은 빼고)
+  if (d.helped === V.helped) for (const id of ITEMS) {
+    if (d.shelf[id] <= V.shelf[id]) continue;
+    const from = BURGERS.includes(id) ? (d.popup === 'burger' ? [132, 950] : null)
+      : id === 'cone' ? (d.popup === 'cone' ? [360, 1110] : d.popup ? null : [590, 1130])
+      : d.popup === 'burger' ? [id === 'fries' ? 370 : 462, 800] : d.popup ? null : [id === 'fries' ? 130 : 360, 1130];
+    if (!from) continue;
+    if (BURGERS.includes(id)) burst('ring', from[0], from[1], 2, { c: UI.brand, r: 110 });
+    flyTo(id, from[0], from[1], shelfPos(id), 592, { dur: 0.42, s: 1.5 });
+  }
+  for (const id of ITEMS) V.shelf[id] = d.shelf[id];
+  V.helped = d.helped;
+}
+function drawStamp(txt, x, y, color, age, dur) { // 내려찍히는 도장 한마디
+  if (age < 0 || age >= dur) return;
+  const k = 1 + 0.7 * (1 - easeOut(age / 0.14)), a = clamp(age / 0.08, 0, 1) * clamp((dur - age) / 0.12, 0, 1), fg = luma(color) > 0.68 ? UI.ink : '#ffffff';
+  setFont(34, true); const w = ctx.measureText(txt).width + 56;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(-0.07); ctx.scale(k, k);
+  rr(-w / 2, -32, w, 64, 18, color, null);
+  ctx.globalAlpha = a * 0.4; ctx.beginPath(); ctx.roundRect(-w / 2 + 6, -26, w - 12, 52, 13); ctx.strokeStyle = fg; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = a;
+  text(txt, 0, 2, 34, fg, 'center', true);
   ctx.restore();
+}
+function drawAnger(x, y, age) { // 떠난 손님 자리의 작은 화남 표시 (네 갈래)
+  const k = easeBack(age / 0.18), a = clamp((0.9 - age) / 0.2, 0, 1);
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y - age * 18); ctx.scale(k, k); ctx.lineCap = 'round';
+  for (const [c, w] of [['#ffffff', 10], [UI.cherry, 5.5]]) {
+    ctx.strokeStyle = c; ctx.lineWidth = w;
+    [[14, 14, 1], [-14, 14, 1.5], [-14, -14, 0], [14, -14, 0.5]].forEach(([dx, dy, a0]) => { ctx.beginPath(); ctx.arc(dx, dy, 10, a0 * Math.PI, (a0 + 0.5) * Math.PI); ctx.stroke(); });
+  }
+  ctx.restore();
+}
+function steam(x, y, t, c) { // 일하는 구역 위로 피어오르는 김 (작은 단색 원 셋)
+  for (let i = 0; i < 3; i++) { const p = (t * 0.8 + i / 3) % 1; ctx.globalAlpha = (1 - p) * 0.9; ell(x + (i - 1) * 18 + Math.sin(p * 6 + i * 2) * 4, y - p * 30, 5 + p * 5, 5 + p * 5, c, null); }
+  ctx.globalAlpha = 1;
+}
+
+// ---- 작업 구역 ------------------------------------------------------------------------------
+function stationTile(id, x, y, w, h, label, color, icon, st) { // st: { status, prog, pc, theirs, locked, alert, busy, dark, hot }
+  const t = state.t, off = st.theirs || st.locked;
+  btn(id, x, y, w, h, st.locked ? '#f8f2e6' : UI.card, null, () => {
+    uiTag(x + 14, y + 32, label, st.locked ? UI.line : color, st.locked ? UI.ink2 : luma(color) > 0.68 ? UI.ink : '#ffffff', { size: 20 });
+    if (st.locked) uiIcon('lock', x + w - 32, y + 32, 24, UI.ink3);
+    if (st.theirs) { // 맡은 구역에서 일하는 파트너
+      drawChibi(state.d.partner, x + w / 2 - 22, y + 172, 100); drawItem(icon, x + w / 2 + 58, y + 138, 0.6);
+      if (st.busy) steam(x + w / 2 + 58, y + 104, t, UI.line);
+    } else if (icon) {
+      ctx.globalAlpha = st.locked ? 0.3 : st.dark ? 0.35 : 1; drawItem(icon, x + w / 2, y + 118, 1.05); ctx.globalAlpha = 1;
+      if (st.busy) steam(x + w / 2, y + 74, t, UI.line);
+      if (st.dark) steam(x + w / 2, y + 100, t, UI.ink3); // 탄 것: 흐린 그림 위로 짙은 연기
+    }
+    const bar2 = st.prog >= 0, lines = wrap(st.status, w - 24, 22, true).slice(0, 2), ty = y + h - (bar2 ? 58 : 44);
+    lines.forEach((l, j) => text(l, x + w / 2, ty + (j - (lines.length - 1) / 2) * 24, 22, st.alert ? (st.hot ? UI.mintD : UI.cherryD) : st.dark ? UI.cherryD : st.locked ? UI.ink3 : st.theirs ? UI.ink2 : UI.ink, 'center', true));
+    if (bar2) uiBar(x + 20, y + h - 36, w - 40, 12, st.prog, st.pc || UI.mint);
+  }, { r: 24, stroke: UI.line, lw: 1.5, shadow: off ? 0 : 6 });
+  if (st.alert) { // 급한 것: 테두리가 깜빡인다
+    ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 6));
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 24); ctx.strokeStyle = st.hot ? UI.mint : UI.cherry; ctx.lineWidth = 3; ctx.stroke(); ctx.globalAlpha = 1;
+  }
 }
 function stationState(d, id) {
   const cr = STORY.crew[d.partner], job = { grill: 'patty', fry: 'fries', drink: 'drink', cone: 'cone' }[id], theirs = runs(d, job);
   if (id === 'cone' && !isOpen('cone')) return { status: `${tune.dayCone}일차 오픈`, prog: -1, locked: true };
   if (theirs) return { status: `${cr.name} 담당`, prog: d.ptask && d.ptask.id === job ? 1 - d.ptask.t / d.ptask.max : -1, theirs: true, busy: !!(d.ptask && d.ptask.id === job) };
-  if (id === 'grill') return d.grill > 0 ? { status: '굽는 중…', prog: 1 - d.grill / (tune.grillTime * d.slow), busy: true } : { status: `패티 ${d.patty}장 · 굽기`, prog: -1 };
+  if (id === 'grill') return d.grill > 0 ? { status: '굽는 중…', prog: 1 - d.grill / (tune.grillTime * d.slow), pc: UI.brand, busy: true } : { status: `패티 ${d.patty}장 · 굽기`, prog: -1 };
   if (id === 'fry') {
     const f = d.fry;
-    if (f.s === 'cook') return { status: '튀기는 중…', prog: 1 - f.t / (tune.fryTime * d.slow), busy: true };
-    if (f.s === 'done') { const hot = tune.fryBurn - f.t <= tune.fryPerfect; return { status: hot ? '지금이 딱!' : '어서 건지세요!', prog: f.t / tune.fryBurn, pc: hot ? C.green : C.cherry, alert: true }; }
+    if (f.s === 'cook') return { status: '튀기는 중…', prog: 1 - f.t / (tune.fryTime * d.slow), pc: UI.brand, busy: true };
+    if (f.s === 'done') { const hot = tune.fryBurn - f.t <= tune.fryPerfect; return { status: hot ? '지금이 딱!' : '어서 건지세요!', prog: f.t / tune.fryBurn, pc: hot ? UI.mint : UI.cherry, alert: true, hot }; }
     if (f.s === 'burnt') return { status: '탔어요. 비우기', prog: -1, dark: true };
     return { status: '터치해서 튀기기', prog: -1 };
   }
-  if (id === 'drink') return d.drink > 0 ? { status: '따르는 중…', prog: 1 - d.drink / (tune.drinkTime * d.slow), busy: true } : { status: '터치해서 따르기', prog: -1 };
+  if (id === 'drink') return d.drink > 0 ? { status: '따르는 중…', prog: 1 - d.drink / (tune.drinkTime * d.slow), pc: UI.brand, busy: true } : { status: '터치해서 따르기', prog: -1 };
   return { status: '터치해서 뽑기', prog: -1 };
 }
 function chip(id, x, y, icon, st, badge) { // 조립대 안에서 쓰는 작은 구역 버튼
   const off = st.theirs || st.locked;
-  btn(id, x, y, 84, 52, st.alert ? '#ffd9de' : off ? '#e8ecf0' : C.white, st.alert ? '#ffb3bd' : off ? '#d6dde4' : C.steel, () => {
-    ctx.globalAlpha = off ? 0.45 : 1; if (st.dark) ctx.filter = 'brightness(0.35)';
-    drawItem(icon, x + 26, y + 26, 0.42); ctx.filter = 'none'; ctx.globalAlpha = 1;
-    if (st.prog >= 0) bar(x + 46, y + 20, 30, 12, st.prog, st.pc || C.green);
-    else if (badge !== undefined) text(String(badge), x + 62, y + 27, 20, C.ink, 'center', true);
-  }, { r: 14, shadow: 4 });
+  btn(id, x, y, 84, 52, st.alert ? (st.hot ? UI.mintL : UI.cherryL) : off ? '#f4efe4' : UI.paper2, null, () => {
+    ctx.globalAlpha = off ? 0.45 : st.dark ? 0.35 : 1; drawItem(icon, x + 26, y + 26, 0.42); ctx.globalAlpha = 1;
+    if (st.prog >= 0) uiBar(x + 46, y + 20, 30, 12, st.prog, st.pc || UI.mint, { back: '#ffffff' });
+    else if (badge !== undefined) uiNum(badge, x + 62, y + 27, 22, off ? UI.ink2 : UI.ink);
+  }, { r: 16, shadow: 4 });
 }
-function drawStack(d, cx, base, s) { // 조립 중인 버거
-  let y = base;
-  d.stack.forEach((p, k) => {
-    const dy = (1 - easeOut(p.age / 0.18)) * -80 * s, w = 150 * s;
-    if (p.id === 'bun' && k === 0) { rr(cx - w / 2, y - 22 * s + dy, w, 22 * s, 9 * s, C.bunL); y -= 22 * s; }
-    else if (p.id === 'patty') { rr(cx - w / 2 - 4, y - 22 * s + dy, w + 8, 22 * s, 9 * s, C.patty); y -= 22 * s; }
-    else if (p.id === 'cheese') { poly([cx - w / 2 - 8, y + dy, cx + w / 2 + 8, y + dy, cx + w / 2 - 6, y - 12 * s + dy, cx - w / 2 + 6, y - 12 * s + dy], C.cheese); y -= 11 * s; }
-    else if (p.id === 'pickle') { for (let i = -1; i <= 1; i++) ell(cx + i * 44 * s, y - 6 * s + dy, 22 * s, 8 * s, C.pickle, C.ink, 3); y -= 11 * s; }
-    else if (p.id === 'special') {
-      const k = curSeason ? curSeason.special : 'chicken';
-      if (k === 'chicken') { rr(cx - w / 2 - 6, y - 24 * s + dy, w + 12, 24 * s, 11 * s, '#e39a2e'); y -= 24 * s; }
-      else if (k === 'egg') { ell(cx, y - 8 * s + dy, w / 2 + 4, 10 * s, C.white); ell(cx + 10, y - 11 * s + dy, 18 * s, 7 * s, C.sun, C.ink, 3); y -= 14 * s; }
-      else if (k === 'bulgogi') { rr(cx - w / 2 + 6, y - 9 * s + dy, w - 12, 9 * s, 4 * s, '#7a3b1e', C.ink, 3); y -= 8 * s; }
-      else { for (let i = -1; i <= 1; i++) ell(cx + i * 44 * s, y - 6 * s + dy, 20 * s, 8 * s, '#3f9d3a', C.ink, 3); y -= 11 * s; }
-    }
-    else { rr(cx - w / 2 + 6, y - 9 * s + dy, w - 12, 9 * s, 4 * s, p.id === 'gold' ? C.gold : C.ketchup, C.ink, 3); y -= 8 * s; }
-  });
-  return y;
+function drawPlate(cx, y, rx) { ell(cx, y + 4, rx, rx * 0.13, '#e3d8c4', null); ell(cx, y, rx, rx * 0.13, '#ffffff', null); ell(cx, y - 1, rx * 0.7, rx * 0.075, '#f6efe2', null); } // 접시
+function drawStack(d, cx, base, s) { // 조립 중인 버거: 메뉴 그림(art-figures.js)과 같은 층으로 쌓는다. 방금 올린 것은 위에서 내려앉는다
+  const ids = d.stack.map(p => p.id), n = ids.length; if (!n) return;
+  const k = 2.2 * s, sp = curSeason ? curSeason.special : 'chicken', dy = (1 - easeOut(d.stack[n - 1].age / 0.18)) * -36, prev = figS;
+  figS = k;
+  figAt(cx, base - 33 * k, k, () => { const y = figStack(ids.slice(0, -1).concat('-'), sp); fg.translate(0, y - 33 + dy); figStack([ids[n - 1], '-'], sp); });
+  figS = prev;
 }
-function closeBtn() { btn('close', 620, 774, 76, 52, C.cherry, C.cherryD, () => { line(646, 788, 670, 812, C.white, 6); line(670, 788, 646, 812, C.white, 6); }, { r: 14, shadow: 4 }); }
+function popupFrame(title) { // 팝업: 흰 카드 + 위에 제목 줄
+  uiCard(8, 764, 704, 540, { r: 28 });
+  text(title, 32, 801, 28, UI.ink, 'left', true);
+}
+function closeBtn() { btn('close', 616, 772, 88, 56, UI.card, null, () => uiIcon('close', 660, 800, 26, UI.ink), { r: 28, stroke: UI.line, lw: 1.5, shadow: 4 }); }
 function drawBurgerPopup(d) {
-  const sv = state.save, p = easeBack(d.popT), oy = (1 - p) * 540, t = state.t;
+  const oy = (1 - easeOut(d.popT)) * 540, t = state.t;
   ctx.save(); ctx.translate(0, oy);
-  panel(8, 764, 704, 510, 30, C.sunD, C.sunD);
-  textO('버거 조립대', 30, 800, 28, C.white, C.ink, 6, 'left');
+  popupFrame('버거 조립대');
+  [['grill', 232], ['fry', 324], ['drink', 416]].forEach(a => zone(a[0], a[1], 752, 92, 84)); zone('close', 608, 752, 104, 84); // 누르는 영역은 보이는 칩보다 넉넉하게(84 이상)
   chip('grill', 236, 774, 'patty', stationState(d, 'grill'), d.patty);
   chip('fry', 328, 774, 'fries', stationState(d, 'fry'), d.shelf.fries);
   chip('drink', 420, 774, 'drink', stationState(d, 'drink'), d.shelf.drink);
   closeBtn();
   // 쌓는 곳
-  const sx = d.shake > 0 ? Math.sin(t * 60) * 6 : 0;
-  panel(24, 838, 216, 214, 22, C.white, C.white, { shadow: 4 });
-  ell(132 + sx, 1030, 92, 12, C.steelD);
-  if (d.stack.length) drawStack(d, 132 + sx, 1024, 0.84);
-  else text('번부터 깔아요', 132, 940, 20, C.ink2, 'center', true);
+  const sx = d.shake > 0 ? Math.sin(t * 60) * 6 * clamp(d.shake / 0.3, 0, 1) : 0;
+  uiCard(24, 838, 216, 214, { r: 16, fill: UI.paper2, stroke: false, shadow: false });
+  drawPlate(132 + sx, 1024, 92);
+  if (d.stack.length) drawStack(d, 132 + sx, 1022, 0.84);
+  else text('번부터 깔아요', 132, 940, 22, UI.ink2, 'center', true);
   // 레시피: 지금 만들 수 있는 버거 전부를 늘 보여 주고, 주문이 들어온 것은 개수를 붙인다
-  panel(250, 838, 446, 214, 22, C.white, C.white, { shadow: 4 });
+  uiCard(250, 838, 446, 214, { r: 16, shadow: false });
   const rows = BURGERS.filter(itemOpen), rh = Math.min(52, 198 / rows.length), key = d.stack.map(x => x.id).join(',');
   const needOf = id => demand(d, id) - d.shelf[id], fits = id => d.stack.length > 0 && recOf(id).slice(0, d.stack.length).join(',') === key;
   const cur = rows.find(id => fits(id) && needOf(id) > 0) || rows.find(fits) || (d.stack.length ? null : rows.find(id => needOf(id) > 0));
+  const next = cur ? recOf(cur)[d.stack.length] : d.stack.length ? null : 'bun'; // 지금 레시피의 다음 재료
   const SHORT = { burger: '골든번버거', burger_np: '피클 빼기', double: '더블치즈번' };
   rows.forEach((id, i) => {
     const y = 846 + rh * (i + 0.5), rec = recOf(id), need = needOf(id), pre = fits(id);
-    if (id === cur) rr(256, y - rh / 2 + 3, 434, rh - 6, 12, '#fff3d6', null);
-    if (need > 0) { ell(276, y, 15, 15, C.cherry, C.ink, 3); textO(String(need), 276, y + 1, 20, C.white, C.ink, 4); }
-    text(SHORT[id] || itemName(id), 298, y, 20, need > 0 || id === cur ? C.ink : C.ink2, 'left', true);
+    if (id === cur) rr(256, y - rh / 2 + 3, 434, rh - 6, 12, UI.brandL, null);
+    if (need > 0) { ell(276, y, 14, 14, UI.cherry, null); uiNum(need, 276, y + 1, 20, '#ffffff'); }
+    text(SHORT[id] || itemName(id), 298, y + 1, 20, need > 0 || id === cur ? UI.ink : UI.ink2, 'left', true);
     rec.forEach((ing, j) => {
       const x = 458 + j * 34;
-      if (id === cur && j === d.stack.length) ell(x, y, 17, 17, '#ffe08a', C.cherry, 3);
+      if (id === cur && j === d.stack.length) ell(x, y, 17, 17, '#ffffff', UI.brandD, 3);
       ctx.globalAlpha = pre && j < d.stack.length ? 0.3 : 1; drawItem(ing, x, y, 0.32); ctx.globalAlpha = 1;
     });
   });
   const dbl = isOpen('double');
-  // 재료
-  const ings = [['bun', d.stack.length ? '번 덮기' : '번 깔기', C.sun], ['patty', `패티 ×${d.patty}`, C.wood], ['cheese', '치즈', '#ffe680'], ['pickle', '피클', '#b5ec7f'],
-    ['gold', '골든소스', '#ffd866'], ['ketchup', '케첩', '#ff8a92'], ['special', curSeason ? curSeason.specialName : '시즌 재료', '#ffc48f'], ['trash', '버리기', C.white]];
-  ings.forEach(([id, label, c1], i) => {
+  // 재료: 그림 위, 이름 아래. 다음에 올릴 재료는 브랜드색 테두리
+  const ings = [['bun', d.stack.length ? '번 덮기' : '번 깔기'], ['patty', `패티 ×${d.patty}`], ['cheese', '치즈'], ['pickle', '피클'],
+    ['gold', '골든소스'], ['ketchup', '케첩'], ['special', curSeason ? curSeason.specialName : '시즌 재료'], ['trash', '버리기']];
+  ings.forEach(([id, label], i) => {
     const x = 16 + (i % 4) * 174, y = 1064 + Math.floor(i / 4) * 104, zid = id === 'trash' ? 'trash' : 'ing_' + id;
-    const off = ((id === 'cheese' || id === 'ketchup') && !dbl) || (id === 'patty' && d.patty <= 0) || (id === 'special' && !curSeason);
-    btn(zid, x, y, 166, 94, off ? '#e8ecf0' : c1, c1, () => {
-      ctx.globalAlpha = off ? 0.4 : 1; drawItem(id, x + 38, y + 48, 0.52); ctx.globalAlpha = 1;
-      const lines = wrap(label, 92, 20, true);
-      lines.forEach((l, j) => text(l, x + 114, y + 48 + (j - (lines.length - 1) / 2) * 24, 20, off ? C.ink2 : C.ink, 'center', true));
-    }, { r: 18 });
+    const locked = ((id === 'cheese' || id === 'ketchup') && !dbl) || (id === 'special' && !curSeason), off = locked || (id === 'patty' && d.patty <= 0), hot = id === next && !off;
+    btn(zid, x, y, 166, 94, off ? '#f8f2e6' : UI.card, null, () => {
+      ctx.globalAlpha = off ? 0.35 : 1; drawItem(id, x + 83, y + 37, 0.5); ctx.globalAlpha = 1;
+      if (locked) uiIcon('lock', x + 144, y + 22, 20, UI.ink3);
+      setFont(22, true);
+      text(label, x + 83, y + 75, ctx.measureText(label).width > 150 ? 20 : 22, off ? UI.ink3 : UI.ink, 'center', true);
+    }, { r: 18, stroke: hot ? UI.brand : UI.line, lw: hot ? 3.5 : 1.5 });
   });
   ctx.restore();
 }
 function drawConePopup(d) {
-  const p = easeBack(d.popT), oy = (1 - p) * 540, c = d.cone;
+  const oy = (1 - easeOut(d.popT)) * 540, c = d.cone;
   ctx.save(); ctx.translate(0, oy);
-  panel(8, 764, 704, 510, 30, '#ff86b6', '#e8588f');
-  textO('아이스크림 콘', 30, 800, 28, C.white, C.ink, 6, 'left');
-  textO(`보관 ${d.shelf.cone}/${tune.coneMax}`, 500, 800, 22, C.white, C.ink, 5);
-  panel(24, 838, 672, 420, 24, C.white, '#fff5fa', { shadow: 4 });
+  popupFrame('아이스크림 콘');
+  zone('close', 608, 752, 104, 84);
+  uiTag(232, 800, `보관 ${d.shelf.cone}/${tune.coneMax}`, UI.pinkL, UI.pinkD, { size: 20 });
+  uiCard(24, 838, 672, 420, { r: 16, fill: UI.paper2, stroke: false, shadow: false });
   zone('conedrop', 24, 838, 672, 420);
   closeBtn();
   // 판정 구간
-  fillRect(360 - tune.coneOk, 900, tune.coneOk * 2, 276, 'rgba(39,205,176,0.14)');
-  fillRect(360 - tune.conePerfect, 900, tune.conePerfect * 2, 276, 'rgba(39,205,176,0.34)');
+  fillRect(360 - tune.coneOk, 896, tune.coneOk * 2, 280, UI.mintL);
+  fillRect(360 - tune.conePerfect, 896, tune.conePerfect * 2, 280, '#a9e9da');
   // 기계 레일과 노즐
-  panel(60, 850, 600, 34, 14, C.pink, '#ff6fa5', { shadow: 0 });
+  rr(60, 852, 600, 30, 15, UI.pink, null); rr(72, 860, 576, 6, 3, UI.pinkL, null);
   const nx = 360 + conePos(d);
-  if (!c.res) { panel(nx - 30, 870, 60, 44, 12, C.steel, C.steelD, { shadow: 3 }); poly([nx - 12, 914, nx + 12, 914, nx, 934], C.white); }
+  if (!c.res) { rr(nx - 30, 866, 60, 46, 12, UI.navy, null); rr(nx - 20, 874, 40, 8, 4, '#3a4a66', null); poly([nx - 12, 912, nx + 12, 912, nx, 932], '#ffffff', '#c9d3df', 2); }
   // 콘
-  poly([360 - 56, 1176, 360 + 56, 1176, 360, 1250], '#eaa860');
-  line(360 - 30, 1186, 360 + 18, 1232, C.woodD, 3); line(360 + 30, 1186, 360 - 18, 1232, C.woodD, 3);
+  poly([360 - 56, 1176, 360 + 56, 1176, 360, 1250], '#eaa95c', '#bf7a32', 2);
+  line(360 - 30, 1186, 360 + 18, 1232, '#d38d40', 3); line(360 + 30, 1186, 360 - 18, 1232, '#d38d40', 3);
   const TY = [1160, 1116, 1078], TR = [60, 48, 34];
   c.tiers.forEach((tr, k) => {
     const a = easeOut(tr.age / 0.2), k2 = Math.min(k, 2);
-    if (tr.fail) { ell(360 + tr.off + Math.sign(tr.off) * tr.age * 160, Math.min(TY[k2] + tr.age * 500, 1236), TR[k2], TR[k2] * 0.5, C.white); return; }
+    if (tr.fail) { ell(360 + tr.off + Math.sign(tr.off) * tr.age * 160, Math.min(TY[k2] + tr.age * 500, 1236), TR[k2], TR[k2] * 0.5, '#fffaf0', '#d9bf97', 2); return; }
     const y = TY[k2] - (1 - a) * 180, sq = tr.age > 0.2 ? 1 + 0.25 * (1 - easeOut((tr.age - 0.2) / 0.15)) : 1;
-    ell(360 + tr.off, y, TR[k2] * sq, TR[k2] * 0.5 / sq, C.white);
-    if (k === 2 && a >= 1) poly([360 + tr.off, y - 34, 360 + tr.off + 10, y - 14, 360 + tr.off - 8, y - 12], C.white, C.ink, 3);
+    ell(360 + tr.off, y + 4, TR[k2] * sq, TR[k2] * 0.5 / sq, '#f0ddc0', null); ell(360 + tr.off, y, TR[k2] * sq, TR[k2] * 0.5 / sq, '#fffaf0', '#d9bf97', 2);
+    if (k === 2 && a >= 1) poly([360 + tr.off, y - 34, 360 + tr.off + 10, y - 14, 360 + tr.off - 8, y - 12], '#fffaf0', '#d9bf97', 2);
   });
-  if (c.res) { const k = easeBack((0.9 - c.resT) / 0.25); at(360, 1000, k, () => textO(c.res === 'perfect' ? '완벽해요!' : c.res === 'ok' ? '콘 완성!' : '떨어졌어요…', 0, 0, 54, c.res === 'fail' ? C.cherry : c.res === 'perfect' ? C.sun : C.mint, C.ink, 10)); }
-  else text(c.tier === 0 && d.shelf.cone >= tune.coneMax ? '콘이 가득 찼어요. 먼저 손님에게 내보내세요' : `노즐이 가운데 올 때 터치! (${c.tier + 1}/3단)`, 360, 958, 22, C.ink, 'center', true);
+  if (c.res) { const dur = c.res === 'fail' ? 0.9 : 0.8; drawStamp(c.res === 'perfect' ? '완벽!' : c.res === 'ok' ? '콘 완성!' : '떨어졌어요…', 360, 1000, c.res === 'fail' ? UI.cherry : c.res === 'perfect' ? UI.brand : UI.mint, dur - c.resT, dur); }
+  else text(c.tier === 0 && d.shelf.cone >= tune.coneMax ? '콘이 가득 찼어요. 먼저 손님에게 내보내세요' : `노즐이 가운데 올 때 터치! (${c.tier + 1}/3단)`, 360, 958, 22, UI.ink, 'center', true);
   ctx.restore();
 }
-function drawToast(d, y) { // 알림 한 줄. 연습(js/scenes-tutor.js)에서는 스포트라이트 위에 따로 그린다
+function drawToast(d, y) { // 알림 한 줄: 남색 알약 + 종류 색 점. 연습(js/scenes-tutor.js)에서는 스포트라이트 위에 따로 그린다
   if (d.toast.t <= 0) return;
-  const k = easeBack(d.toast.age / 0.2) * clamp(d.toast.t / 0.2, 0, 1), col = { bad: [C.cherry, C.cherryD], good: [C.mintD, C.mintD], info: ['#33475b', C.ink] }[d.toast.kind];
-  setFont(22, true); const tw = Math.min(690, ctx.measureText(d.toast.text).width + 56);
-  at(360, y, k, () => { panel(-tw / 2, -24, tw, 48, 24, col[0], col[1], { shadow: 4 }); textO(d.toast.text, 0, 1, 22, C.white, C.ink, 5); });
+  const p = easeOut(d.toast.age / 0.2) * clamp(d.toast.t / 0.2, 0, 1), dot = { bad: UI.cherry, good: UI.mint, info: UI.brand }[d.toast.kind] || UI.brand;
+  setFont(22, true); const tw = Math.min(700, ctx.measureText(d.toast.text).width + 70);
+  ctx.save(); ctx.globalAlpha = p; ctx.translate(0, (1 - p) * 12);
+  rr(360 - tw / 2, y - 24, tw, 48, 24, rgbA(UI.navy, 0.94), null); ell(360 - tw / 2 + 25, y, 7, 7, dot, null);
+  text(d.toast.text, 360 + 11, y + 1, 22, '#ffffff', 'center', true);
+  ctx.restore();
+}
+function ticketPath(x, y, w, h) { // 영수증 롤에서 뜯은 주문표: 위는 둥글고 아래는 톱니
+  const r = 14, n = 8, tw = w / n;
+  ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r); ctx.lineTo(x + w, y + h);
+  for (let k = 0; k < n; k++) { ctx.lineTo(x + w - k * tw - tw / 2, y + h + 8); ctx.lineTo(x + w - (k + 1) * tw, y + h); }
+  ctx.closePath();
+}
+function drawHud(d, V, peak) { // 위 표시줄(0~118)과 목표 줄(118~158)
+  const sv = state.save, sh = shiftOf(sv), pk = clamp((fxClock - V.peakT) / tune.fxPeakFade, 0, 1);
+  fillRect(0, 0, W, 118, mixC(UI.navy, UI.cherry, peak ? pk : 1 - pk)); // 상태가 색으로 보인다: 평소 남색, 피크타임 체리색
+  if (d.practice) text(STORY.tutorial.ui.title, 18, 37, 22, '#ffffff', 'left', true);
+  else {
+    const mins = sh.hour * 60 + Math.floor(d.time * tune.clockRate), clk = String(Math.floor(mins / 60) % 24).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
+    const day = `${sv.week}주차 ${sv.day}일`, lab = `${sh.name}조`;
+    text(day, 18, 37, 22, '#ffffff', 'left', true);
+    setFont(22, true); const x0 = 18 + ctx.measureText(day).width + 10;
+    setFont(20, true); const lw = ctx.measureText(lab).width, nw = ctx.measureText('0').width * 4 + ctx.measureText(':').width;
+    rr(x0, 19, 34 + lw + 8 + nw + 14, 34, 17, 'rgba(255,255,255,0.16)', null);
+    uiIcon('clock', x0 + 19, 36, 20, '#ffffff'); text(lab, x0 + 34, 37, 20, '#ffffff', 'left', true); uiNum(clk, x0 + 34 + lw + 8, 37, 20, '#ffffff', 'left');
+  }
+  const sc = rating(d), gr = gradeOf(sc);
+  drawStar(366, 35, 26, GRADE_COLOR[gr], -0.15); textO(gr, 366, 38, 22, '#ffffff', UI.ink, 2);
+  uiNum(Math.round(sc), 398, 37, 22, '#ffffff', 'left'); setFont(22, true); text('점', 398 + ctx.measureText('0').width * String(Math.round(sc)).length + 2, 37, 22, '#ffffff', 'left', true);
+  if (!d.practice) { // 연습에서는 매출 칸과 일시정지 자리에 '건너뛰기'가 온다 (js/scenes-tutor.js)
+    at(540, 36, popScale(fxClock - V.pill, 0.3, 0.08), () => { rr(-70, -22, 140, 44, 22, UI.card, null); drawCoin(-48, 0, 13); uiNum(rollNum('sales', d.income + d.tips, 0.5), 58, 1, 22, UI.ink, 'right'); });
+    btn('pause', 620, 6, 88, 56, UI.brand, null, () => uiIcon('pause', 664, 34, 26, UI.ink), { r: 20, lipColor: UI.brandD });
+  }
+  staminaRow(26, 93, sv.stamina, 0.8);
+  // 하루 진행 막대: 지난 구간은 브랜드색, 피크 구간은 체리색, 지금 위치에 버니
+  const bx = 166, bw = 538, px = v => bx + bw * clamp(v / d.len, 0, 1);
+  rr(bx, 86, bw, 14, 7, 'rgba(10,16,28,0.4)', null);
+  [tune.peak1Start, tune.peak2Start].forEach(s => rr(px(s), 86, px(s + d.peakLen) - px(s), 14, 7, peak ? '#ff9aa5' : UI.cherry, null));
+  rr(bx, 86, Math.max(14, px(d.time) - bx), 14, 7, UI.brand, null);
+  drawBunny(px(d.time), 91, 0.34);
+  // 목표 줄: 지금 할 일 하나를 크게, 오른쪽에 오늘의 목표
+  fillRect(0, 118, W, 40, peak ? UI.cherryL : UI.paper); fillRect(0, 156.5, W, 1.5, UI.line);
+  const p1 = tune.peak1Start, p2 = tune.peak2Start, tm = d.time;
+  const now = d.practice ? STORY.tutorial.ui.now.replace(/^지금:\s*/, '') : peak ? '피크타임 버티기!' : tm < p1 ? `피크타임까지 ${Math.ceil(p1 - tm)}초` : tm < p2 ? `피크타임까지 ${Math.ceil(p2 - tm)}초` : tm < d.len ? `마감까지 ${Math.ceil(d.len - tm)}초` : '남은 손님 응대하기';
+  uiIcon('clock', 30, 138, 24, peak ? UI.cherry : UI.ink2); text(now, 50, 139, 26, peak ? UI.cherryD : UI.ink, 'left', true);
+  if (!d.practice) {
+    let x = 708;
+    x -= uiTag(x, 138, `${sv.day}/${tune.weekDays}일`, UI.card, UI.ink2, { align: 'right', size: 20, stroke: UI.line }) + 8;
+    x -= uiTag(x, 138, '오늘 A 이상', UI.mintL, UI.mintD, { align: 'right', size: 20 }) + 8;
+    if (d.lost > 0) uiTag(x, 138, `클레임 ${d.lost}`, UI.cherry, '#ffffff', { align: 'right', size: 20 });
+  }
 }
 function drawPlay() {
-  const d = state.d, sv = state.save, sh = shiftOf(sv), peak = inPeak(d), cr = STORY.crew[d.partner], t = state.t;
-  const shx = d.shake > 0 && !d.popup ? Math.sin(t * 70) * 5 : 0;
-  ctx.save(); ctx.translate(shx, 0);
+  const d = state.d, sv = state.save, sh = shiftOf(sv), peak = inPeak(d), cr = STORY.crew[d.partner], t = state.t, V = playView(d);
+  const sT = scene === 'pause' ? 9 : state.sceneT; // 일시정지 화면 뒤에서는 등장 연출을 다시 틀지 않는다
+  playFeedback(d, V);
   drawStore(sh.sky, 158, 470, t, peak);
   // 떠나는 손님
   d.ghosts.forEach(gh => {
@@ -193,25 +317,25 @@ function drawPlay() {
   // 손님과 주문표
   d.orders.forEach((o, i) => {
     if (!o) return;
-    const fr = o.pat / o.patMax, mood = fr > 0.6 ? 'happy' : fr > 0.28 ? 'ok' : 'angry', e = o.enter, a = clamp(e * 1.5, 0, 1);
-    const x = 96 + i * 176 + (mood === 'angry' ? Math.sin(t * 34) * 2 : 0), bob = Math.sin(t * 2.2 + i * 1.7) * 2;
-    if (o.delivery) { const ry = (1 - easeBack(e)) * 60 + bob; drawChibi(d.rider, x - 14, 462 + ry, 124); drawItem('bag', x + 46, 432 + ry, 0.6); }
+    const fr = o.pat / o.patMax, low = fr <= 0.28, mood = fr > 0.6 ? 'happy' : low ? 'angry' : 'ok', e = o.enter, a = clamp(e * 1.5, 0, 1);
+    const x = SLOT_X(i) + (low ? Math.sin(t * 34) * 2 : 0), bob = Math.sin(t * 2.2 + i * 1.7) * 2, rdy = e >= 1 && ready(d, o);
+    if (o.delivery) { const ry = (1 - easeOut(e)) * 60 + bob; drawChibi(d.rider, x - 14, 462 + ry, 124); drawItem('bag', x + 46, 432 + ry, 0.6); }
     else drawCustomer(o.look, x, 498 + (1 - easeOut(e)) * 110 + bob, mood, 0.86);
-    const ty = 172 + (1 - easeBack(e)) * -70;
+    const ty = 172 + (1 - easeOut(e)) * -40;
     ctx.globalAlpha = a;
-    ctx.fillStyle = 'rgba(26,38,52,0.25)'; ctx.beginPath(); ctx.roundRect(x - 80, ty + 6, 160, 108, 8); ctx.fill();
-    const rc = [x - 80, ty, x + 80, ty, x + 80, ty + 108]; // 영수증 롤에서 뜯은 주문표
-    for (let k = 0; k < 8; k++) rc.push(x + 80 - k * 20 - 10, ty + 116, x + 80 - (k + 1) * 20, ty + 108);
-    poly(rc, C.white);
-    if (o.delivery) { rr(x - 78, ty + 2, 156, 26, 4, C.mintD, null); text('배달', x, ty + 15, 20, C.white, 'center', true); }
-    else line(x - 64, ty + 14, x + 64, ty + 14, '#dfe6ec', 3);
+    ctx.save(); ctx.translate(0, 5); ticketPath(x - 80, ty, 160, 108); ctx.fillStyle = 'rgba(29,42,60,0.14)'; ctx.fill(); ctx.restore();
+    ticketPath(x - 80, ty, 160, 108); ctx.fillStyle = UI.card; ctx.fill();
+    if (o.delivery) { ctx.beginPath(); ctx.roundRect(x - 80, ty, 160, 28, [14, 14, 0, 0]); ctx.fillStyle = UI.mint; ctx.fill(); text('배달', x, ty + 15, 20, '#ffffff', 'center', true); }
+    else fillRect(x - 62, ty + 15, 124, 2, UI.line);
+    ticketPath(x - 80, ty, 160, 108); ctx.strokeStyle = rdy ? UI.mint : UI.line; ctx.lineWidth = rdy ? 3 : 1.5; ctx.lineJoin = 'round'; ctx.stroke();
     const n = o.items.length, sp = n > 3 ? 37 : 46, sc = n > 3 ? 0.42 : 0.52, iy = ty + (o.delivery ? 58 : 50);
     o.items.forEach((it, k) => {
       const ix = x + (k - (n - 1) / 2) * sp;
       ctx.globalAlpha = it.done ? 0.3 * a : a; drawItem(it.id, ix, iy, sc); ctx.globalAlpha = a;
-      if (it.done) poly([ix - 12, iy, ix - 3, iy + 10, ix + 14, iy - 12], null, C.green, 6, false);
+      if (it.done) { ell(ix, iy, 13, 13, UI.mint, null); uiIcon('check', ix, iy, 16, '#ffffff'); }
     });
-    bar(x - 68, ty + 84, 136, 16, fr, fr > 0.6 ? C.green : fr > 0.28 ? C.sunD : C.cherry);
+    uiBar(x - 68, ty + 86, 136, 12, fr, fr > 0.6 ? UI.mint : low ? UI.cherry : UI.brand);
+    if (rdy && !o.delivery) uiTag(x, ty + 9 - Math.abs(Math.sin(t * 5)) * 5, '터치!', UI.mint, '#ffffff', { align: 'center', size: 20 }); // 지금 눌러야 하는 것
     ctx.globalAlpha = 1;
     zone('slot' + i, x - 86, 168, 172, 300);
   });
@@ -219,112 +343,89 @@ function drawPlay() {
   const sayBubble = (txt, x, y, a) => {
     const lines = wrap(txt, 250, 20, true).slice(0, 2); setFont(20, true);
     const tw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 32, bx = clamp(x, tw / 2 + 8, W - tw / 2 - 8), bh = lines.length * 26 + 16;
-    ctx.globalAlpha = a; panel(bx - tw / 2, y - bh / 2, tw, bh, 16, C.white, C.white, { shadow: 3, lip: false });
-    lines.forEach((l, j) => text(l, bx, y + (j - (lines.length - 1) / 2) * 26, 20, C.ink, 'center', true)); ctx.globalAlpha = 1;
+    ctx.globalAlpha = a; uiCard(bx - tw / 2, y - bh / 2, tw, bh, { r: 16, shadow: 3 });
+    lines.forEach((l, j) => text(l, bx, y + (j - (lines.length - 1) / 2) * 26, 20, UI.ink, 'center', true)); ctx.globalAlpha = 1;
   };
-  d.orders.forEach((o, i) => { if (o && o.say) sayBubble(o.say.text, 96 + i * 176, 322, clamp(o.say.t * 2, 0, 1)); });
+  d.orders.forEach((o, i) => { if (o && o.say) sayBubble(o.say.text, SLOT_X(i), 322, clamp(o.say.t * 2, 0, 1)); });
   d.ghosts.forEach(gh => { if (gh.word) sayBubble(gh.word, gh.x, 330 - gh.t * 24, clamp((1.6 - gh.t) * 2, 0, 1)); });
   // 카운터와 간판
-  panel(-6, 462, W + 12, 88, 0, C.wood, C.woodD, { shadow: 0 }); fillRect(-6, 462, W + 12, 14, '#ffc98a'); line(-6, 476, W + 6, 476, C.ink, 4);
-  panel(250, 488, 220, 48, 14, C.white, C.paper, { shadow: 3 }); text('GOLDEN BUN', 360, 513, 22, C.cherryD, 'center', true);
-  drawBunny(224, 520, 0.42); drawBunny(496, 520, 0.42);
-  drawChibi(d.partner, 648, 552 - (d.bubble.t > 0 ? Math.abs(Math.sin(t * 9)) * 7 : 0), 104); // 카운터에 선 파트너
+  fillRect(0, 462, W, 88, C.wood); fillRect(0, 462, W, 12, '#ffc98a'); fillRect(0, 474, W, 2, C.woodD); fillRect(0, 546, W, 4, C.woodD);
+  rr(254, 490, 212, 44, 22, UI.card, null); text('GOLDEN BUN', 360, 513, 22, UI.cherryD, 'center', true);
+  drawBunny(226, 518, 0.4); drawBunny(494, 518, 0.4);
+  drawChibi(d.partner, 664, 548 - (d.bubble.t > 0 ? Math.abs(Math.sin(t * 9)) * 5 : 0), tune.playChibiH); // 카운터 안쪽에 선 파트너 (넷째 자리 손님을 가리지 않는 키)
   // 완성 선반
-  panel(-6, 550, W + 12, 92, 0, '#f4f6fc', C.steel, { shadow: 0, lip: false });
-  text('완성', 42, 596, 22, C.ink, 'center', true);
-  const shown = ITEMS.filter(itemOpen), gap = Math.min(122, 600 / shown.length);
-  shown.forEach((id, i) => {
-    const x = 120 + i * gap, n = d.shelf[id], k = 1 + 0.5 * clamp((d.pop[id] || 0) / 0.3, 0, 1);
+  fillRect(0, 550, W, 92, UI.card);
+  uiTag(14, 596, '완성', UI.paper2, UI.ink2, { size: 20 }); fillRect(88, 568, 1.5, 56, UI.line);
+  ITEMS.filter(itemOpen).forEach(id => {
+    const x = shelfPos(id), n = d.shelf[id], k = 1 + 0.25 * clamp((d.pop[id] || 0) / 0.3, 0, 1);
     ctx.globalAlpha = n ? 1 : 0.28; drawItem(id, x, 592, 0.7 * (n ? k : 1)); ctx.globalAlpha = 1;
-    ell(x + 38, 614, 17, 17, n ? C.cherry : '#8b98a5', C.ink, 3); textO(String(n), x + 38, 615, 20, C.white, C.ink, 4);
+    ell(x + 34, 616, 15, 15, n ? UI.cherry : UI.ink3, null); uiNum(n, x + 34, 617, 20, '#ffffff');
   });
-  // 파트너
-  fillRect(0, 642, W, 110, C.white); fillRect(0, 642, W, 4, '#dfe6ec');
+  // 파트너 줄
+  fillRect(0, 642, W, 110, UI.card); fillRect(0, 642, W, 1.5, UI.line);
   zone('help', 8, 646, 312, 102);
-  drawPortrait(d.partner, d.shake > 0 ? 'annoyed' : peak ? 'flustered' : d.bubble.t > 0 ? 'happy' : 'work', 12, 650, 124, 96, null, { shadow: 3, r: 16, zoom: 1.0 });
-  text(`${cr.name}  ${relOf(d.partner).e}`, 150, 666, 24, C.ink, 'left', true);
-  text(d.practice ? STORY.tutorial.ui.role : d.ptask ? `${JOB_NAMES[d.ptask.id]} 준비 중` : cr.station.split(' · ')[0], 150, 694, 20, C.ink2, 'left');
-  if (d.help >= 1) { // 다 찬 도움 게이지는 버튼이 된다
-    const k = 1 + 0.05 * Math.sin(t * 9);
+  drawPortrait(d.partner, d.shake > 0 ? 'annoyed' : peak ? 'flustered' : d.bubble.t > 0 ? 'happy' : 'work', 12, 650, 124, 96, null, { shadow: 0, r: 16, zoom: 1.0 });
+  text(`${cr.name}  ${relOf(d.partner).e}`, 150, 667, 24, UI.ink, 'left', true);
+  text(d.practice ? STORY.tutorial.ui.role : d.ptask ? `${JOB_NAMES[d.ptask.id]} 준비 중` : cr.station.split(' · ')[0], 150, 695, 20, UI.ink2, 'left');
+  if (d.help >= 1) { // 다 찬 도움 게이지는 버튼이 된다 (살짝 숨쉰다)
+    const k = 1 + 0.03 * Math.sin(t * 5);
     ctx.save(); ctx.translate(233, 727); ctx.scale(k, k); ctx.translate(-233, -727);
-    btn('help', 146, 708, 174, 38, C.pink, '#f0609a', () => { drawHeart(168, 727, 0.7, C.white); textO('도와줘요!', 244, 728, 22, C.white, '#a8346a', 5); }, { r: 19, shadow: 3 });
+    uiBtn('help', 146, 706, 174, 40, '도와줘요!', 'pink', { size: 22, icon: 'heart', lip: 4 });
     ctx.restore();
-  } else { drawHeart(160, 727, 0.7); bar(178, 717, 136, 20, d.help, C.pink, '#f3e3ea'); }
+  } else { uiIcon('heart', 162, 728, 22, UI.pink); uiBar(180, 721, 134, 14, d.help, UI.pink, { back: UI.pinkL }); }
   if (d.chat) { // 잡담: 질문과 대답 두 개
-    const c = d.chat, k = easeBack(c.age / 0.22);
-    at(517, 697, k, () => { panel(-191, -49, 382, 98, 18, '#fff3f8', C.white, { shadow: 4, lip: false, stroke: C.pink }); text(c.q, 0, -28, 20, C.ink, 'center', true); bar(-170, -12, 340, 6, c.t / tune.chatTime, C.pink, '#f6dbe7'); });
-    c.a.forEach((o, j) => btn('chat' + j, 334 + j * 188, 700, 180, 42, C.white, C.white, () => text(o[0], 424 + j * 188, 721, 20, C.ink, 'center', true), { r: 14, shadow: 3 }));
+    const c = d.chat;
+    enter(easeOut(c.age / 0.22));
+    uiCard(326, 646, 386, 102, { r: 18, fill: UI.pinkL, stroke: false, shadow: false });
+    text(c.q, 519, 663, 20, UI.ink, 'center', true); uiBar(346, 678, 346, 6, c.t / tune.chatTime, UI.pink, { back: '#ffffff' });
+    c.a.forEach((o, j) => zone('chat' + j, 326 + j * 193, 646, 193, 106)); // 누르는 영역은 카드의 절반씩(84 이상)
+    c.a.forEach((o, j) => uiBtn('chat' + j, 334 + j * 188, 690, 182, 48, o[0], 'ghost', { size: 20, lip: 4, r: 16 }));
+    enterEnd();
   } else if (d.bubble.t > 0) {
-    const k = easeBack(d.bubble.age / 0.22);
-    at(518, 697, k, () => {
-      panel(-188, -44, 376, 88, 20, C.white, C.white, { shadow: 4, gloss: false }); poly([-186, -10, -204, 0, -186, 10], C.white, null); line(-187, -10, -204, 0, '#c5d0db', 3); line(-204, 0, -187, 10, '#c5d0db', 3);
-      const lines = wrap(d.bubble.text, 344, 21, true).slice(0, 3);
-      lines.forEach((l, j) => text(l, 0, (j - (lines.length - 1) / 2) * 26, 21, C.ink, 'center', true));
-    });
+    enter(easeOut(d.bubble.age / 0.22));
+    uiCard(332, 652, 374, 88, { r: 20 }); poly([334, 688, 318, 697, 334, 706], UI.card, null); line(333, 688, 318, 697, UI.line, 1.5); line(318, 697, 333, 706, UI.line, 1.5);
+    let lines = wrap(d.bubble.text, 344, 22, true), size = 22;
+    if (lines.length > 3) { size = 20; lines = wrap(d.bubble.text, 344, 20, true).slice(0, 3); }
+    lines.forEach((l, j) => text(l, 519, 697 + (j - (lines.length - 1) / 2) * 26, size, UI.ink, 'center', true));
+    enterEnd();
   }
   // 작업 구역
-  checker(0, 752, W, H, 48, '#f1f5f8', '#e4ebf1'); fillRect(0, 752, W, 4, '#dfe6ec');
+  fillRect(0, 752, W, H - 752, UI.paper); fillRect(0, 752, W, 1.5, UI.line);
   if (d.popup === 'burger') drawBurgerPopup(d);
   else if (d.popup === 'cone') drawConePopup(d);
   else {
-    const needs = BURGERS.reduce((s, id) => s + Math.max(0, demand(d, id) - d.shelf[id]), 0);
-    btn('open_burger', 20, 768, 446, 242, C.white, '#ffeeb8', () => {
-      panel(32, 780, 422, 40, 14, C.sunD, C.sunD, { shadow: 0 }); textO('버거 조립대', 243, 801, 24, C.white, C.ink, 5);
-      ell(150, 966, 96, 12, C.steelD);
-      if (d.stack.length) drawStack(d, 150, 960, 0.8); else drawItem('burger', 150, 912, 1.25);
-      text('터치해서 조립 시작', 340, 892, 22, C.ink, 'center', true);
-      text(`패티 ${d.patty}장`, 340, 926, 20, C.ink2, 'center', true);
-      if (needs) { const k = 1 + 0.08 * Math.sin(t * 8); at(340, 970, k, () => { panel(-76, -20, 152, 40, 20, C.cherry, C.cherryD, { shadow: 3 }); textO(`${needs}개 필요!`, 0, 1, 22, C.white, C.ink, 5); }); }
-    }, { r: 22 });
-    stationTile('grill', 480, 768, 220, 242, '그릴', C.cherry, 'patty', stationState(d, 'grill'));
-    stationTile('fry', 20, 1026, 220, 242, '프라이어', C.sunD, 'fries', stationState(d, 'fry'));
-    stationTile('drink', 250, 1026, 220, 242, '음료', C.mintD, 'drink', stationState(d, 'drink'));
-    stationTile('open_cone', 480, 1026, 220, 242, '콘 기계', C.pink, 'cone', stationState(d, 'cone'));
+    const needs = BURGERS.reduce((s, id) => s + Math.max(0, demand(d, id) - d.shelf[id]), 0), tin = i => easeOut((sT - 0.08 - i * tune.uiGap) / tune.uiIn);
+    if (needs !== V.needs) { if (needs > V.needs) V.needsT = fxClock; V.needs = needs; }
+    enter(tin(0));
+    btn('open_burger', 20, 768, 446, 242, UI.card, null, () => {
+      uiTag(34, 800, '버거 조립대', UI.brand, UI.ink, { size: 20 });
+      drawPlate(150, 968, 100);
+      if (d.stack.length) drawStack(d, 150, 966, 0.8); else drawItem('burger', 150, 914, 1.25);
+      text('터치해서 조립 시작', 340, 882, 22, UI.ink, 'center', true);
+      uiTag(340, 920, `패티 ${d.patty}장`, UI.paper2, UI.ink2, { align: 'center', size: 20 });
+      if (needs) at(340, 966, popScale(fxClock - V.needsT, 0.3, 0.14), () => uiTag(0, 0, `${needs}개 필요!`, UI.cherry, '#ffffff', { align: 'center', size: 22 }));
+    }, { r: 24, stroke: UI.line, lw: 1.5 });
+    enterEnd();
+    [['grill', 480, 768, '그릴', UI.cherry, 'patty', 'grill'], ['fry', 20, 1026, '프라이어', UI.brand, 'fries', 'fry'], ['drink', 250, 1026, '음료', UI.mint, 'drink', 'drink'], ['open_cone', 480, 1026, '콘 기계', UI.pink, 'cone', 'cone']]
+      .forEach(([id, x, y, label, c, icon, key], i) => { enter(tin(i + 1)); stationTile(id, x, y, 220, 242, label, c, icon, stationState(d, key)); enterEnd(); });
   }
-  ctx.restore();
-  // HUD
-  fillRect(0, 0, W, 122, C.cherry);
-  const mins = sh.hour * 60 + Math.floor(d.time * tune.clockRate), hh = String(Math.floor(mins / 60) % 24).padStart(2, '0'), mm = String(mins % 60).padStart(2, '0');
-  panel(12, 10, 318, 50, 25, C.white, '#f3f6f9', { shadow: 3, lip: false });
-  text(d.practice ? STORY.tutorial.ui.title : `${sv.week}주차 ${sv.day}일 · ${sh.name}조 ${hh}:${mm}`, 171, 36, 21, C.ink, 'center', true);
-  const sc = rating(d), gr = gradeOf(sc);
-  drawStar(368, 35, 27, GRADE_COLOR[gr], -0.15); textO(gr, 368, 37, 24, C.white, C.ink, 5);
-  text(`${Math.round(sc)}점`, 426, 36, 21, C.white, 'center', true);
-  if (!d.practice) { // 연습에서는 매출 칸과 일시정지 자리에 '건너뛰기'가 온다 (js/scenes-tutor.js)
-    panel(470, 10, 170, 50, 25, C.white, '#f3f6f9', { shadow: 3, lip: false });
-    drawCoin(476, 35, 20); text(won(d.shown), 626, 36, 22, C.ink, 'right', true);
-    btn('pause', 652, 8, 56, 54, C.sun, C.sunD, () => { rr(668, 22, 9, 26, 3, C.ink, null); rr(684, 22, 9, 26, 3, C.ink, null); }, { r: 14, shadow: 3 });
-  }
-  staminaRow(26, 92, sv.stamina, 0.9);
-  // 하루 진행 막대: 피크 구간과 지금 위치
-  rr(166, 82, 538, 20, 10, 'rgba(38,28,80,0.35)', null);
-  const px = v => 169 + 532 * clamp(v / d.len, 0, 1);
-  [tune.peak1Start, tune.peak2Start].forEach(s => rr(px(s), 85, px(s + d.peakLen) - px(s), 14, 7, C.cherry, null));
-  rr(169, 85, Math.max(14, px(d.time) - 169), 14, 7, 'rgba(255,210,63,0.75)', null);
-  drawBunny(px(d.time), 90, 0.34);
-  // 목표
-  fillRect(0, 122, W, 36, peak ? '#ffe3e7' : C.white); fillRect(0, 156, W, 3, '#dfe6ec');
-  const tag = (x, w, label, c) => { rr(x, 127, w, 26, 13, c, null); text(label, x + w / 2, 141, 20, C.white, 'center', true); };
-  const p1 = tune.peak1Start, p2 = tune.peak2Start, tm = d.time;
-  const now = d.practice ? STORY.tutorial.ui.now : peak ? '지금: 피크타임 버티기!' : tm < p1 ? `지금: 피크타임까지 ${Math.ceil(p1 - tm)}초` : tm < p2 ? `지금: 피크타임까지 ${Math.ceil(p2 - tm)}초` : tm < d.len ? `지금: 마감까지 ${Math.ceil(d.len - tm)}초` : '지금: 남은 손님 응대하기';
-  tag(10, 58, '지금', peak ? C.cherryD : C.ink); text(now.slice(4), 76, 141, 20, C.ink, 'left', true);
-  tag(322, 58, '오늘', C.mintD); text('A 이상', 388, 141, 20, C.ink, 'left', true);
-  tag(470, 78, '이번 주', C.skyD); text(`${sv.day}/${tune.weekDays}일 · 클레임 ${d.lost}`, 556, 141, 20, C.ink, 'left', true);
+  drawHud(d, V, peak);
   // 알림
-  if (!d.practice) drawToast(d, d.popup ? 728 : 750);
-  // 피크타임 배너
-  if (d.banner > 0) {
-    const p = 1 - d.banner / 1.6, bx = p < 0.2 ? (1 - easeOut(p / 0.2)) * W : p > 0.8 ? -((p - 0.8) / 0.2) * W : 0;
-    ctx.save(); ctx.translate(bx, 0);
-    panel(-20, 330, W + 40, 140, 0, C.cherry, C.cherryD, { shadow: 8 });
-    textO('피크타임!', 360, 386, 68, C.sun, C.ink, 12); textO('손님이 몰려와요', 360, 442, 24, C.white, C.ink, 5);
-    ctx.restore();
+  if (!d.practice) drawToast(d, 506); // 카운터 띠 위: 파트너 줄(말풍선, 도움 막대, 잡담 대답)과 작업 구역을 가리지 않는다. 연습과 같은 자리
+  // 완벽 도장, 연속 제공, 떠난 손님 자리
+  if (V.stamp) { drawStamp('완벽!', V.stamp.x, V.stamp.y, UI.brand, fxClock - V.stamp.t0, tune.fxStamp); if (fxClock - V.stamp.t0 >= tune.fxStamp) V.stamp = null; }
+  if (V.streakShow) {
+    const s = V.streakShow, age = fxClock - s.t0;
+    if (age >= 1.1) V.streakShow = null;
+    else { ctx.globalAlpha = clamp((1.1 - age) / 0.2, 0, 1); at(s.x, 318 - easeOut(age / 0.3) * 10, popScale(age, 0.3, 0.2), () => uiTag(0, 0, `연속 ${s.n}!`, UI.brand, UI.ink, { align: 'center', size: 22 })); ctx.globalAlpha = 1; }
   }
-  // 손 안내
+  V.angry = V.angry.filter(m => fxClock - m.t0 < 0.9);
+  V.angry.forEach(m => drawAnger(m.x + 44, 340, fxClock - m.t0));
+  // 첫날 손 안내: 다음에 누를 곳
   const h = hintFor(d);
   if (h && zoneRects[h]) {
-    const [x, y, w, hh2] = zoneRects[h], k = 4 + Math.sin(t * 8) * 4, lx = clamp(x + w / 2, 60, W - 60), ly = Math.max(190, y - 22 - k);
-    ctx.beginPath(); ctx.roundRect(x - k, y - k, w + k * 2, hh2 + k * 2, 22); ctx.strokeStyle = C.cherry; ctx.lineWidth = 7; ctx.stroke();
-    panel(lx - 50, ly - 20, 100, 40, 20, C.cherry, C.cherryD, { shadow: 3 }); textO('여기!', lx, ly + 1, 22, C.white, C.ink, 5);
+    const [x, y, w, hh2] = zoneRects[h], k = 5 + Math.sin(t * 6) * 3, lx = clamp(x + w / 2, 60, W - 60), ly = Math.max(190, y - 20 - k);
+    ctx.beginPath(); ctx.roundRect(x - k, y - k, w + k * 2, hh2 + k * 2, 24); ctx.strokeStyle = UI.cherry; ctx.lineWidth = 3.5; ctx.stroke();
+    uiTag(lx, ly, '여기!', UI.cherry, '#ffffff', { align: 'center', size: 22 });
   }
 }

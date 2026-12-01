@@ -153,6 +153,16 @@ window.CONFIG = {
   wipeTime: { value: 0.32, min: 0.1, max: 1, step: 0.02 },    // 장면이 바뀔 때 가림막이 지나가는 시간 (초)
   loadWait: { value: 4, min: 0, max: 15, step: 0.5 },         // 시작 화면에서 그림과 폰트를 기다려 주는 최대 시간 (초). 지나면 덜 왔어도 진행한다
   loadMin: { value: 0.3, min: 0, max: 2, step: 0.05 },        // 불러오는 중 표시가 떠 있는 최소 시간 (초): 한 프레임만 번쩍이지 않게
+  titleLogoIn: { value: 0.4, min: 0.1, max: 1.5, step: 0.05 },  // 시작 화면: 로고가 떨어져 앉는 시간 (초)
+  titleCrewIn: { value: 0.3, min: 0.1, max: 1.5, step: 0.05 },  // 시작 화면: 크루 그림이 좌우에서 들어오는 시간 (초)
+  settleStamp: { value: 0.25, min: 0.1, max: 1, step: 0.05 },   // 정산: 등급 도장이 내려찍히는 시간 (초)
+  // 영업 화면의 연출 (보이기만 한다: 규칙과 판정에는 닿지 않는다)
+  fxPeakFade: { value: 0.3, min: 0.05, max: 2, step: 0.05 },  // 피크타임에 위 표시줄이 체리색으로 바뀌는 시간 (초)
+  fxCoins: { value: 4, min: 0, max: 12, step: 1 },            // 제공했을 때 매출 칸으로 날아가는 동전 수
+  fxStreakGap: { value: 6, min: 1, max: 20, step: 0.5 },      // 이 시간 안에 이어서 제공하면 '연속' 으로 센다 (초). 표시만 한다
+  fxStreakMin: { value: 3, min: 2, max: 10, step: 1 },        // '연속 N!' 태그가 뜨기 시작하는 횟수
+  fxStamp: { value: 0.5, min: 0.2, max: 2, step: 0.05 },      // '완벽!' 도장이 떠 있는 시간 (초)
+  playChibiH: { value: 86, min: 60, max: 130, step: 2 },      // 카운터에 선 파트너 치비의 키 (px). 크면 넷째 자리 손님을 가린다
   // 대화 화면
   vnCharSize: { value: 640, min: 480, max: 760, step: 10 },   // 스탠딩 한 변의 길이 (px). 아래 끝은 대사 창이 덮는다
   vnAutoWait: { value: 1.6, min: 0.4, max: 6, step: 0.1 },    // '자동' 을 켰을 때 글자가 다 나온 뒤 다음 대사로 넘어가기까지 (초)
