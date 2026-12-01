@@ -94,9 +94,9 @@ function shakeOffset() { // 지금 흔들리는 만큼 [dx, dy]. 흔들리지 �
 // flash(color, dur): 화면 전체가 그 색으로 번쩍였다가 dur 초 동안 사라진다
 const blink = { c: null, t: 0, dur: 0 };
 function flash(color = '#ffffff', dur = 0.15) { blink.c = color; blink.t = 0; blink.dur = dur; }
-// banner(text, sub, color, dur): 화면 가운데를 지나가는 띠 알림. 어느 장면에서나 맨 위에 그려진다. sub 는 작은 둘째 줄(없어도 된다). dur 기본 1.4초
-const ribbon = { text: null, sub: '', c: null, t: 0, dur: 0 };
-function banner(txt, sub = '', color = UI.cherry, dur = 1.4) { ribbon.text = txt; ribbon.sub = sub || ''; ribbon.c = color; ribbon.t = 0; ribbon.dur = dur; }
+// banner(text, sub, color, dur, y): 화면 가운데를 지나가는 띠 알림. 어느 장면에서나 맨 위에 그려진다. sub 는 작은 둘째 줄(없어도 된다). dur 기본 1.4초. y = 띠의 위 끝(기본 566: 화면 가운데. 얼굴을 가리면 안 될 때만 옮긴다)
+const ribbon = { text: null, sub: '', c: null, t: 0, dur: 0, y: 566 };
+function banner(txt, sub = '', color = UI.cherry, dur = 1.4, y = 566) { ribbon.text = txt; ribbon.sub = sub || ''; ribbon.c = color; ribbon.t = 0; ribbon.dur = dur; ribbon.y = y; }
 // sceneWipe(kind): 장면 전환. 'brand' = 가림막이 오른쪽으로 빠져나간다(장면이 바뀔 때 main.js 가 부른다) · 'navy' = 남색에서 밝아진다(대화 중 장소가 바뀔 때)
 const wipe = { k: null, t: 0 };
 function sceneWipe(kind = 'brand') { wipe.k = kind; wipe.t = 0; }
@@ -170,7 +170,7 @@ function drawFx() { // 장면 위에 그리는 입자들 (화면과 같이 흔�
 function drawOverlay() { // 장면과 입자 위: 번쩍, 띠 알림, 장면 전환 (흔들리지 않는다)
   if (blink.c) { ctx.globalAlpha = 0.5 * Math.pow(1 - blink.t / blink.dur, 1.5); clear(blink.c); ctx.globalAlpha = 1; }
   if (ribbon.text) {
-    const t = ribbon.t, out = ribbon.dur - t, h = 148, y = 566, light = luma(ribbon.c) > 0.68, fg = light ? UI.ink : '#ffffff';
+    const t = ribbon.t, out = ribbon.dur - t, h = 148, y = ribbon.y, light = luma(ribbon.c) > 0.68, fg = light ? UI.ink : '#ffffff';
     const open = easeOut(t / 0.2) * easeOut(out / 0.16), hh = h * open; // 띠가 세로로 열렸다 닫힌다
     const slide = (1 - easeOut((t - 0.05) / 0.28)) * -90 + (1 - easeOut(out / 0.2)) * 120; // 글자는 왼쪽에서 들어와 오른쪽으로 나간다
     ctx.fillStyle = shade(ribbon.c, -0.22); ctx.fillRect(0, y + h / 2 - hh / 2 - 6 * open, W, hh + 12 * open);
@@ -208,10 +208,11 @@ function loadSave() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (!s || !s.week) return null;
+    const old = !(s.v >= SAVE_V); // 빈 칸을 채우면 v 도 채워지므로 옛 저장인지는 그 전에 본다
     const base = newSave(s.name);
     for (const k in base) if (s[k] === undefined) s[k] = base[k];
     for (const id of CREW_IDS) for (const k of ['aff', 'count', 'seen']) if (typeof s[k][id] !== 'number') s[k][id] = 0;
-    if (!(s.v >= SAVE_V)) { for (const id of CREW_IDS) s.seen[id] = Math.min(s.seen[id], OLD_STORY_LEN); s.flags.tut_done = true; s.v = SAVE_V; } // 하던 사람은 연습을 다시 시키지 않는다
+    if (old) { for (const id of CREW_IDS) s.seen[id] = Math.min(s.seen[id], OLD_STORY_LEN); s.flags.tut_done = true; s.v = SAVE_V; } // 하던 사람은 연습을 다시 시키지 않는다
     return s;
   } catch (e) { return null; }
 }

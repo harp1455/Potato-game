@@ -151,6 +151,13 @@ window.CONFIG = {
   uiGap: { value: 0.04, min: 0, max: 0.2, step: 0.01 },       // 목록이 차례로 나올 때의 간격 (초)
   uiIn: { value: 0.22, min: 0.05, max: 1, step: 0.01 },       // 요소 하나가 등장하는 시간 (초)
   wipeTime: { value: 0.32, min: 0.1, max: 1, step: 0.02 },    // 장면이 바뀔 때 가림막이 지나가는 시간 (초)
+  loadWait: { value: 4, min: 0, max: 15, step: 0.5 },         // 시작 화면에서 그림과 폰트를 기다려 주는 최대 시간 (초). 지나면 덜 왔어도 진행한다
+  loadMin: { value: 0.3, min: 0, max: 2, step: 0.05 },        // 불러오는 중 표시가 떠 있는 최소 시간 (초): 한 프레임만 번쩍이지 않게
+  // 대화 화면
+  vnCharSize: { value: 640, min: 480, max: 760, step: 10 },   // 스탠딩 한 변의 길이 (px). 아래 끝은 대사 창이 덮는다
+  vnAutoWait: { value: 1.6, min: 0.4, max: 6, step: 0.1 },    // '자동' 을 켰을 때 글자가 다 나온 뒤 다음 대사로 넘어가기까지 (초)
+  vnSkipGap: { value: 0.06, min: 0.02, max: 0.5, step: 0.01 },// '넘기기' 로 대사 하나를 넘기는 간격 (초)
+  vnPickHold: { value: 0.18, min: 0, max: 1, step: 0.02 },    // 고른 선택지가 브랜드색으로 채워지는 시간 (초). 그 뒤에 다음 대사가 나온다
 
   // ---- 성도의 연습 교실 (새 게임에서 파트너를 고르기 전의 연습) ----
   tutDim: { value: 0.62, min: 0, max: 0.9, step: 0.02 },      // 스포트라이트 바깥을 덮는 남색의 진하기
@@ -159,6 +166,7 @@ window.CONFIG = {
   tutSayLock: { value: 0.4, min: 0, max: 2, step: 0.05 },     // 설명이 뜬 뒤 이 시간 동안은 터치해도 넘어가지 않는다 (초)
   tutCheer: { value: 1.3, min: 0.3, max: 4, step: 0.1 },      // 칭찬 한마디가 떠 있는 시간 (초)
   tutHelpFill: { value: 0.9, min: 0.1, max: 5, step: 0.1 },   // 도움 게이지를 채워서 보여 주는 시간 (초)
+  tutFryHold: { value: 2, min: 0, max: 6, step: 0.5 },       // 연습의 음료 단계: 음료를 누르기 전에는 감자튀김이 이만큼 덜 익은 채로 기다린다 (초)
   tutSkipConfirm: { value: 3, min: 0, max: 10, step: 0.5 },   // '건너뛰기'를 누른 뒤 한 번 더 눌러야 하는 시간 (초). 0 이면 바로 건너뛴다
 };
 

@@ -84,7 +84,8 @@ const TUT_RULES = {
   // 4. 세트: 프라이어 → 익는 동안 음료 → 딱 맞게 건지기 (타면 비우고 다시)
   set: { kind: 'say', enter: d => { d.popup = null; tutCall(d, ['burger', 'fries', 'drink']); }, spot: tutSlotRect },
   fry: { kind: 'do', target: () => 'fry', done: d => d.fry.s !== 'idle' || d.shelf.fries > 0 },
-  drink: { kind: 'do', target: () => 'drink', done: d => d.drink > 0 || d.shelf.drink > 0 },
+  drink: { kind: 'do', target: () => 'drink', done: d => d.drink > 0 || d.shelf.drink > 0,
+    tick: d => { const f = d.fry; if (f.s === 'cook') f.t = Math.max(f.t, Math.min(tune.tutFryHold, tune.fryTime) * d.slow); } }, // 말풍선을 읽는 동안 감자튀김이 먼저 익어 타지 않게, 음료를 누를 때까지는 덜 익은 채로 기다린다
   scoop: { kind: 'do', target: () => 'fry', done: d => d.shelf.fries > 0, cheer: d => (d.perfects > 0 ? 'perfect' : null),
     state: d => { const f = d.fry; return f.s === 'cook' ? '' : f.s === 'done' ? (tune.fryBurn - f.t <= tune.fryPerfect ? 'hot' : 'late') : f.s; } },
   // 5. 패티가 떨어졌을 때
@@ -96,7 +97,7 @@ const TUT_RULES = {
     allow: (d, T, s) => ({ '': ['open_burger'], wrong: ['trash'], nopatty: ['grill'], grilling: [] })[s] || TUT_FREE },
   serve2: TUT_SERVE,
   // 7. 도움 게이지: 가득 채워 주고 직접 불러 본다
-  help_intro: { kind: 'say', fill: true, enter: d => { d.popup = null; d.help = 0; d.helped = 0; tutCall(d, ['burger', 'fries', 'drink']); }, spot: () => [8, 646, 312, 102] },
+  help_intro: { kind: 'say', fill: true, enter: d => { d.popup = null; d.help = 0; d.helped = 0; for (const k in d.shelf) d.shelf[k] = 0; tutCall(d, ['burger', 'fries', 'drink']); } /* 선반을 비워 둔다: 다 준비돼 있으면 도울 것이 없어 단계가 막힌다 */, spot: () => [8, 646, 312, 102] },
   help: { kind: 'do', fill: true, target: () => 'help', spot: () => [8, 646, 312, 102], done: d => d.helped >= 1 },
   serve3: TUT_SERVE,
   // 8. 콘: 내일부터 팔지만 미리 한 번만. 떨어뜨려도 다시
@@ -109,7 +110,6 @@ const TUT_RULES = {
   // 9. 마무리 설명: 진짜 화면의 하루 막대와 평가를 짚는다
   peak: { kind: 'say', at: 'top', enter: d => { d.popup = null; }, spot: () => [158, 68, 554, 46] },
   grade: { kind: 'say', at: 'top', spot: () => [334, 4, 130, 62] },
-  bonus: { kind: 'say', at: 'top', spot: () => [334, 4, 130, 62] },
 };
 const TUT_SAY = { kind: 'say' }; // 규칙이 없는 단계는 설명으로 본다
 const TUT_VARS = { coneDay: () => tune.dayCone, grillBatch: () => tune.grillBatch };
@@ -151,6 +151,7 @@ scenes.tutor = {
       return;
     }
     if (id === 'tut_space') id = 'conedrop';
+    if (r.done(d, T)) return; // 이미 해낸 단계: 같은 스텝에 겹쳐 들어온 터치가 다음 일을 벌이지 않게 (건진 프라이어를 다시 켜는 일 등)
     const s = tutState(r, d, T), ok = r.allow ? r.allow(d, T, s) : [r.target(d, T, s)];
     if (!ok.includes(id)) { press[id] = 0; T.nudge = 0.4; return; } // 해 보기: 목표가 아닌 곳은 반응하지 않고, 목표의 테두리만 한 번 번쩍인다
     scenes.play.act(id);
@@ -198,7 +199,7 @@ scenes.tutor = {
       ctx.setLineDash([26, 18]); ctx.lineDashOffset = -t * 70; ctx.strokeStyle = hot ? C.cherry : C.sunD; ctx.lineWidth = hot ? 11 : 7; ctx.stroke();
       ctx.restore();
       if (!say && r.ripple !== false) { // 해 보기: 누를 곳에 번지는 터치 표시
-        const cx = spot[0] + spot[2] / 2, cy = spot[1] + spot[3] / 2;
+        const zr = (r.spot && tg && zoneRects[tg]) || spot, cx = zr[0] + zr[2] / 2, cy = zr[1] + zr[3] / 2; // 비추는 네모와 누를 버튼이 다르면 버튼 쪽에
         for (let i = 0; i < 2; i++) { const p = (t * 1.1 + i * 0.5) % 1; ctx.globalAlpha = (1 - p) * 0.85; ell(cx, cy, 12 + 34 * p, 12 + 34 * p, null, C.white, 9); ell(cx, cy, 12 + 34 * p, 12 + 34 * p, null, C.cherry, 5); }
         ctx.globalAlpha = 1;
       }
@@ -226,7 +227,7 @@ scenes.tutor = {
     if (T.cheer) { // 칭찬 한마디
       const c = T.cheer, k = easeBack(c.age / 0.18) * clamp((tune.tutCheer - c.age) / 0.2, 0, 1);
       setFont(26, true); const w = ctx.measureText(c.text).width + 48;
-      at(700 - w / 2, py - 6, k, () => { panel(-w / 2, -25, w, 50, 25, C.sun, C.sunD, { shadow: 4 }); textO(c.text, 0, 1, 26, C.white, C.ink, 6); }, -0.05);
+      at(700 - w / 2, py - 20, k, () => { /* 두 줄짜리 말풍선의 첫 줄 끝을 가리지 않게 칸 위로 올려 띄운다 */ panel(-w / 2, -25, w, 50, 25, C.sun, C.sunD, { shadow: 4 }); textO(c.text, 0, 1, 26, C.white, C.ink, 6); }, -0.05);
     }
     if (say) zone('tut_next', 0, 0, W, H); // 설명: 화면 어디를 눌러도 다음
     const armed = T.skipArm > 0; // 건너뛰기는 늘 맨 위에
