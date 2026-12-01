@@ -146,6 +146,20 @@ window.CONFIG = {
 
   // ---- 읽기 ----
   typeSpeed: { value: 48, min: 10, max: 200, step: 2 },       // 글자가 나타나는 속도 (자/초)
+  // ---- 화면 연출 ----
+  uiPress: { value: 0.1, min: 0.04, max: 0.4, step: 0.01 },   // 버튼이 눌렸다 돌아오는 시간 (초)
+  uiGap: { value: 0.04, min: 0, max: 0.2, step: 0.01 },       // 목록이 차례로 나올 때의 간격 (초)
+  uiIn: { value: 0.22, min: 0.05, max: 1, step: 0.01 },       // 요소 하나가 등장하는 시간 (초)
+  wipeTime: { value: 0.32, min: 0.1, max: 1, step: 0.02 },    // 장면이 바뀔 때 가림막이 지나가는 시간 (초)
+
+  // ---- 성도의 연습 교실 (새 게임에서 파트너를 고르기 전의 연습) ----
+  tutDim: { value: 0.62, min: 0, max: 0.9, step: 0.02 },      // 스포트라이트 바깥을 덮는 남색의 진하기
+  tutDimSay: { value: 0.3, min: 0, max: 0.9, step: 0.02 },    // 짚을 곳 없이 설명만 할 때의 진하기
+  tutMove: { value: 0.25, min: 0.05, max: 1, step: 0.05 },    // 스포트라이트와 말풍선이 다음 자리로 옮겨 가는 시간 (초)
+  tutSayLock: { value: 0.4, min: 0, max: 2, step: 0.05 },     // 설명이 뜬 뒤 이 시간 동안은 터치해도 넘어가지 않는다 (초)
+  tutCheer: { value: 1.3, min: 0.3, max: 4, step: 0.1 },      // 칭찬 한마디가 떠 있는 시간 (초)
+  tutHelpFill: { value: 0.9, min: 0.1, max: 5, step: 0.1 },   // 도움 게이지를 채워서 보여 주는 시간 (초)
+  tutSkipConfirm: { value: 3, min: 0, max: 10, step: 0.5 },   // '건너뛰기'를 누른 뒤 한 번 더 눌러야 하는 시간 (초). 0 이면 바로 건너뛴다
 };
 
 // 스탠딩과 CG 이미지 슬롯. 파일을 assets/crew/ 에 넣고 여기에 경로를 적으면 그려 둔 임시 그림 대신 표시된다.

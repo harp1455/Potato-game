@@ -172,6 +172,12 @@ function drawConePopup(d) {
   else text(c.tier === 0 && d.shelf.cone >= tune.coneMax ? '콘이 가득 찼어요. 먼저 손님에게 내보내세요' : `노즐이 가운데 올 때 터치! (${c.tier + 1}/3단)`, 360, 958, 22, C.ink, 'center', true);
   ctx.restore();
 }
+function drawToast(d, y) { // 알림 한 줄. 연습(js/scenes-tutor.js)에서는 스포트라이트 위에 따로 그린다
+  if (d.toast.t <= 0) return;
+  const k = easeBack(d.toast.age / 0.2) * clamp(d.toast.t / 0.2, 0, 1), col = { bad: [C.cherry, C.cherryD], good: [C.mintD, C.mintD], info: ['#33475b', C.ink] }[d.toast.kind];
+  setFont(22, true); const tw = Math.min(690, ctx.measureText(d.toast.text).width + 56);
+  at(360, y, k, () => { panel(-tw / 2, -24, tw, 48, 24, col[0], col[1], { shadow: 4 }); textO(d.toast.text, 0, 1, 22, C.white, C.ink, 5); });
+}
 function drawPlay() {
   const d = state.d, sv = state.save, sh = shiftOf(sv), peak = inPeak(d), cr = STORY.crew[d.partner], t = state.t;
   const shx = d.shake > 0 && !d.popup ? Math.sin(t * 70) * 5 : 0;
@@ -237,7 +243,7 @@ function drawPlay() {
   zone('help', 8, 646, 312, 102);
   drawPortrait(d.partner, d.shake > 0 ? 'annoyed' : peak ? 'flustered' : d.bubble.t > 0 ? 'happy' : 'work', 12, 650, 124, 96, null, { shadow: 3, r: 16, zoom: 1.0 });
   text(`${cr.name}  ${relOf(d.partner).e}`, 150, 666, 24, C.ink, 'left', true);
-  text(d.ptask ? `${JOB_NAMES[d.ptask.id]} 준비 중` : cr.station.split(' · ')[0], 150, 694, 20, C.ink2, 'left');
+  text(d.practice ? STORY.tutorial.ui.role : d.ptask ? `${JOB_NAMES[d.ptask.id]} 준비 중` : cr.station.split(' · ')[0], 150, 694, 20, C.ink2, 'left');
   if (d.help >= 1) { // 다 찬 도움 게이지는 버튼이 된다
     const k = 1 + 0.05 * Math.sin(t * 9);
     ctx.save(); ctx.translate(233, 727); ctx.scale(k, k); ctx.translate(-233, -727);
@@ -280,13 +286,15 @@ function drawPlay() {
   fillRect(0, 0, W, 122, C.cherry);
   const mins = sh.hour * 60 + Math.floor(d.time * tune.clockRate), hh = String(Math.floor(mins / 60) % 24).padStart(2, '0'), mm = String(mins % 60).padStart(2, '0');
   panel(12, 10, 318, 50, 25, C.white, '#f3f6f9', { shadow: 3, lip: false });
-  text(`${sv.week}주차 ${sv.day}일 · ${sh.name}조 ${hh}:${mm}`, 171, 36, 21, C.ink, 'center', true);
+  text(d.practice ? STORY.tutorial.ui.title : `${sv.week}주차 ${sv.day}일 · ${sh.name}조 ${hh}:${mm}`, 171, 36, 21, C.ink, 'center', true);
   const sc = rating(d), gr = gradeOf(sc);
   drawStar(368, 35, 27, GRADE_COLOR[gr], -0.15); textO(gr, 368, 37, 24, C.white, C.ink, 5);
   text(`${Math.round(sc)}점`, 426, 36, 21, C.white, 'center', true);
-  panel(470, 10, 170, 50, 25, C.white, '#f3f6f9', { shadow: 3, lip: false });
-  drawCoin(476, 35, 20); text(won(d.shown), 626, 36, 22, C.ink, 'right', true);
-  btn('pause', 652, 8, 56, 54, C.sun, C.sunD, () => { rr(668, 22, 9, 26, 3, C.ink, null); rr(684, 22, 9, 26, 3, C.ink, null); }, { r: 14, shadow: 3 });
+  if (!d.practice) { // 연습에서는 매출 칸과 일시정지 자리에 '건너뛰기'가 온다 (js/scenes-tutor.js)
+    panel(470, 10, 170, 50, 25, C.white, '#f3f6f9', { shadow: 3, lip: false });
+    drawCoin(476, 35, 20); text(won(d.shown), 626, 36, 22, C.ink, 'right', true);
+    btn('pause', 652, 8, 56, 54, C.sun, C.sunD, () => { rr(668, 22, 9, 26, 3, C.ink, null); rr(684, 22, 9, 26, 3, C.ink, null); }, { r: 14, shadow: 3 });
+  }
   staminaRow(26, 92, sv.stamina, 0.9);
   // 하루 진행 막대: 피크 구간과 지금 위치
   rr(166, 82, 538, 20, 10, 'rgba(38,28,80,0.35)', null);
@@ -298,16 +306,12 @@ function drawPlay() {
   fillRect(0, 122, W, 36, peak ? '#ffe3e7' : C.white); fillRect(0, 156, W, 3, '#dfe6ec');
   const tag = (x, w, label, c) => { rr(x, 127, w, 26, 13, c, null); text(label, x + w / 2, 141, 20, C.white, 'center', true); };
   const p1 = tune.peak1Start, p2 = tune.peak2Start, tm = d.time;
-  const now = peak ? '지금: 피크타임 버티기!' : tm < p1 ? `지금: 피크타임까지 ${Math.ceil(p1 - tm)}초` : tm < p2 ? `지금: 피크타임까지 ${Math.ceil(p2 - tm)}초` : tm < d.len ? `지금: 마감까지 ${Math.ceil(d.len - tm)}초` : '지금: 남은 손님 응대하기';
+  const now = d.practice ? STORY.tutorial.ui.now : peak ? '지금: 피크타임 버티기!' : tm < p1 ? `지금: 피크타임까지 ${Math.ceil(p1 - tm)}초` : tm < p2 ? `지금: 피크타임까지 ${Math.ceil(p2 - tm)}초` : tm < d.len ? `지금: 마감까지 ${Math.ceil(d.len - tm)}초` : '지금: 남은 손님 응대하기';
   tag(10, 58, '지금', peak ? C.cherryD : C.ink); text(now.slice(4), 76, 141, 20, C.ink, 'left', true);
   tag(322, 58, '오늘', C.mintD); text('A 이상', 388, 141, 20, C.ink, 'left', true);
   tag(470, 78, '이번 주', C.skyD); text(`${sv.day}/${tune.weekDays}일 · 클레임 ${d.lost}`, 556, 141, 20, C.ink, 'left', true);
   // 알림
-  if (d.toast.t > 0) {
-    const k = easeBack(d.toast.age / 0.2) * clamp(d.toast.t / 0.2, 0, 1), col = { bad: [C.cherry, C.cherryD], good: [C.mintD, C.mintD], info: ['#33475b', C.ink] }[d.toast.kind];
-    setFont(22, true); const tw = Math.min(690, ctx.measureText(d.toast.text).width + 56);
-    at(360, d.popup ? 728 : 750, k, () => { panel(-tw / 2, -24, tw, 48, 24, col[0], col[1], { shadow: 4 }); textO(d.toast.text, 0, 1, 22, C.white, C.ink, 5); });
-  }
+  if (!d.practice) drawToast(d, d.popup ? 728 : 750);
   // 피크타임 배너
   if (d.banner > 0) {
     const p = 1 - d.banner / 1.6, bx = p < 0.2 ? (1 - easeOut(p / 0.2)) * W : p > 0.8 ? -((p - 0.8) / 0.2) * W : 0;

@@ -4,12 +4,26 @@
 // 그림: 색, 패널과 글자, 음식, 손님, 크루 임시 스탠딩, 배경. 전부 코드로 그린다.
 'use strict';
 
+// 화면의 색과 치수. 색마다 역할이 하나씩 있다: 한 화면에 강조색은 하나, 나머지는 크림 바탕 · 흰 카드 · 남색 글자.
+// 보라 계열과 그라데이션은 쓰지 않는다.
+const UI = {
+  ink: '#1d2a3c', ink2: '#66728a', ink3: '#a6afbf', line: '#e8dfd0',            // 글자, 보조 글자, 비활성, 가는 선
+  paper: '#fff7e8', paper2: '#fdeed2', card: '#ffffff',                          // 화면 바탕, 구획 바탕, 카드
+  brand: '#ffc62e', brandD: '#e5a400', brandL: '#ffe9a8',                        // 브랜드 버터 옐로
+  cherry: '#f0485a', cherryD: '#c8323f', cherryL: '#ffe1e4',                     // 경고, 피크타임, 주요 강조
+  mint: '#12b596', mintD: '#0a8f76', mintL: '#d6f5ee',                           // 성공, 완료, 배달
+  sky: '#3b9fe6', skyL: '#dcefff',                                               // 정보
+  pink: '#ff6b9a', pinkD: '#e04a7d', pinkL: '#ffe0ea',                           // 호감도 전용
+  navy: '#1b2638', scrim: 'rgba(16,24,38,0.62)',                                 // 어두운 판과 대사 창, 화면 가림
+  rCard: 24, rBtn: 20, rCell: 12,                                                // 반지름: 카드, 버튼, 작은 칸
+};
+// 예전 이름: 값만 위 토큰에 맞췄다. 새로 쓰는 코드는 UI.* 를 쓴다.
 const C = {
-  ink: '#22303f', ink2: '#5c6b7a', white: '#ffffff', paper: '#fff9ec',
-  sun: '#ffd23f', sunD: '#f7a400', cherry: '#ff4f64', cherryD: '#d42c4a',
-  mint: '#27cdb0', mintD: '#0e9f8a', sky: '#9be4ff', skyD: '#4fb8f0',
-  pink: '#ff8db8', grape: '#2f9bd6', wood: '#f7a55a', woodD: '#cf7430',
-  steel: '#e6edf3', steelD: '#b3c1cf', gray: '#b6c0ca', green: '#3ccf74',
+  ink: UI.ink, ink2: UI.ink2, white: '#ffffff', paper: UI.paper,
+  sun: UI.brand, sunD: UI.brandD, cherry: UI.cherry, cherryD: UI.cherryD,
+  mint: UI.mint, mintD: UI.mintD, sky: '#9bd4f7', skyD: UI.sky,
+  pink: UI.pink, grape: UI.sky, wood: '#f7a55a', woodD: '#cf7430',
+  steel: '#eef1f5', steelD: '#b9c4d1', gray: UI.ink3, green: UI.mint,
   bun: '#f2a640', bunL: '#ffd27a', patty: '#7a4226', cheese: '#ffd84a',
   pickle: '#7cc242', gold: '#ffb300', ketchup: '#e8323c', skin: '#f6c19c',
 };
@@ -21,9 +35,11 @@ function setFont(size, bold) { ctx.font = `${JUA ? '' : bold ? '800 ' : '500 '}$
 function text(s, x, y, size, c, align = 'center', bold = false) {
   setFont(size, bold); ctx.fillStyle = c; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
 }
-function textO(s, x, y, size, c = C.white, o = C.ink, lw = 6, align = 'center') { // 테두리 있는 굵은 글자
-  setFont(size, true); ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  ctx.strokeStyle = o; ctx.lineWidth = lw * 0.85; ctx.strokeText(s, x, y); ctx.fillStyle = c; ctx.fillText(s, x, y);
+// textO(s, x, y, size, c, o, lw, align): 그림 위에 올리는 글자. 외곽선 없이 단색 글자 + 아래 2px(큰 글자 3px) 단색 그림자(o 색, 55%). lw 는 예전 호출용: 0 이면 그림자도 없다
+function textO(s, x, y, size, c = C.white, o = C.ink, lw = 6, align = 'center') {
+  setFont(size, true); ctx.textAlign = align; ctx.textBaseline = 'middle';
+  if (o && lw) { const a = ctx.globalAlpha; ctx.globalAlpha = a * 0.55; ctx.fillStyle = o; ctx.fillText(s, x, y + (size >= 40 ? 3 : 2)); ctx.globalAlpha = a; }
+  ctx.fillStyle = c; ctx.fillText(s, x, y);
 }
 function wrap(s, maxW, size, bold = false) { // 띄어쓰기 단위로 줄바꿈. 한 단어가 너무 길 때만 글자 단위로 자른다
   setFont(size, bold);
@@ -48,23 +64,33 @@ function para(s, x, y, maxW, size, c, lh, align = 'left', bold = false) {
   lines.forEach((l, i) => text(l, x, y + i * lh, size, c, align, bold));
   return lines.length;
 }
-function rr(x, y, w, h, r, fill, stroke = C.ink, lw = 4) {
+// 면이 있는 도형의 테두리: 굵은 남색 대신 그 면보다 한 톤 어두운 같은 색, 2.5px 이하. 테두리를 빼려면 stroke 에 null.
+// (면 없이 선만 그릴 때는 준 색과 굵기 그대로)
+const EDGE = 'edge';
+function edgeOf(fill) { return luma(fill) > 0.86 ? '#dcd2c0' : shade(fill, -0.26); }
+function strokeLike(fill, stroke, lw) {
+  if (!stroke) return;
+  const soft = fill && (stroke === EDGE || stroke === C.ink);
+  ctx.strokeStyle = soft ? edgeOf(fill) : stroke === EDGE ? C.ink : stroke;
+  ctx.lineWidth = soft ? Math.min(lw || 2, 2.5) : lw || 4; ctx.stroke();
+}
+function rr(x, y, w, h, r, fill, stroke = EDGE, lw) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  strokeLike(fill, stroke, lw);
 }
-function ell(x, y, rx, ry, fill, stroke = C.ink, lw = 4) {
+function ell(x, y, rx, ry, fill, stroke = EDGE, lw) {
   ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  strokeLike(fill, stroke, lw);
 }
-function poly(pts, fill, stroke = C.ink, lw = 4, close = true) {
+function poly(pts, fill, stroke = EDGE, lw, close = true) {
   ctx.beginPath(); ctx.moveTo(pts[0], pts[1]);
   for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
   if (close) ctx.closePath();
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  strokeLike(fill, stroke, lw);
 }
 function line(x1, y1, x2, y2, c = C.ink, lw = 4) { poly([x1, y1, x2, y2], null, c, lw, false); }
 function won(n) { return '₩' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
@@ -72,10 +98,16 @@ function at(x, y, s, fn, rot = 0) { ctx.save(); ctx.translate(x, y); if (rot) ct
 function vgrad(y0, y1, c1) { return c1; } // 그라데이션은 쓰지 않는다: 언제나 한 가지 색
 function fillRect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
-function easeBack(t) { t = clamp(t, 0, 1); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);                                  // 등장: 빨리 나와서 부드럽게 멈춘다
+const easeInOut = t => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }; // 화면 전환
+function easeBack(t) { t = clamp(t, 0, 1); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); } // 강조: 살짝 넘쳤다 돌아온다
 
-// 패널: 그림자, 세로 그라데이션, 윗면 광택, 굵은 테두리
+function rgbA(c, a) { // '#rrggbb' 를 투명도 a 의 색으로
+  if (typeof c !== 'string' || c[0] !== '#' || c.length !== 7) return c;
+  const n = parseInt(c.slice(1), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+}
 function shade(c, f) { // f < 0 어둡게, f > 0 밝게
   if (typeof c !== 'string' || c[0] !== '#' || c.length !== 7) return c;
   const n = parseInt(c.slice(1), 16), t = f < 0 ? 0 : 255, k = Math.abs(f), m = v => Math.round(v + (t - v) * k);
@@ -86,24 +118,90 @@ function luma(c) {
   const n = parseInt(c.slice(1), 16);
   return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
 }
-// 패널: 번지는 그림자, 세로 그라데이션, 아랫단 입체감, 윗면 광택, 같은 색 계열의 가는 테두리
+// ---- 화면 부품 -----------------------------------------------------------------------------
+// 모든 면은 단색. 깊이는 그림자 규칙 하나로만: 아래 6px 남색 12% 한 겹 + 아래 2px 6% 한 겹 (번짐 없음).
+// panel(x, y, w, h, r, c1, c2, o): 단색 면. c2 는 예전 호출용(쓰지 않는다). o.shadow(기본 6, 0 이면 없음) · o.lip(아래 턱의 높이: 버튼 전용, 그림자 대신 그린다) · o.stroke, o.lw(테두리) · o.edge === false 면 흰 면의 가는 테두리도 뺀다
 function panel(x, y, w, h, r, c1, c2 = c1, o = {}) {
-  const sh = o.shadow === undefined ? 6 : o.shadow, light = luma(c1) > 0.86;
-  const edge = o.stroke || (light ? '#c5d0db' : shade(c1, -0.42));
-  if (sh) {
-    ctx.fillStyle = 'rgba(26,38,52,0.09)';
-    ctx.beginPath(); ctx.roundRect(x - 2, y + sh, w + 4, h + 2, r + 2); ctx.fill();
-    ctx.beginPath(); ctx.roundRect(x - 1, y + sh * 0.6, w + 2, h + 1, r + 1); ctx.fill();
-    ctx.fillStyle = 'rgba(26,38,52,0.14)'; ctx.beginPath(); ctx.roundRect(x, y + sh * 0.45, w, h, r); ctx.fill();
+  const sh = o.shadow === undefined ? 6 : Math.min(6, o.shadow), light = luma(c1) > 0.93, lip = o.lip === true ? 6 : o.lip || 0;
+  if (lip > 0) { ctx.fillStyle = o.lipColor || (light ? '#e0d6c4' : shade(c1, -0.2)); ctx.beginPath(); ctx.roundRect(x, y + lip, w, h, r); ctx.fill(); }
+  else if (sh > 0) {
+    ctx.fillStyle = 'rgba(29,42,60,0.12)'; ctx.beginPath(); ctx.roundRect(x, y + sh, w, h, r); ctx.fill();
+    ctx.fillStyle = 'rgba(29,42,60,0.06)'; ctx.beginPath(); ctx.roundRect(x, y + Math.min(2, sh), w, h, r); ctx.fill();
   }
-  ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = vgrad(y, y + h, c1, c2); ctx.fill();
-  if (o.lip !== false && h >= 44) { ctx.save(); ctx.clip(); ctx.fillStyle = light ? 'rgba(34,48,63,0.07)' : 'rgba(0,0,0,0.14)'; ctx.fillRect(x, y + h - Math.min(8, h * 0.1), w, 10); ctx.restore(); }
-  ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.strokeStyle = edge; ctx.lineWidth = o.lw || 3; ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = c1; ctx.fill();
+  const edge = o.stroke || (light && o.edge !== false ? UI.line : null);
+  if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = o.lw || (o.stroke ? 2 : 1.5); ctx.stroke(); }
 }
-function bar(x, y, w, h, frac, c, back = '#dde4ea') { // 진행 막대
-  rr(x, y, w, h, h / 2, back, C.ink, 3);
-  const f = clamp(frac, 0, 1);
-  if (f > 0.02) rr(x + 3, y + 3, Math.max(h - 6, (w - 6) * f), h - 6, (h - 6) / 2, c, null);
+// uiCard(x, y, w, h, o): 흰 카드. o.r(24) · o.fill(card) · o.shadow(false 나 0 이면 없음) · o.stroke(테두리색. false 면 없음) · o.lw
+function uiCard(x, y, w, h, o = {}) {
+  panel(x, y, w, h, o.r === undefined ? UI.rCard : o.r, o.fill || UI.card, null, { shadow: o.shadow === false ? 0 : o.shadow, stroke: o.stroke || null, lw: o.lw, edge: o.stroke !== false });
+}
+// uiBar(x, y, w, h, frac, color, o): 둥근 진행 막대. frac 0~1 · o.back = 바탕색(기본 line)
+function uiBar(x, y, w, h, frac, color = UI.brand, o = {}) {
+  ctx.fillStyle = o.back || UI.line; ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
+  const f = clamp(frac || 0, 0, 1); if (f <= 0.004) return;
+  ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, Math.max(h, w * f), h, h / 2); ctx.fill();
+}
+function bar(x, y, w, h, frac, c, back) { uiBar(x, y, w, h, frac, c, { back }); } // 예전 이름
+// uiScrim(a): 화면 전체를 어둡게 가린다. a = 세기 0~1 (기본 1). 한 프레임에 한 번만
+function uiScrim(a = 1) { const g = ctx.globalAlpha; ctx.globalAlpha = g * clamp(a, 0, 1); ctx.fillStyle = UI.scrim; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = g; }
+// uiTag(x, y, label, bg, fg, o): 알약 태그. x = 왼쪽 끝(o.align 이 'center' · 'right' 면 가운데 · 오른쪽 끝), y = 세로 가운데. o.size(20) · o.h(size+14) · o.icon(uiIcon 이름) · o.pad · o.stroke. 폭을 돌려준다
+function uiTag(x, y, label, bg = UI.paper2, fg = UI.ink, o = {}) {
+  const size = o.size || 20, h = o.h || size + 14, pad = o.pad === undefined ? Math.round(h * 0.42) : o.pad, is = o.icon ? size : 0;
+  setFont(size, true);
+  const w = Math.ceil(ctx.measureText(label).width + pad * 2 + (is ? is + 6 : 0)), x0 = o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x;
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x0, y - h / 2, w, h, h / 2); ctx.fill();
+  if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+  if (is) uiIcon(o.icon, x0 + pad + is / 2, y, is, fg);
+  text(label, x0 + pad + (is ? is + 6 : 0), y + 1, size, fg, 'left', true);
+  return w;
+}
+// uiNum(value, x, y, size, color, align): 숫자. 자리마다 폭이 같아서 굴러도 흔들리지 않는다. 수를 주면 천 단위 쉼표를 붙인다(글자는 그대로). 폭을 돌려준다
+function uiNum(value, x, y, size, color = UI.ink, align = 'center') {
+  const s = typeof value === 'number' ? Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') : String(value);
+  setFont(size, true); ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  const dw = ctx.measureText('0').width, ws = []; let w = 0;
+  for (const ch of s) { const cw = ch >= '0' && ch <= '9' ? dw : ctx.measureText(ch).width; ws.push(cw); w += cw; }
+  let cx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x, i = 0;
+  for (const ch of s) { ctx.fillText(ch, cx + ws[i] / 2, y); cx += ws[i++]; }
+  return w;
+}
+// uiIcon(name, x, y, s, color): 한 가지 색의 작은 아이콘. (x, y) = 가운데, s = 한 변.
+// name: pin heart bolt clock coin star check lock skip auto log pause close arrow(오른쪽) left up down plus
+function uiIcon(name, x, y, s, color = UI.ink) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s / 24, s / 24);
+  ctx.fillStyle = ctx.strokeStyle = color; ctx.lineWidth = 2.6; ctx.lineCap = ctx.lineJoin = 'round';
+  const P = (pts, close) => { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); if (close) ctx.closePath(); };
+  const solid = pts => { P(pts, true); ctx.fill(); ctx.lineWidth = 1.6; ctx.stroke(); };
+  ctx.beginPath();
+  if (name === 'pin') { ctx.arc(0, -3, 7.5, Math.PI * 0.85, Math.PI * 0.15); ctx.lineTo(0, 11); ctx.closePath(); ctx.moveTo(3, -3); ctx.arc(0, -3, 3, 0, Math.PI * 2); ctx.fill('evenodd'); }
+  else if (name === 'heart') { ctx.moveTo(0, 10); ctx.bezierCurveTo(-18.5, -3.5, -10, -17, 0, -7); ctx.bezierCurveTo(10, -17, 18.5, -3.5, 0, 10); ctx.fill(); }
+  else if (name === 'bolt') solid([3, -11, -7, 2, -1, 2, -3, 11, 7, -2, 1, -2]);
+  else if (name === 'clock') { ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.stroke(); P([0, -5, 0, 0, 4, 2.5]); ctx.stroke(); }
+  else if (name === 'coin') { ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 2; P([-4.5, -3.5, -2.2, 4, 0, -1.5, 2.2, 4, 4.5, -3.5]); ctx.stroke(); }
+  else if (name === 'star') { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 4.8 : 10.5; p.push(Math.cos(a) * q, Math.sin(a) * q); } solid(p); }
+  else if (name === 'check') { ctx.lineWidth = 3.2; P([-8, 0.5, -2.5, 6, 8.5, -6]); ctx.stroke(); }
+  else if (name === 'lock') { ctx.roundRect(-7.5, -1.5, 15, 11.5, 3); ctx.fill(); ctx.beginPath(); ctx.moveTo(-4.5, -1); ctx.lineTo(-4.5, -5); ctx.arc(0, -5, 4.5, Math.PI, 0); ctx.lineTo(4.5, -1); ctx.stroke(); }
+  else if (name === 'skip') { solid([-10, -7, -1, 0, -10, 7]); solid([1, -7, 10, 0, 1, 7]); }
+  else if (name === 'auto') solid([-5.5, -8, 8, 0, -5.5, 8]);
+  else if (name === 'log') { P([-8, -6, 8, -6]); ctx.stroke(); P([-8, 0, 8, 0]); ctx.stroke(); P([-8, 6, 3, 6]); ctx.stroke(); }
+  else if (name === 'pause') { ctx.roundRect(-7.5, -8.5, 5.5, 17, 1.8); ctx.roundRect(2, -8.5, 5.5, 17, 1.8); ctx.fill(); }
+  else if (name === 'close') { ctx.lineWidth = 3; P([-7, -7, 7, 7]); ctx.stroke(); P([7, -7, -7, 7]); ctx.stroke(); }
+  else if (name === 'plus') { ctx.lineWidth = 3; P([-8, 0, 8, 0]); ctx.stroke(); P([0, -8, 0, 8]); ctx.stroke(); }
+  else { // 화살표 (꺾쇠)
+    ctx.rotate({ left: Math.PI, up: -Math.PI / 2, down: Math.PI / 2 }[name] || 0); ctx.lineWidth = 3; P([-4, -8, 4, 0, -4, 8]); ctx.stroke();
+  }
+  ctx.restore();
+}
+// uiBands(x0, y0, x1, y1, c, t): 아주 옅은 큰 사선 띠 셋. t 를 주면 천천히 흐른다 (바탕 장식은 이것 하나만 쓴다)
+function uiBands(x0, y0, x1, y1, c, t = 0) {
+  const w = x1 - x0, h = y1 - y0, span = w + h, lean = h * 0.5;
+  ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip(); ctx.fillStyle = c;
+  [[0.02, 0.16], [0.4, 0.07], [0.62, 0.24]].forEach(([at0, bw]) => {
+    const bx = x0 - lean + ((at0 * span + t * 14) % span), ww = bw * span;
+    for (const dx of [0, -span]) { ctx.beginPath(); ctx.moveTo(bx + dx + lean, y0); ctx.lineTo(bx + dx + lean + ww, y0); ctx.lineTo(bx + dx + ww, y1); ctx.lineTo(bx + dx, y1); ctx.closePath(); ctx.fill(); }
+  });
+  ctx.restore();
 }
 
 // ---- 아이콘 --------------------------------------------------------------------------------
@@ -366,12 +464,10 @@ const SKY = {
   sunset: { top: '#ff8f6b', bot: '#ffd08a', wall: '#fff3e8', wall2: '#ffe6d6', city: '#c65f6e', glow: 'rgba(255,120,80,0.10)' },
   night: { top: '#14294a', bot: '#1f3a63', wall: '#eef4fa', wall2: '#e1ebf5', city: '#0b1730', glow: 'rgba(30,70,150,0.10)' },
 };
-function checker(x0, y0, x1, y1, size, c1, c2) { // 잔잔한 물방울 무늬 바탕
+// checker(x0, y0, x1, y1, size, c1, c2): 화면 바탕. 단색(c1) 위에 아주 옅은 큰 사선 띠(c2, 정지). 무늬는 없다. size 는 예전 호출용
+function checker(x0, y0, x1, y1, size, c1, c2) {
   fillRect(x0, y0, x1 - x0, y1 - y0, c1);
-  ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip(); ctx.fillStyle = c2;
-  const r = size * 0.13;
-  for (let y = y0, row = 0; y < y1 + size; y += size * 0.5, row++) for (let x = x0 + (row % 2 ? size * 0.5 : 0); x < x1 + size; x += size) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
-  ctx.restore();
+  if (c2 && c2 !== c1) uiBands(x0, y0, x1, y1, c2);
 }
 function stripes(x0, y0, x1, y1, w, c1, c2) { // 세로 줄무늬 벽지
   fillRect(x0, y0, x1 - x0, y1 - y0, c1); ctx.fillStyle = c2;
@@ -426,11 +522,8 @@ function drawLoc(loc, t) { // 이벤트 배경
     panel(520, 250, 150, 60, 10, C.mint, C.mintD); text('BUS', 595, 281, 26, C.white, 'center', true); line(595, 310, 595, 600, C.steelD, 8);
   }
 }
-function sunburst(cx, cy, t, c1, c2) { // 타이틀 배경
-  clear(c1); ctx.fillStyle = c2;
-  for (let i = 0; i < 12; i++) {
-    const a = t * 0.15 + i * Math.PI / 6;
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 1700, cy + Math.sin(a) * 1700);
-    ctx.lineTo(cx + Math.cos(a + Math.PI / 12) * 1700, cy + Math.sin(a + Math.PI / 12) * 1700); ctx.closePath(); ctx.fill();
-  }
+// sunburst(cx, cy, t, c1, c2): 화면 가득한 단색 바탕(c1) + 천천히 흐르는 옅은 사선 띠(c2). 햇살 무늬는 없앴다. cx, cy 는 예전 호출용
+function sunburst(cx, cy, t, c1, c2) {
+  clear(c1);
+  if (c2 && c2 !== c1) uiBands(0, 0, W, H, c2, t);
 }

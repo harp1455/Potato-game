@@ -9,7 +9,10 @@ scenes.title = {
     if (id === 'start') {
       wipeSave(); reset();
       state.save = newSave((nameInput.value || '').trim().slice(0, 8));
-      startVN(STORY.intro, null, () => { scene = 'pick'; });
+      startIntro(); // 인트로 → 성도의 연습 제안 → (연습) → 파트너 선택 (js/scenes-tutor.js)
+    } else if (id === 'practice') { // 연습 다시 하기: 저장은 그대로 두고 연습만 하고 돌아온다
+      const s = loadSave(); if (!s) return;
+      reset(); state.save.name = s.name; startTutor('replay');
     } else if (id === 'continue') {
       const s = loadSave(); if (!s) return;
       reset(); state.save = s; curSeason = seasonOf(s); scene = s.day > tune.weekDays ? 'results' : 'pick';
@@ -28,7 +31,10 @@ scenes.title = {
     text('오늘부터 출근합니다', 360, 656, 24, C.ink, 'center', true);
     text('이름', 360, 716, 24, C.ink, 'center', true);
     labelBtn('start', 150, 850, 420, 104, '새 게임', C.cherry, C.cherryD, 40);
-    if (loadSave()) labelBtn('continue', 150, 980, 420, 90, '이어하기', C.white, C.steel, 32, false);
+    if (loadSave()) {
+      labelBtn('continue', 150, 980, 420, 90, '이어하기', C.white, C.steel, 32, false);
+      labelBtn('practice', 506, 20, 198, 56, STORY.tutorial.ui.replay, C.white, C.steel, 22, false);
+    }
     text('주문을 확인하고, 만들고, 손님을 터치해 제공하세요', 360, 1150, 22, C.ink, 'center', true);
     text('근무 실패는 없어요. 하루가 끝나면 평가만 남습니다', 360, 1190, 22, C.ink);
     text('PC: B 조립대 · Q~Y 재료 · A S D 구역 · F 콘 · H 도움 · Z C 잡담 · 1~4 손님', 360, 1236, 20, C.ink);

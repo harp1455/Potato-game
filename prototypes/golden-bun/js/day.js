@@ -24,7 +24,7 @@ function startDay(partner) {
     shelf: zero(), pop: {}, patty: tune.pattyStart, stack: [],
     grill: 0, fry: { s: 'idle', t: 0 }, drink: 0, cone: { tier: 0, phase: rng(), tiers: [], res: null, resT: 0 },
     popup: null, popT: 0, peek: 0, ptask: null, bubble: { text: STORY.crew[partner].work.start, t: 4, age: 0 }, toast: { text: '', t: 0, kind: 'info', age: 0 },
-    wasPeak: false, banner: 0, tutorial: totalDay(sv) === 1, shake: 0, help: 0, helpTold: false, helped: 0, perfects: 0, reply: null,
+    wasPeak: false, banner: 0, tutorial: totalDay(sv) === 1 && !sv.flags.tut_played, shake: 0, help: 0, helpTold: false, helped: 0, perfects: 0, reply: null,
     slow: (sv.stamina <= tune.staminaLow ? tune.tiredSlow : 1) * (perks.stationMul || 1),
   };
 }
@@ -36,7 +36,10 @@ function runs(d, what) { return (d.perks.runs || []).includes(what); } // 파트
 function say(d, key) { d.bubble = { text: STORY.crew[d.partner].work[key], t: 4, age: 0 }; }
 function note(d, s, kind = 'info') { d.toast = { text: s, t: 2.4, kind, age: 0 }; }
 function rating(d) { return d.n ? clamp(100 * d.qsum / d.n - tune.wastePenalty * d.wastes + tune.perfectPts * d.perfects, 0, 100) : 100; } // 완벽한 감자튀김과 콘은 가산점
-function waste(d, why) { d.wastes++; d.shake = 0.3; note(d, why, 'bad'); sfx.bad(); }
+function waste(d, why) {
+  if (d.practice) { d.shake = 0.3; note(d, STORY.tutorial.ui.waste); sfx.tap(); return; } // 연습: 폐기도 감점도 없다
+  d.wastes++; d.shake = 0.3; note(d, why, 'bad'); sfx.bad();
+}
 function demand(d, id) { return d.orders.reduce((a, o) => a + (o ? o.items.filter(it => it.id === id && !it.done).length : 0), 0); }
 function ready(d, o) { // 남은 메뉴가 전부 선반에 있는가
   const need = {};
@@ -241,13 +244,14 @@ function hintFor(d) { // 첫날 첫 주문들: 다음에 누를 곳
 }
 function updateDay(d, dt) {
   const sv = state.save;
-  d.time += dt; state.t += dt;
+  if (!d.practice) d.time += dt; // 연습(성도의 연습 교실, js/scenes-tutor.js): 하루 시간이 흐르지 않아 피크도 마감도 없다
+  state.t += dt;
   const peak = inPeak(d);
   if (peak && !d.wasPeak) { say(d, 'peak'); sfx.peak(); d.banner = 1.6; events.push('peak'); }
   if (!peak && d.wasPeak) say(d, 'calm');
   d.wasPeak = peak;
   // 손님
-  if (d.time < d.len) {
+  if (d.time < d.len && !d.practice) { // 연습 손님은 단계가 부른다
     d.spawnT -= dt;
     const teach = d.tutorial && d.n < tune.tutorialOrders && d.time < tune.peak1Start; // 안내 주문은 한 명씩, 놓치거나 피크가 오면 넘어간다
     if (teach) { if (d.spawned <= d.n && d.spawnT <= 0) { spawn(d); d.spawnT = 1.5; } }
@@ -260,7 +264,7 @@ function updateDay(d, dt) {
     if (!o) return;
     o.enter = Math.min(1, o.enter + dt / 0.35);
     if (o.say && (o.say.t -= dt) <= 0) o.say = null;
-    o.pat -= dt;
+    if (!d.practice) o.pat -= dt; // 연습 손님은 기다려 준다 (막대는 그대로 보인다)
     if (o.pat <= 0) {
       d.orders[i] = null; d.lost++; d.n++; d.shake = 0.3;
       note(d, o.delivery ? '배달이 취소됐어요. 클레임 +1' : '손님이 떠났어요. 클레임 +1', 'bad'); say(d, 'lost'); sfx.bad(); events.push('lost');
@@ -288,8 +292,9 @@ function updateDay(d, dt) {
     d.chat = { ...chats[sv.count[d.partner] % chats.length], t: tune.chatTime, age: 0 }; d.chatDone = true; sfx.choice();
   }
   if (d.chat) { d.chat.t -= dt; d.chat.age += dt; if (d.chat.t <= 0) d.chat = null; }
-  // 도움 게이지
-  if (d.help < 1) {
+  // 도움 게이지 (연습에서는 단계가 채워 준다)
+  if (d.practice) { /* 그대로 둔다 */ }
+  else if (d.help < 1) {
     d.help = Math.min(1, d.help + dt / tune.helpCharge * (1 + tune.helpRelBonus * relIdx(sv.aff[d.partner])) * (peak ? tune.helpPeakMul : 1));
     if (d.help >= 1 && !d.helpTold) { d.helpTold = true; note(d, '도움 게이지가 찼어요. 파트너를 터치해 보세요!', 'good'); }
   } else if (d.orders.some(o => o && !ready(d, o) && o.pat / o.patMax < tune.helpAuto)) doHelp(d, true);
