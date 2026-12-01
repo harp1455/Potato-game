@@ -37,6 +37,6 @@
   ships: true
 - path: assets/bg/
   origin: code
-  tool: "PIL 스크립트: 단순한 형태를 그린 뒤 흐리게 처리한 장면 배경 11장"
+  tool: "PIL 스크립트: 단순한 형태를 그린 뒤 흐리게 처리한 장면 배경 16장 (iteration 8에 한강, 옥상, 밤 길가, 공원, 영화관 5장 추가)"
   date: 2026-11-26
   ships: true
