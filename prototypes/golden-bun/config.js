@@ -155,6 +155,7 @@ window.CONFIG = {
   loadMin: { value: 0.3, min: 0, max: 2, step: 0.05 },        // 불러오는 중 표시가 떠 있는 최소 시간 (초): 한 프레임만 번쩍이지 않게
   titleLogoIn: { value: 0.4, min: 0.1, max: 1.5, step: 0.05 },  // 시작 화면: 로고가 떨어져 앉는 시간 (초)
   titleCrewIn: { value: 0.3, min: 0.1, max: 1.5, step: 0.05 },  // 시작 화면: 크루 그림이 좌우에서 들어오는 시간 (초)
+  titleCrewSize: { value: 540, min: 300, max: 760, step: 10 }, // 시작 화면에 서는 크루 그림의 한 변 (px)
   settleStamp: { value: 0.25, min: 0.1, max: 1, step: 0.05 },   // 정산: 등급 도장이 내려찍히는 시간 (초)
   // 영업 화면의 연출 (보이기만 한다: 규칙과 판정에는 닿지 않는다)
   fxPeakFade: { value: 0.3, min: 0.05, max: 2, step: 0.05 },  // 피크타임에 위 표시줄이 체리색으로 바뀌는 시간 (초)

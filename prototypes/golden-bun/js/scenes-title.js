@@ -3,8 +3,7 @@
 // Date: 2026-11-25
 // 장면: 시작 화면
 'use strict';
-// 시작 화면의 크루 배치: [크루, 가운데 x, 한 변, 아래 끝 y, 등장 지연, 들어오는 쪽(-1 왼쪽, 1 오른쪽, 0 아래)]. 뒷줄부터 그린다
-const TITLE_CREW = [['gwangsik', 125, 350, 655, 0.1, -1], ['gwancheol', 457, 350, 655, 0.1, 1], ['minjun', 305, 380, 830, 0.04, -1], ['seongdo', 635, 380, 830, 0, 1]];
+let titleCrew = null; // 시작 화면에 서는 크루 한 명. 열 때마다 달라진다 (보이는 것에만 쓰는 값이라 게임 난수와 무관)
 scenes.title = {
   keys: { Enter: 'start', KeyC: 'continue' },
   act(id) {
@@ -25,15 +24,14 @@ scenes.title = {
     const t = state.t, T = state.sceneT, has = !!loadSave();
     // 바탕: 브랜드색 한 가지 + 천천히 흐르는 옅은 띠
     clear(UI.brand); ctx.globalAlpha = 0.38; uiBands(0, 0, W, 800, UI.brandL, t); ctx.globalAlpha = 1;
-    // 키 비주얼: 크루 넷이 겹쳐 서고, 아래를 크림색 판이 덮는다. 그림이 없으면 버니를 크게
+    // 키 비주얼: 크루 한 명이 크게 서고, 아래를 크림색 판이 덮는다. 그림이 없으면 버니를 크게
     if (artKey('seongdo', 'smile')) {
-      // 뒷줄 둘(광식, 관철)은 조금 높이, 앞줄 둘(민준, 성도)은 그 사이 아래에: 네 얼굴이 모두 화면 안에서 겹치지 않는다
-      TITLE_CREW.forEach(([id, cx, size, bottom, wait, dir], k) => {
-        if (k === 2) { fillRect(0, 612, W, 160, UI.brandD); fillRect(0, 600, W, 14, UI.brandL); } // 뒷줄과 앞줄 사이의 카운터: 뒷줄 그림의 아래 끝을 가린다
-        const p = easeOut((T - 0.12 - wait) / tune.titleCrewIn);
-        if (p <= 0 || !artKey(id, 'smile')) return;
-        ctx.globalAlpha = p; drawChar(id, 'smile', cx + dir * (1 - p) * 90, bottom + (dir ? 0 : (1 - p) * 36), size); ctx.globalAlpha = 1;
-      });
+      if (!titleCrew) { const pool = CREW_IDS.filter(id => artKey(id, 'smile')); titleCrew = pool[Math.floor(Date.now() / 1000) % pool.length]; }
+      const F = ART.face && ART.face[titleCrew] && ART.face[titleCrew][artKey(titleCrew, 'smile')], S = tune.titleCrewSize;
+      const p = easeOut((T - 0.12) / tune.titleCrewIn), sway = Math.sin(t * 1.3) * 0.004;
+      ctx.globalAlpha = p; ctx.save(); ctx.translate(360, 830); ctx.scale(1, 1 + sway); ctx.translate(-360, -830);
+      drawChar(titleCrew, 'smile', 360 - (F ? (F[0] - 0.5) * S : 0), 830 + (1 - p) * 40, S); // 얼굴이 화면 가운데에 오게
+      ctx.restore(); ctx.globalAlpha = 1;
     } else {
       const p = easeOut((T - 0.12) / tune.titleCrewIn);
       ctx.globalAlpha = p; drawBunny(360, 588 + (1 - p) * 36 + Math.sin(t * 1.6) * 5, 4.4); ctx.globalAlpha = 1;
