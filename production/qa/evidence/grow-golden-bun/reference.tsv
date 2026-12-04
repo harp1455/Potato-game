@@ -1,0 +1,12 @@
+browser	/usr/bin/google-chrome
+time	2026-12-04 03:58:16
+render	cheap
+ua	HeadlessChrome/158.0.0.0
+scene	0	title
+state	0	title	{"t":0,"sceneT":0,"score":0,"gained":"","save":{"v":4,"name":"신입","week":1,"day":1,"aff":{"seongdo":0,"minjun":0,"gwangsik":0,"gwancheol":0,"daeheon":0,"taebeom":0},"count":{"seongdo":0,"minjun":0,"gw
+scene	1	event
+state	1	event	{"t":0.02,"sceneT":0,"score":0,"gained":"","save":{"v":4,"name":"신입","week":1,"day":1,"aff":{"seongdo":0,"minjun":0,"gwangsik":0,"gwancheol":0,"daeheon":0,"taebeom":0},"count":{"seongdo":0,"minjun":0,
+error	59	Uncaught SecurityError: Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data.
+console	430	Uncaught SecurityError: Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data.
+uncaught	1
+shot	/home/user/Potato-game/production/qa/evidence/grow-golden-bun/reference.png	4259

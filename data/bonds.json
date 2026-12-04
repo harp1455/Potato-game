@@ -1,0 +1,253 @@
+{
+  "_doc": "4단계 관계 엔진의 표 데이터 (design/gdd/relationships.md 3.3, 3.4, 3.8, 4.3, 부록 D). 수치는 설계 어림이다(모의 실행 AC-R10 전). 스칼라 조정값은 data/config.json.",
+  "split": {
+    "seongdo": [
+      5,
+      3,
+      2
+    ],
+    "minjun": [
+      2,
+      3,
+      5
+    ],
+    "gwangsik": [
+      5,
+      2,
+      3
+    ],
+    "gwancheol": [
+      3,
+      5,
+      2
+    ],
+    "daeheon": [
+      3,
+      4,
+      3
+    ],
+    "taebeom": [
+      2,
+      5,
+      3
+    ]
+  },
+  "sources": {
+    "talk": null,
+    "daily": [
+      0,
+      10,
+      0
+    ],
+    "chat": [
+      0,
+      10,
+      0
+    ],
+    "work": [
+      0,
+      10,
+      0
+    ],
+    "ride": [
+      10,
+      0,
+      0
+    ],
+    "incident": [
+      10,
+      0,
+      0
+    ],
+    "hoesik": [
+      0,
+      10,
+      0
+    ],
+    "gift": [
+      0,
+      10,
+      0
+    ],
+    "giftFav": [
+      0,
+      10,
+      0
+    ],
+    "date:coffee": [
+      0,
+      10,
+      0
+    ],
+    "date:walk": [
+      0,
+      10,
+      0
+    ],
+    "date:meal": [
+      0,
+      10,
+      0
+    ],
+    "date:drink": [
+      0,
+      7,
+      3
+    ],
+    "date:home": [
+      0,
+      3,
+      7
+    ],
+    "date:night": [
+      0,
+      3,
+      7
+    ],
+    "date:cinema": [
+      0,
+      3,
+      7
+    ],
+    "weekend": [
+      0,
+      3,
+      7
+    ],
+    "promise": [
+      10,
+      0,
+      0
+    ],
+    "snack": [
+      0,
+      10,
+      0
+    ]
+  },
+  "gate": {
+    "seongdo": "trust>=18,close>=10,heart>=5,strain<4",
+    "minjun": "heart>=12,trust>=10,diff(trust,heart)>=-6,any(kept:mj_reply,kept:mj_open)",
+    "gwangsik": "trust>=16,close>=10,any(flag:gs_refuse,flag:gs_cant,flag:gs_wait,flag:gs_light,flag:gs_refuse2)",
+    "gwancheol": "close>=16,trust>=10,heart>=4,seen:gwancheol_pre,strain<3",
+    "daeheon": "close>=12,heart>=10,trust>=8,strain<=4",
+    "taebeom": "close>=14,heart>=6,any(trust>=22,!flag:tb_pried),trust>=16"
+  },
+  "firstMover": {
+    "seongdo": "me",
+    "minjun": "crew",
+    "gwangsik": "crew",
+    "gwancheol": "crew",
+    "daeheon": "crew",
+    "taebeom": "me"
+  },
+  "pairs": {
+    "daeheon|minjun": [
+      12,
+      0
+    ],
+    "daeheon|taebeom": [
+      12,
+      2
+    ],
+    "gwancheol|minjun": [
+      8,
+      0
+    ],
+    "minjun|taebeom": [
+      6,
+      0
+    ],
+    "gwancheol|gwangsik": [
+      5,
+      4
+    ],
+    "gwangsik|minjun": [
+      4,
+      3
+    ],
+    "gwangsik|seongdo": [
+      3,
+      3
+    ]
+  },
+  "pairDefault": [
+    4,
+    0
+  ],
+  "migrateTrust": {
+    "seongdo": [
+      "sd_honest",
+      "sd_scold"
+    ],
+    "minjun": [
+      "mj_front"
+    ],
+    "gwangsik": [
+      "gs_refuse",
+      "gs_cant",
+      "gs_wait"
+    ],
+    "gwancheol": [
+      "gc_safe",
+      "gc_care"
+    ],
+    "daeheon": [
+      "dh_defended",
+      "dh_side",
+      "dh_rest"
+    ],
+    "taebeom": [
+      "tb_help",
+      "tb_knot"
+    ]
+  },
+  "migrateTrustAny": [
+    "stood_up",
+    "inc_jinsang_rider_stepIn"
+  ],
+  "migrateHeart": {
+    "seongdo": [
+      "sd_receipt",
+      "sd_ribbon"
+    ],
+    "minjun": [
+      "mj_jealous",
+      "mj_onemore",
+      "mj_seven"
+    ],
+    "gwangsik": [
+      "gs_light",
+      "gs_call"
+    ],
+    "gwancheol": [
+      "gc_strap",
+      "gc_side"
+    ],
+    "daeheon": [
+      "dh_candle",
+      "dh_ask",
+      "dh_seat",
+      "dh_photo"
+    ],
+    "taebeom": [
+      "tb_ride",
+      "tb_cup",
+      "tb_rumor"
+    ]
+  },
+  "gap": {
+    "daily": 6,
+    "before": 5,
+    "weekend": 10,
+    "ens": 10,
+    "arcDaily": 6,
+    "react": 0
+  },
+  "datingLocksOthers": [
+    "night",
+    "cinema",
+    "home",
+    "weekend"
+  ]
+}

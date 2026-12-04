@@ -1,0 +1,48 @@
+{
+  "name": "golden-bun",
+  "private": true,
+  "version": "0.5.0",
+  "type": "module",
+  "engines": {
+    "node": "^22.12 || ^24 || >=26"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:release": "tsc --noEmit && vite build --mode release && node tools/release/check-release.mjs dist-release",
+    "build:single": "tsc --noEmit && vite build --mode single",
+    "build:public": "tsc --noEmit && vite build --mode public",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.tools.json",
+    "check:content": "node tools/content/check.mjs",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "vitest run",
+    "test:e2e": "npm run build:single && playwright test",
+    "smoke": "npm run build:single && playwright test --grep @boot",
+    "check:release": "node tools/release/check-release.mjs dist-release",
+    "check:assets": "node tools/release/check-assets.mjs",
+    "licenses": "node tools/release/third-party.mjs",
+    "version:sync": "node tools/release/sync-version.mjs",
+    "android:debug": "node tools/release/android.mjs debug",
+    "android:release": "node tools/release/android.mjs release",
+    "test:visual": "node tools/qa/visual.mjs",
+    "qa:long": "node tools/qa/qa-long.mjs",
+    "qa:lowspec": "node tools/qa/lowspec.mjs"
+  },
+  "devDependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/cli": "8.6.2",
+    "@playwright/test": "1.64.1",
+    "@types/node": "24.19.4",
+    "acorn": "8.19.0",
+    "eslint-scope": "9.1.2",
+    "magic-string": "1.4.5",
+    "typescript": "7.0.2",
+    "vite": "8.3.4",
+    "vite-plugin-singlefile": "2.3.3",
+    "vitest": "5.0.5"
+  },
+  "dependencies": {
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.2"
+  }
+}

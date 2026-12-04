@@ -1,0 +1,265 @@
+{
+ "settings": {
+  "sfx": 80,
+  "bgm": 40,
+  "muted": false,
+  "haptics": true,
+  "calm": false,
+  "textSpeed": "normal",
+  "auto": false,
+  "bigText": false
+ },
+ "sfx": {
+  "tap": {
+   "default": {
+    "peak": 0.081,
+    "peakDb": -21.8,
+    "rms": 0.00888,
+    "rmsDb": -41
+   },
+   "max": {
+    "peak": 0.1012,
+    "peakDb": -19.9,
+    "rms": 0.0111,
+    "rmsDb": -39.1
+   }
+  },
+  "confirm": {
+   "default": {
+    "peak": 0.1065,
+    "peakDb": -19.5,
+    "rms": 0.01379,
+    "rmsDb": -37.2
+   },
+   "max": {
+    "peak": 0.1332,
+    "peakDb": -17.5,
+    "rms": 0.01724,
+    "rmsDb": -35.3
+   }
+  },
+  "cancel": {
+   "default": {
+    "peak": 0.0884,
+    "peakDb": -21.1,
+    "rms": 0.01024,
+    "rmsDb": -39.8
+   },
+   "max": {
+    "peak": 0.1105,
+    "peakDb": -19.1,
+    "rms": 0.0128,
+    "rmsDb": -37.9
+   }
+  },
+  "ready": {
+   "default": {
+    "peak": 0.1035,
+    "peakDb": -19.7,
+    "rms": 0.01366,
+    "rmsDb": -37.3
+   },
+   "max": {
+    "peak": 0.1294,
+    "peakDb": -17.8,
+    "rms": 0.01707,
+    "rmsDb": -35.4
+   }
+  },
+  "serve": {
+   "default": {
+    "peak": 0.1229,
+    "peakDb": -18.2,
+    "rms": 0.0154,
+    "rmsDb": -36.2
+   },
+   "max": {
+    "peak": 0.1536,
+    "peakDb": -16.3,
+    "rms": 0.01925,
+    "rmsDb": -34.3
+   }
+  },
+  "bad": {
+   "default": {
+    "peak": 0.1452,
+    "peakDb": -16.8,
+    "rms": 0.01933,
+    "rmsDb": -34.3
+   },
+   "max": {
+    "peak": 0.1815,
+    "peakDb": -14.8,
+    "rms": 0.02416,
+    "rmsDb": -32.3
+   }
+  },
+  "peak": {
+   "default": {
+    "peak": 0.0969,
+    "peakDb": -20.3,
+    "rms": 0.01402,
+    "rmsDb": -37.1
+   },
+   "max": {
+    "peak": 0.1211,
+    "peakDb": -18.3,
+    "rms": 0.01753,
+    "rmsDb": -35.1
+   }
+  },
+  "love": {
+   "default": {
+    "peak": 0.0897,
+    "peakDb": -20.9,
+    "rms": 0.0154,
+    "rmsDb": -36.3
+   },
+   "max": {
+    "peak": 0.1121,
+    "peakDb": -19,
+    "rms": 0.01925,
+    "rmsDb": -34.3
+   }
+  },
+  "stamp": {
+   "default": {
+    "peak": 0.1603,
+    "peakDb": -15.9,
+    "rms": 0.02084,
+    "rmsDb": -33.6
+   },
+   "max": {
+    "peak": 0.2004,
+    "peakDb": -14,
+    "rms": 0.02604,
+    "rmsDb": -31.7
+   }
+  },
+  "slide": {
+   "default": {
+    "peak": 0.0657,
+    "peakDb": -23.6,
+    "rms": 0.00667,
+    "rmsDb": -43.5
+   },
+   "max": {
+    "peak": 0.0821,
+    "peakDb": -21.7,
+    "rms": 0.00834,
+    "rmsDb": -41.6
+   }
+  },
+  "drop": {
+   "default": {
+    "peak": 0.1064,
+    "peakDb": -19.5,
+    "rms": 0.01155,
+    "rmsDb": -38.8
+   },
+   "max": {
+    "peak": 0.1329,
+    "peakDb": -17.5,
+    "rms": 0.01443,
+    "rmsDb": -36.8
+   }
+  }
+ },
+ "worst": {
+  "names": [
+   "serve",
+   "ready",
+   "drop",
+   "tap",
+   "confirm",
+   "peak",
+   "love"
+  ],
+  "default": {
+   "peak": 0.277,
+   "peakDb": -11.2,
+   "rms": 0.02855,
+   "rmsDb": -30.9
+  },
+  "max": {
+   "peak": 0.3462,
+   "peakDb": -9.2,
+   "rms": 0.03568,
+   "rmsDb": -29
+  }
+ },
+ "bgm": {
+  "title": {
+   "seconds": 14.545,
+   "sampleRate": 22050,
+   "default": {
+    "peak": 0.0252,
+    "peakDb": -32,
+    "rms": 0.00717,
+    "rmsDb": -42.9
+   },
+   "max": {
+    "peak": 0.063,
+    "peakDb": -24,
+    "rms": 0.01793,
+    "rmsDb": -34.9
+   },
+   "maxStep": 0.00242,
+   "seamStep": 0.00021,
+   "seamOverMaxStep": 0.087,
+   "quietestQuarterSecDb": -44.8,
+   "quietestAt": 11.75,
+   "tailDb": -43.3,
+   "headDb": -44.5
+  },
+  "shop": {
+   "seconds": 20.87,
+   "sampleRate": 22050,
+   "default": {
+    "peak": 0.0213,
+    "peakDb": -33.4,
+    "rms": 0.00594,
+    "rmsDb": -44.5
+   },
+   "max": {
+    "peak": 0.0533,
+    "peakDb": -25.5,
+    "rms": 0.01486,
+    "rmsDb": -36.6
+   },
+   "maxStep": 0.00227,
+   "seamStep": 0.00011,
+   "seamOverMaxStep": 0.048,
+   "quietestQuarterSecDb": -46.6,
+   "quietestAt": 18.25,
+   "tailDb": -45.2,
+   "headDb": -46.2
+  },
+  "talk": {
+   "seconds": 16,
+   "sampleRate": 22050,
+   "default": {
+    "peak": 0.0244,
+    "peakDb": -32.3,
+    "rms": 0.00653,
+    "rmsDb": -43.7
+   },
+   "max": {
+    "peak": 0.0609,
+    "peakDb": -24.3,
+    "rms": 0.01633,
+    "rmsDb": -35.7
+   },
+   "maxStep": 0.00166,
+   "seamStep": 0.00003,
+   "seamOverMaxStep": 0.016,
+   "quietestQuarterSecDb": -45.6,
+   "quietestAt": 9,
+   "tailDb": -43.7,
+   "headDb": -44.5
+  }
+ },
+ "bgmPlusWorstSfxPeakAtMax": 0.4092,
+ "clipping": false,
+ "errors": []
+}

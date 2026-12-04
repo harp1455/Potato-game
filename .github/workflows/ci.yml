@@ -1,0 +1,123 @@
+# 골든번 CI: 빌드, 단위 테스트, 대본 검사, 배포 빌드 창구 검사, 에셋 출처·공개 범위 검사, 통합(E2E) 테스트, 시각 회귀, 공개 그림 디버그 APK.
+# 오래 걸리는 검증(24주 장기 플레이 npm run qa:long, 저사양 흉내 npm run qa:lowspec)은 여기서 돌리지 않는다: production/qa/test-plan-phase5.md
+# 받은 일러스트(assets-private/)는 저장소에 없다: 여기서는 코드로 그린 그림과 기본 배경으로 빌드하고 돌린다.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # 손으로 돌리기 (Android 디버그 APK 잡 포함)
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build (tsc + vite)
+        run: npm run build
+
+      - name: Typecheck tests and tools
+        run: npm run typecheck
+
+      - name: Unit tests (Vitest)
+        run: npm run test:unit
+
+      - name: Content check (대본 검사)
+        run: npm run check:content
+
+      # 배포 웹 빌드(--mode release): 번들에 window.game, window.__gb, ?debug 같은 점검 창구가 남으면 실패 (tools/release/check-release.mjs)
+      - name: Release build + test-hook check
+        run: npm run build:release
+
+      # 공개 빌드: 받은 그림 없이. check:assets 의 (c) 가 이 폴더를 본다
+      - name: Public build
+        run: npm run build:public
+
+      # (a) 추적 파일에 받은 그림(해시·이름)·서명 키·APK 가 없는가 (b) 빌드의 에셋이 출처 목록에 있는가 (c) 공개 빌드에 받은 그림이 없는가
+      - name: Asset provenance and visibility check
+        run: npm run check:assets
+
+      - name: Third-party licence list is current
+        run: node tools/release/third-party.mjs --check
+
+      - name: Version wiring (package.json -> Android)
+        run: npm run version:sync
+
+      # playwright.config.ts 는 PAGE_SHOT_BROWSER 가 가리키는 브라우저를 쓴다: Playwright 가 받은 크로미움으로 고정한다.
+      - name: Install Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          echo "PAGE_SHOT_BROWSER=$(node -e "import('@playwright/test').then(m => console.log(m.chromium.executablePath()))")" >> "$GITHUB_ENV"
+
+      - name: E2E tests (Playwright, dist-single 을 디스크에서 연다)
+        run: npm run test:e2e
+
+      # 공개 빌드(받은 그림 없음) 핵심 화면 33장을 tests/visual/__screenshots__/linux-ci 와 비교(CI=true). 허용 오차는 playwright.visual.config.ts
+      # linux-ci 는 이 러너의 크로미움으로 찍은 기준이다(개발 컨테이너용은 linux/). 화면을 일부러 바꿨으면 두 벌 다 갱신한다:
+      # linux/ 는 컨테이너에서 --update-snapshots, linux-ci/ 는 실패한 실행이 올린 playwright-results 의 *-actual.png 를 diff 로 확인한 뒤 복사.
+      - name: Visual regression (Playwright, 공개 빌드)
+        run: npm run test:visual
+
+      - name: Upload Playwright results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          if-no-files-found: ignore
+
+  # 공개 그림만으로 디버그 APK (assets-private/ 는 CI 에 없다). 서명 빌드는 하지 않는다: 키는 CI 에 없다.
+  # 웹 잡(test)을 막지 않는다: 실패해도 워크플로 결과에 영향이 없게 continue-on-error. 손으로도 돌릴 수 있다(workflow_dispatch).
+  android-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: test
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Install
+        run: npm ci
+
+      # ubuntu-latest 에는 Android SDK 가 있다 (ANDROID_HOME). 모자란 플랫폼·빌드 도구는 AGP 가 받는다.
+      - name: Debug APK (public art only)
+        env:
+          GB_PUBLIC: '1'
+          GB_OUT_DIR: ${{ runner.temp }}/apk
+        run: npm run android:debug -- --max-workers=2
+
+      - name: Upload debug APK (공개 그림만 들어 있다)
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-bun-debug-apk-public
+          path: ${{ runner.temp }}/apk/*.apk
+          retention-days: 7

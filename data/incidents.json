@@ -1,0 +1,1377 @@
+{
+  "_doc": "사건 엔진의 정의. 규칙은 src/game/incidents.ts, 설계는 design/gdd/growth-and-incidents.md 3.5절. 문장은 여기 두지 않는다: 키 규칙(inc.<id>.…)으로 src/content/incidents.ts 에서 찾는다. 키 목록은 design/gdd/incident-lines.md.",
+  "rules": {
+    "startDay": 4,
+    "baseChance": 0.5,
+    "afterIncidentChance": 0.25,
+    "maxStreakDays": 2,
+    "pityDays": 3,
+    "sameCategoryGapDays": 3,
+    "shiftCalmOnly": true,
+    "shortShiftAt": [
+      0.2,
+      0.45
+    ]
+  },
+  "categories": {
+    "equipment": "장비",
+    "staff": "크루",
+    "promo": "행사",
+    "social": "친목",
+    "customer": "손님",
+    "order": "주문",
+    "hq": "본사",
+    "weather": "날씨",
+    "pace": "분위기",
+    "stock": "재고"
+  },
+  "repair": {
+    "selfSec": 20,
+    "partnerSec": 12,
+    "techSec": 6,
+    "selfXp": 15
+  },
+  "incidents": [
+    {
+      "id": "break_grill",
+      "category": "equipment",
+      "timing": "shift",
+      "weight": 4,
+      "cooldownDays": 12,
+      "when": {
+        "minDay": 6,
+        "notFlags": [
+          "eq_new_grill"
+        ]
+      },
+      "shiftAt": [
+        0.25,
+        0.45
+      ],
+      "mods": [
+        {
+          "type": "stationDown",
+          "station": "grill",
+          "until": "repair"
+        }
+      ],
+      "choices": [
+        {
+          "id": "self",
+          "effects": [
+            {
+              "repair": "self"
+            },
+            {
+              "xp": {
+                "station": "grill",
+                "n": 15
+              }
+            }
+          ]
+        },
+        {
+          "id": "partner",
+          "need": {
+            "partner": true
+          },
+          "effects": [
+            {
+              "repair": "partner"
+            },
+            {
+              "aff": {
+                "who": "partner",
+                "n": 1
+              }
+            },
+            {
+              "partnerBusy": true
+            }
+          ]
+        },
+        {
+          "id": "tech",
+          "need": {
+            "unlock": "repairSign"
+          },
+          "effects": [
+            {
+              "repair": "tech"
+            },
+            {
+              "flag": "called_tech"
+            }
+          ]
+        }
+      ],
+      "chain": [
+        {
+          "id": "equip_replace",
+          "inDays": [
+            1,
+            3
+          ],
+          "ifCountAtLeast": 2,
+          "param": {
+            "station": "grill"
+          }
+        }
+      ],
+      "reactions": [
+        "say",
+        "handoff",
+        "done"
+      ],
+      "announce": false
+    },
+    {
+      "id": "break_fry",
+      "category": "equipment",
+      "timing": "shift",
+      "weight": 4,
+      "cooldownDays": 12,
+      "when": {
+        "minDay": 6,
+        "notFlags": [
+          "eq_new_fry"
+        ]
+      },
+      "shiftAt": [
+        0.25,
+        0.45
+      ],
+      "mods": [
+        {
+          "type": "stationDown",
+          "station": "fry",
+          "until": "repair"
+        }
+      ],
+      "choices": [
+        {
+          "id": "self",
+          "effects": [
+            {
+              "repair": "self"
+            },
+            {
+              "xp": {
+                "station": "fry",
+                "n": 15
+              }
+            }
+          ]
+        },
+        {
+          "id": "partner",
+          "need": {
+            "partner": true
+          },
+          "effects": [
+            {
+              "repair": "partner"
+            },
+            {
+              "aff": {
+                "who": "partner",
+                "n": 1
+              }
+            },
+            {
+              "partnerBusy": true
+            }
+          ]
+        },
+        {
+          "id": "tech",
+          "need": {
+            "unlock": "repairSign"
+          },
+          "effects": [
+            {
+              "repair": "tech"
+            },
+            {
+              "flag": "called_tech"
+            }
+          ]
+        }
+      ],
+      "chain": [
+        {
+          "id": "equip_replace",
+          "inDays": [
+            1,
+            3
+          ],
+          "ifCountAtLeast": 2,
+          "param": {
+            "station": "fry"
+          }
+        }
+      ],
+      "reactions": [
+        "say",
+        "handoff",
+        "done"
+      ],
+      "announce": false
+    },
+    {
+      "id": "break_drink",
+      "category": "equipment",
+      "timing": "shift",
+      "weight": 4,
+      "cooldownDays": 12,
+      "when": {
+        "minDay": 6,
+        "notFlags": [
+          "eq_new_drink"
+        ]
+      },
+      "shiftAt": [
+        0.25,
+        0.45
+      ],
+      "mods": [
+        {
+          "type": "stationDown",
+          "station": "drink",
+          "until": "repair"
+        }
+      ],
+      "choices": [
+        {
+          "id": "self",
+          "effects": [
+            {
+              "repair": "self"
+            },
+            {
+              "xp": {
+                "station": "drink",
+                "n": 15
+              }
+            }
+          ]
+        },
+        {
+          "id": "partner",
+          "need": {
+            "partner": true
+          },
+          "effects": [
+            {
+              "repair": "partner"
+            },
+            {
+              "aff": {
+                "who": "partner",
+                "n": 1
+              }
+            },
+            {
+              "partnerBusy": true
+            }
+          ]
+        },
+        {
+          "id": "tech",
+          "need": {
+            "unlock": "repairSign"
+          },
+          "effects": [
+            {
+              "repair": "tech"
+            },
+            {
+              "flag": "called_tech"
+            }
+          ]
+        }
+      ],
+      "chain": [
+        {
+          "id": "equip_replace",
+          "inDays": [
+            1,
+            3
+          ],
+          "ifCountAtLeast": 2,
+          "param": {
+            "station": "drink"
+          }
+        }
+      ],
+      "reactions": [
+        "say",
+        "handoff",
+        "done"
+      ],
+      "announce": false
+    },
+    {
+      "id": "break_cone",
+      "category": "equipment",
+      "timing": "shift",
+      "weight": 4,
+      "cooldownDays": 12,
+      "when": {
+        "minDay": 8,
+        "open": [
+          "cone"
+        ],
+        "notFlags": [
+          "eq_new_cone"
+        ]
+      },
+      "shiftAt": [
+        0.25,
+        0.45
+      ],
+      "mods": [
+        {
+          "type": "stationDown",
+          "station": "cone",
+          "until": "repair"
+        }
+      ],
+      "choices": [
+        {
+          "id": "self",
+          "effects": [
+            {
+              "repair": "self"
+            },
+            {
+              "xp": {
+                "station": "cone",
+                "n": 15
+              }
+            }
+          ]
+        },
+        {
+          "id": "partner",
+          "need": {
+            "partner": true
+          },
+          "effects": [
+            {
+              "repair": "partner"
+            },
+            {
+              "aff": {
+                "who": "partner",
+                "n": 1
+              }
+            },
+            {
+              "partnerBusy": true
+            }
+          ]
+        },
+        {
+          "id": "tech",
+          "need": {
+            "unlock": "repairSign"
+          },
+          "effects": [
+            {
+              "repair": "tech"
+            },
+            {
+              "flag": "called_tech"
+            }
+          ]
+        }
+      ],
+      "chain": [
+        {
+          "id": "equip_replace",
+          "inDays": [
+            1,
+            3
+          ],
+          "ifCountAtLeast": 2,
+          "param": {
+            "station": "cone"
+          }
+        }
+      ],
+      "reactions": [
+        "say",
+        "handoff",
+        "done"
+      ],
+      "announce": false
+    },
+    {
+      "id": "equip_replace",
+      "category": "equipment",
+      "timing": "brief",
+      "weight": 0,
+      "cooldownDays": 0,
+      "when": {},
+      "mods": [],
+      "choices": [
+        {
+          "id": "sign",
+          "need": {
+            "unlock": "repairSign"
+          },
+          "effects": [
+            {
+              "flagParam": "eq_new_{station}"
+            }
+          ]
+        },
+        {
+          "id": "ask",
+          "need": {
+            "noUnlock": "repairSign"
+          },
+          "effects": [
+            {
+              "flagStep": {
+                "first": "eq_ask_{station}",
+                "then": "eq_new_{station}"
+              }
+            }
+          ]
+        },
+        {
+          "id": "later",
+          "effects": []
+        }
+      ],
+      "reactions": [
+        "boss"
+      ],
+      "announce": true
+    },
+    {
+      "id": "absent",
+      "category": "staff",
+      "timing": "brief",
+      "weight": 5,
+      "cooldownDays": 10,
+      "when": {
+        "minDay": 6
+      },
+      "mods": [
+        {
+          "type": "absent",
+          "who": "rollPartner"
+        }
+      ],
+      "choices": [
+        {
+          "id": "sub",
+          "effects": [
+            {
+              "aff": {
+                "who": "partner",
+                "n": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "solo",
+          "effects": [
+            {
+              "mod": {
+                "type": "noPartner"
+              }
+            },
+            {
+              "mod": {
+                "type": "spawnMul",
+                "mul": 1.25
+              }
+            },
+            {
+              "mod": {
+                "type": "xpMul",
+                "mul": 1.5
+              }
+            },
+            {
+              "payExtra": 15000
+            },
+            {
+              "flag": "worked_solo"
+            }
+          ]
+        }
+      ],
+      "chain": [
+        {
+          "id": "absent_return",
+          "inDays": [
+            1,
+            2
+          ],
+          "param": {
+            "who": "{absent}"
+          }
+        }
+      ],
+      "reactions": [
+        "boss",
+        "call"
+      ],
+      "announce": true
+    },
+    {
+      "id": "absent_return",
+      "category": "staff",
+      "timing": "scene",
+      "weight": 0,
+      "cooldownDays": 0,
+      "when": {},
+      "mods": [],
+      "choices": [],
+      "auto": [
+        {
+          "aff": {
+            "who": "{who}",
+            "n": 1
+          }
+        },
+        {
+          "ifChoice": {
+            "absent": "solo"
+          },
+          "stamina": 1
+        }
+      ],
+      "reactions": [
+        "scene"
+      ],
+      "announce": false
+    },
+    {
+      "id": "new_menu_week",
+      "category": "promo",
+      "timing": "week",
+      "weight": 8,
+      "cooldownDays": 14,
+      "when": {
+        "minWeek": 2,
+        "weekdays": [
+          1
+        ],
+        "season": true
+      },
+      "first": {
+        "week": 2,
+        "day": 1
+      },
+      "mods": [
+        {
+          "type": "orderWeight",
+          "keys": [
+            "wSeason",
+            "wSeasonSet"
+          ],
+          "mul": 2
+        },
+        {
+          "type": "tipPerItem",
+          "item": "season",
+          "add": 200
+        },
+        {
+          "type": "weeklyTarget",
+          "item": "season",
+          "n": 30,
+          "pay": 20000
+        }
+      ],
+      "choices": [
+        {
+          "id": "basic",
+          "effects": [
+            {
+              "xp": {
+                "station": "service",
+                "n": 10
+              }
+            }
+          ]
+        },
+        {
+          "id": "askPartner",
+          "effects": [
+            {
+              "aff": {
+                "who": "partner",
+                "n": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "taste",
+          "need": {
+            "unlock": "tasteSay"
+          },
+          "effects": [
+            {
+              "payExtra": 5000
+            },
+            {
+              "flag": "taste_said"
+            }
+          ]
+        }
+      ],
+      "reactions": [
+        "boss",
+        "say"
+      ],
+      "announce": true
+    },
+    {
+      "id": "hoesik",
+      "category": "social",
+      "timing": "after",
+      "weight": 6,
+      "cooldownDays": 12,
+      "when": {
+        "minWeek": 2,
+        "weekdays": [
+          3,
+          5
+        ]
+      },
+      "forceIfFlag": "promo_party",
+      "mods": [],
+      "cast": {
+        "fixed": [
+          "partner",
+          "rider"
+        ],
+        "extra": 2
+      },
+      "choices": [
+        {
+          "id": "seat",
+          "pick": "cast",
+          "effects": [
+            {
+              "aff": {
+                "who": "{pick}",
+                "n": 2
+              }
+            },
+            {
+              "flagParam": "hoesik_sat_{pick}"
+            }
+          ]
+        },
+        {
+          "id": "second",
+          "effects": [
+            {
+              "aff": {
+                "who": "cast",
+                "n": 1
+              }
+            },
+            {
+              "stamina": -1
+            }
+          ]
+        },
+        {
+          "id": "secondTreat",
+          "need": {
+            "wallet": 40000
+          },
+          "effects": [
+            {
+              "wallet": -40000
+            },
+            {
+              "aff": {
+                "who": "cast",
+                "n": 2
+              }
+            },
+            {
+              "stamina": -1
+            },
+            {
+              "flag": "hoesik_treated"
+            }
+          ]
+        },
+        {
+          "id": "home",
+          "effects": []
+        }
+      ],
+      "skip": {
+        "flag": "hoesik_skipped"
+      },
+      "clearFlag": "promo_party",
+      "reactions": [
+        "scene"
+      ],
+      "announce": true
+    },
+    {
+      "id": "jinsang_choco",
+      "category": "customer",
+      "timing": "shift",
+      "weight": 3,
+      "cooldownDays": 15,
+      "when": {
+        "minDay": 6,
+        "open": [
+          "cone"
+        ]
+      },
+      "shiftAt": [
+        0.15,
+        0.8
+      ],
+      "mods": [],
+      "choices": [
+        {
+          "id": "polite",
+          "effects": [
+            {
+              "xp": {
+                "station": "service",
+                "n": 12
+              }
+            }
+          ]
+        },
+        {
+          "id": "handoff",
+          "need": {
+            "partner": true
+          },
+          "effects": [
+            {
+              "aff": {
+                "who": "partner",
+                "n": 1
+              }
+            },
+            {
+              "xp": {
+                "station": "service",
+                "n": 6
+              }
+            },
+            {
+              "walletTip": 1000
+            }
+          ]
+        },
+        {
+          "id": "firm",
+          "effects": [
+            {
+              "xp": {
+                "station": "service",
+                "n": 6
+              }
+            },
+            {
+              "aff": {
+                "who": "partner",
+                "n": 1
+              }
+            },
+            {
+              "flag": "stood_up"
+            }
+          ]
+        }
+      ],
+      "reactions": [
+        "customer",
+        "handoff",
+        "done"
+      ],
+      "announce": false
+    },
+    {
+      "id": "jinsang_banmal",
+      "category": "customer",
+      "timing": "shift",
+      "weight": 3,
+      "cooldownDays": 15,
+      "when": {
+        "minDay": 6
+      },
+      "shiftAt": [
+        0.15,
+        0.8
+      ],
+      "mods": [],
+      "choices": [
+        {
+          "id": "polite",
+          "effects": [
+            {
+              "xp": {
+                "station": "service",
+                "n": 12
+              }
+            }
+          ]
+        },
+        {
+          "id": "handoff",
+          "need": {
+            "partner": true
+          },
+          "effects": [
+            {
+              "aff": {
+                "who": "partner",
+                "n": 1
+              }
+            },
+            {
+              "xp": {
+                "station": "service",
+                "n": 6
+              }
+            },
+            {
+              "walletTip": 1000
+            }
+          ]
+        },
+        {
+          "id": "firm",
+          "effects": [
+            {
+              "xp": {
+                "station": "service",
+                "n": 6
+              }
+            },
+            {
+              "aff": {
+                "who": "partner",
+                "n": 1
+              }
+            },
+            {
+              "flag": "stood_up"
+            }
+          ]
+        }
+      ],
+      "reactions": [
+        "customer",
+        "handoff",
+        "done"
+      ],
+      "announce": false
+    },
+    {
+      "id": "jinsang_refund",
+      "category": "customer",
+      "timing": "shift",
+      "weight": 3,
+      "cooldownDays": 15,
+      "when": {
+        "minDay": 9
+      },
+      "shiftAt": [
+        0.15,
+        0.8
+      ],
+      "mods": [],
+      "choices": [
+        {
+          "id": "polite",
+          "effects": [
+            {
+              "xp": {
+                "station": "service",
+                "n": 12
+              }
+            }
+          ]
+        },
+        {
+          "id": "handoff",
+          "need": {
+            "partner": true
+          },
+          "effects": [
+            {
+              "aff": {
+                "who": "partner",
+                "n": 1
+              }
+            },
+            {
+              "xp": {
+                "station": "service",
+                "n": 6
+              }
+            },
+            {
+              "walletTip": 1000
+            }
+          ]
+        },
+        {
+          "id": "firm",
+          "effects": [
+            {
+              "xp": {
+                "station": "service",
+                "n": 6
+              }
+            },
+            {
+              "aff": {
+                "who": "partner",
+                "n": 1
+              }
+            },
+            {
+              "flag": "stood_up"
+            }
+          ]
+        }
+      ],
+      "reactions": [
+        "customer",
+        "handoff",
+        "done"
+      ],
+      "announce": false
+    },
+    {
+      "id": "jinsang_rider",
+      "category": "customer",
+      "timing": "shift",
+      "weight": 3,
+      "cooldownDays": 20,
+      "when": {
+        "minDay": 8,
+        "open": [
+          "delivery"
+        ],
+        "rider": [
+          "daeheon"
+        ]
+      },
+      "shiftAt": [
+        0.15,
+        0.8
+      ],
+      "mods": [],
+      "choices": [
+        {
+          "id": "stepIn",
+          "effects": [
+            {
+              "aff": {
+                "who": "rider",
+                "n": 2
+              }
+            },
+            {
+              "flag": "dh_defended"
+            }
+          ]
+        },
+        {
+          "id": "handoff",
+          "need": {
+            "partner": true
+          },
+          "effects": [
+            {
+              "aff": {
+                "who": "partner",
+                "n": 1
+              }
+            },
+            {
+              "aff": {
+                "who": "rider",
+                "n": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "manual",
+          "effects": [
+            {
+              "xp": {
+                "station": "service",
+                "n": 12
+              }
+            }
+          ]
+        }
+      ],
+      "reactions": [
+        "customer",
+        "handoff",
+        "rider"
+      ],
+      "announce": false
+    },
+    {
+      "id": "group_order",
+      "category": "order",
+      "timing": "brief",
+      "weight": 5,
+      "cooldownDays": 8,
+      "when": {
+        "minDay": 7
+      },
+      "mods": [],
+      "choices": [
+        {
+          "id": "accept",
+          "effects": [
+            {
+              "mod": {
+                "type": "bigOrder",
+                "tickets": 3,
+                "itemsEach": 4,
+                "patienceMul": 1.8,
+                "at": "afterPeak1",
+                "tipEach": 2000,
+                "noClaim": true
+              }
+            },
+            {
+              "flag": "group_taken"
+            }
+          ]
+        },
+        {
+          "id": "decline",
+          "effects": []
+        }
+      ],
+      "reactions": [
+        "boss",
+        "say",
+        "done"
+      ],
+      "announce": true
+    },
+    {
+      "id": "hq_inspection",
+      "category": "hq",
+      "timing": "brief",
+      "weight": 4,
+      "cooldownDays": 15,
+      "when": {
+        "minWeek": 2
+      },
+      "mods": [
+        {
+          "type": "inspection",
+          "passGrade": "A",
+          "pay": 10000,
+          "flagPass": "hq_pass"
+        }
+      ],
+      "choices": [
+        {
+          "id": "calm",
+          "effects": [
+            {
+              "mod": {
+                "type": "helpStart",
+                "value": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "check",
+          "effects": [
+            {
+              "mod": {
+                "type": "wasteForgive",
+                "n": 1
+              }
+            }
+          ]
+        }
+      ],
+      "reactions": [
+        "boss",
+        "say",
+        "done"
+      ],
+      "announce": true
+    },
+    {
+      "id": "rain",
+      "category": "weather",
+      "timing": "brief",
+      "weight": 6,
+      "cooldownDays": 6,
+      "when": {
+        "minDay": 5,
+        "open": [
+          "delivery"
+        ]
+      },
+      "mods": [
+        {
+          "type": "deliveryRateMul",
+          "mul": 2.5
+        },
+        {
+          "type": "spawnMul",
+          "mul": 1.15
+        },
+        {
+          "type": "deliveryTip",
+          "add": 300
+        }
+      ],
+      "choices": [
+        {
+          "id": "towel",
+          "effects": [
+            {
+              "aff": {
+                "who": "rider",
+                "n": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "umbrella",
+          "need": {
+            "gear": "umbrella"
+          },
+          "effects": [
+            {
+              "aff": {
+                "who": "rider",
+                "n": 2
+              }
+            },
+            {
+              "flagParam": "lent_umbrella_{rider}"
+            }
+          ]
+        },
+        {
+          "id": "none",
+          "effects": []
+        }
+      ],
+      "reactions": [
+        "rider",
+        "say"
+      ],
+      "announce": true
+    },
+    {
+      "id": "slow_day",
+      "category": "pace",
+      "timing": "shift",
+      "weight": 5,
+      "cooldownDays": 8,
+      "when": {
+        "minDay": 6
+      },
+      "shiftAt": [
+        0.5,
+        0.62
+      ],
+      "fromStart": [
+        {
+          "type": "spawnMul",
+          "mul": 1.4
+        },
+        {
+          "type": "chatExtra",
+          "n": 2
+        }
+      ],
+      "mods": [],
+      "choices": [
+        {
+          "id": "stock",
+          "effects": [
+            {
+              "fillShelves": true
+            }
+          ]
+        },
+        {
+          "id": "chat",
+          "need": {
+            "partner": true
+          },
+          "effects": [
+            {
+              "chatNow": true
+            },
+            {
+              "aff": {
+                "who": "partner",
+                "n": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "practice",
+          "effects": [
+            {
+              "xp": {
+                "station": "assemble",
+                "n": 15
+              }
+            }
+          ]
+        }
+      ],
+      "reactions": [
+        "say"
+      ],
+      "announce": true
+    },
+    {
+      "id": "stock_short",
+      "category": "stock",
+      "timing": "brief",
+      "weight": 4,
+      "cooldownDays": 12,
+      "when": {
+        "minDay": 6,
+        "open": [
+          "custom"
+        ]
+      },
+      "mods": [],
+      "choices": [
+        {
+          "id": "without",
+          "effects": [
+            {
+              "mod": {
+                "type": "forceCustom"
+              }
+            },
+            {
+              "xp": {
+                "station": "assemble",
+                "n": 10
+              }
+            }
+          ]
+        },
+        {
+          "id": "errand",
+          "need": {
+            "partner": true
+          },
+          "effects": [
+            {
+              "mod": {
+                "type": "forceCustom",
+                "untilSec": 30
+              }
+            },
+            {
+              "mod": {
+                "type": "partnerAway",
+                "sec": 30
+              }
+            },
+            {
+              "aff": {
+                "who": "partner",
+                "n": 1
+              }
+            }
+          ]
+        }
+      ],
+      "reactions": [
+        "boss",
+        "say"
+      ],
+      "announce": true
+    },
+    {
+      "id": "regular",
+      "category": "customer",
+      "timing": "shift",
+      "weight": 4,
+      "cooldownDays": 7,
+      "when": {
+        "minDay": 10
+      },
+      "shiftAt": [
+        0.15,
+        0.8
+      ],
+      "mods": [],
+      "choices": [
+        {
+          "id": "greet",
+          "effects": [
+            {
+              "walletTip": 2000
+            },
+            {
+              "flagCount": "regular_seen"
+            }
+          ]
+        },
+        {
+          "id": "treatCone",
+          "need": {
+            "open": "cone",
+            "wallet": 1000
+          },
+          "effects": [
+            {
+              "wallet": -1000
+            },
+            {
+              "flag": "regular_friend"
+            },
+            {
+              "flagCount": "regular_seen"
+            }
+          ]
+        }
+      ],
+      "bonusIfFlag": {
+        "flag": "regular_friend",
+        "walletTip": 3000
+      },
+      "reactions": [
+        "customer",
+        "say"
+      ],
+      "announce": false
+    }
+  ]
+}

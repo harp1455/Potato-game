@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">골든번</string>
+    <string name="title_activity_main">골든번</string>
+    <string name="package_name">com.goldenbun.game</string>
+    <string name="custom_url_scheme">com.goldenbun.game</string>
+</resources>

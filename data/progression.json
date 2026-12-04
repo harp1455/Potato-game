@@ -1,0 +1,562 @@
+{
+  "_doc": "직급, 숙련도, 급여, 근무 길이, 오늘의 목표. 규칙은 src/game/progression.ts · economy.ts · goals.ts, 설계는 design/gdd/growth-and-incidents.md.",
+  "stations": [
+    {
+      "id": "assemble",
+      "name": "조립"
+    },
+    {
+      "id": "grill",
+      "name": "그릴"
+    },
+    {
+      "id": "fry",
+      "name": "프라이어"
+    },
+    {
+      "id": "drink",
+      "name": "음료"
+    },
+    {
+      "id": "cone",
+      "name": "콘"
+    },
+    {
+      "id": "service",
+      "name": "응대"
+    },
+    {
+      "id": "delivery",
+      "name": "배달 지원"
+    }
+  ],
+  "ranks": [
+    {
+      "id": "trainee",
+      "name": "수습",
+      "wage": 10500,
+      "need": null,
+      "unlock": []
+    },
+    {
+      "id": "crew",
+      "name": "크루",
+      "wage": 11000,
+      "need": {
+        "workPts": 50,
+        "gradeAvg": 1,
+        "mastery": 3
+      },
+      "unlock": [
+        "shiftLength"
+      ]
+    },
+    {
+      "id": "senior",
+      "name": "시니어 크루",
+      "wage": 11800,
+      "need": {
+        "workPts": 150,
+        "gradeAvg": 2,
+        "mastery": 8
+      },
+      "unlock": [
+        "promoMenu"
+      ]
+    },
+    {
+      "id": "trainer",
+      "name": "트레이너",
+      "wage": 12800,
+      "need": {
+        "workPts": 300,
+        "gradeAvg": 2,
+        "mastery": 15
+      },
+      "unlock": [
+        "riderSay",
+        "tasteSay"
+      ]
+    },
+    {
+      "id": "swing",
+      "name": "스윙매니저",
+      "wage": 14200,
+      "need": {
+        "workPts": 500,
+        "gradeAvg": 2.6,
+        "mastery": 24
+      },
+      "unlock": [
+        "repairSign"
+      ]
+    },
+    {
+      "id": "assistant",
+      "name": "부점장",
+      "wage": 16000,
+      "need": {
+        "workPts": 800,
+        "gradeAvg": 2.8,
+        "mastery": 33
+      },
+      "unlock": [
+        "weekFocus"
+      ]
+    }
+  ],
+  "unlocks": {
+    "shiftLength": {
+      "name": "근무 길이 고르기",
+      "desc": "출근 전에 오늘 근무를 짧게 할지 정할 수 있어요."
+    },
+    "promoMenu": {
+      "name": "오늘의 프로모션",
+      "desc": "오늘 밀어 줄 메뉴 하나를 정해요. 그 메뉴 주문이 늘고 팁이 붙어요."
+    },
+    "riderSay": {
+      "name": "조 편성 의견",
+      "desc": "브리핑에서 오늘의 라이더를 바꿔 달라고 건의할 수 있어요. 한 주에 두 번.",
+      "perWeek": 2
+    },
+    "tasteSay": {
+      "name": "신메뉴 시식 의견",
+      "desc": "신메뉴 출시 주간에 시식 의견을 낼 수 있어요."
+    },
+    "repairSign": {
+      "name": "수리 결재",
+      "desc": "장비가 고장 나면 바로 수리 기사를 부를 수 있어요."
+    },
+    "weekFocus": {
+      "name": "주간 계획",
+      "desc": "월요일에 이번 주 매장의 중점을 정해요."
+    }
+  },
+  "gradePoints": {
+    "D": 0,
+    "C": 1,
+    "B": 2,
+    "A": 3,
+    "S": 4
+  },
+  "review": {
+    "reliefAfterFails": 2,
+    "reliefStep": 0.4,
+    "reliefMax": 0.8
+  },
+  "promotionBonus": [
+    0,
+    30000,
+    50000,
+    80000,
+    120000,
+    200000
+  ],
+  "shift": {
+    "normal": {
+      "name": "보통",
+      "hours": 5,
+      "lenMul": 1,
+      "workPts": 10,
+      "staminaCostAdd": 0
+    },
+    "short": {
+      "name": "짧게",
+      "hours": 3,
+      "lenMul": 0.6,
+      "workPts": 6,
+      "staminaCostAdd": -1,
+      "xpMul": 1.25
+    }
+  },
+  "pay": {
+    "gradeBonus": {
+      "S": 6000,
+      "A": 4000,
+      "B": 2000,
+      "C": 0,
+      "D": 0
+    },
+    "tipShare": 0.5,
+    "levelUpBonus": 3000,
+    "overflowXpPer": 100,
+    "overflowPay": 2000,
+    "startWallet": 30000
+  },
+  "promo": {
+    "weightMul": 2,
+    "tipPerItem": 200,
+    "xpPerItem": 1,
+    "items": [
+      "burger",
+      "double",
+      "season",
+      "fries",
+      "cone"
+    ]
+  },
+  "weekFocus": {
+    "sales": {
+      "name": "매출 주간",
+      "desc": "이번 주는 팁 몫이 늘어요.",
+      "tipShareAdd": 0.25
+    },
+    "training": {
+      "name": "교육 주간",
+      "desc": "이번 주는 숙련 경험치가 15% 더 쌓여요.",
+      "xpMul": 1.15
+    },
+    "friendly": {
+      "name": "친목 주간",
+      "desc": "이번 주는 회식이나 한가한 날이 더 자주 와요.",
+      "incidentWeightMul": {
+        "social": 2,
+        "pace": 2
+      }
+    }
+  },
+  "mastery": {
+    "maxLevel": 6,
+    "levelXp": [
+      100,
+      300,
+      650,
+      1200,
+      2200,
+      3600
+    ],
+    "xp": {
+      "assemble": {
+        "burger": 2
+      },
+      "grill": {
+        "batch": 3
+      },
+      "fry": {
+        "basket": 6,
+        "perfect": 3
+      },
+      "drink": {
+        "cup": 4
+      },
+      "cone": {
+        "done": 6,
+        "perfect": 3
+      },
+      "service": {
+        "serve": 1,
+        "fast": 1
+      },
+      "delivery": {
+        "serve": 10
+      }
+    },
+    "watchRate": 0.5,
+    "synergyMul": 1.3,
+    "soloMul": 1.5,
+    "perks": {
+      "assemble": [
+        {
+          "level": 2,
+          "id": "undo",
+          "name": "한 장 되돌리기",
+          "desc": "맨 위에 올린 재료 하나를 다시 뺄 수 있어요. 근무마다 3번.",
+          "uses": 3
+        },
+        {
+          "level": 4,
+          "id": "recheck",
+          "name": "한 번 더 확인",
+          "desc": "레시피와 다른 버거를 덮으려고 하면 한 번은 폐기하지 않고 알려 줘요. 근무마다 1번.",
+          "uses": 1
+        },
+        {
+          "level": 6,
+          "id": "again",
+          "name": "한 번 더",
+          "desc": "방금 만든 버거를 버튼 하나로 다시 쌓아요. 패티는 그대로 들어요. 근무마다 5번.",
+          "uses": 5
+        }
+      ],
+      "grill": [
+        {
+          "level": 2,
+          "id": "queue1",
+          "name": "패티 미리 올리기",
+          "desc": "굽는 중에 다음 판을 한 번 예약할 수 있어요.",
+          "queue": 1
+        },
+        {
+          "level": 4,
+          "id": "lowAlert",
+          "name": "재고 알림",
+          "desc": "패티가 1장 이하로 남으면 그릴이 깜빡여요."
+        },
+        {
+          "level": 6,
+          "id": "queue2",
+          "name": "두 판 예약",
+          "desc": "다음 판을 두 번까지 예약할 수 있어요.",
+          "queue": 2
+        }
+      ],
+      "fry": [
+        {
+          "level": 2,
+          "id": "perfectMark",
+          "name": "완벽 구간 표시",
+          "desc": "프라이어 막대에 완벽하게 건질 구간이 보여요."
+        },
+        {
+          "level": 4,
+          "id": "perfectWide",
+          "name": "넉넉한 타이밍",
+          "desc": "완벽하게 건질 수 있는 시간이 1초 늘어요.",
+          "fryPerfectAdd": 1
+        },
+        {
+          "level": 6,
+          "id": "burnWarn",
+          "name": "타기 전 알림",
+          "desc": "타기 3초 전에 알려 주고, 탄 감자튀김은 알아서 치워요.",
+          "warnSec": 3
+        }
+      ],
+      "drink": [
+        {
+          "level": 2,
+          "id": "queue1",
+          "name": "한 잔 더 예약",
+          "desc": "따르는 중에 다음 잔을 한 번 예약할 수 있어요.",
+          "queue": 1
+        },
+        {
+          "level": 4,
+          "id": "needBadge",
+          "name": "필요한 잔 수",
+          "desc": "음료 칸에 지금 주문에 필요한 잔 수가 보여요."
+        },
+        {
+          "level": 6,
+          "id": "twoCups",
+          "name": "두 잔 한 번에",
+          "desc": "한 번 누르면 두 잔을 같이 따라요. 시간은 그대로예요.",
+          "cups": 2
+        }
+      ],
+      "cone": [
+        {
+          "level": 2,
+          "id": "guide",
+          "name": "가운데 안내선",
+          "desc": "콘 기계에 완벽 구간이 옅게 보여요."
+        },
+        {
+          "level": 4,
+          "id": "perfectWide",
+          "name": "넉넉한 가운데",
+          "desc": "완벽 판정 폭이 조금 넓어져요.",
+          "conePerfectAdd": 6
+        },
+        {
+          "level": 6,
+          "id": "catch",
+          "name": "다시 잡기",
+          "desc": "떨어뜨린 아이스크림을 근무마다 한 번은 폐기 없이 다시 쌓아요.",
+          "uses": 1
+        }
+      ],
+      "service": [
+        {
+          "level": 2,
+          "id": "almost",
+          "name": "거의 다 됐어요",
+          "desc": "메뉴 하나만 남은 주문표에 표시가 떠요."
+        },
+        {
+          "level": 4,
+          "id": "soothe",
+          "name": "잠시만요",
+          "desc": "손님을 길게 누르면 6초 더 기다려 줘요. 손님마다 1번.",
+          "patienceAdd": 6
+        },
+        {
+          "level": 6,
+          "id": "serveAll",
+          "name": "한 번에 내기",
+          "desc": "준비된 매장 주문을 버튼 하나로 모두 내요."
+        }
+      ],
+      "delivery": [
+        {
+          "level": 2,
+          "id": "packMark",
+          "name": "포장 순서 표시",
+          "desc": "배달 주문표에서 아직 안 담은 메뉴가 강조돼요."
+        },
+        {
+          "level": 4,
+          "id": "callAhead",
+          "name": "콜 예고",
+          "desc": "배달 주문이 들어오기 3초 전에 라이더가 알려 줘요.",
+          "aheadSec": 3
+        },
+        {
+          "level": 6,
+          "id": "quickPick",
+          "name": "바로 픽업",
+          "desc": "준비된 배달은 기다리지 않고 바로 나가요."
+        }
+      ]
+    }
+  },
+  "goals": {
+    "offer": 3,
+    "fromDay": 2,
+    "list": [
+      {
+        "id": "fast",
+        "name": "빠른 제공 {n}건",
+        "stat": "fast",
+        "n": 12,
+        "nShort": 7,
+        "reward": {
+          "xp": {
+            "station": "service",
+            "n": 20
+          }
+        }
+      },
+      {
+        "id": "noclaim",
+        "name": "클레임 없이 마감",
+        "stat": "lost",
+        "max": 0,
+        "reward": {
+          "wallet": 8000
+        }
+      },
+      {
+        "id": "nowaste",
+        "name": "폐기 없이 마감",
+        "stat": "wastes",
+        "max": 0,
+        "reward": {
+          "xp": {
+            "station": "assemble",
+            "n": 20
+          }
+        }
+      },
+      {
+        "id": "perfect",
+        "name": "완벽 조리 {n}번",
+        "stat": "perfects",
+        "n": 3,
+        "nShort": 2,
+        "reward": {
+          "wallet": 6000
+        }
+      },
+      {
+        "id": "gradeA",
+        "name": "평가 A 이상",
+        "stat": "gradeIdx",
+        "n": 3,
+        "reward": {
+          "aff": {
+            "who": "partner",
+            "n": 1
+          }
+        }
+      },
+      {
+        "id": "sales",
+        "name": "매출 {won} 넘기기",
+        "stat": "total",
+        "base": 110000,
+        "perWeek": 8000,
+        "cap": 190000,
+        "shortMul": 0.6,
+        "reward": {
+          "wallet": 8000
+        }
+      },
+      {
+        "id": "help",
+        "name": "파트너 도움 {n}번 받기",
+        "stat": "helped",
+        "n": 3,
+        "nShort": 2,
+        "reward": {
+          "aff": {
+            "who": "partner",
+            "n": 1
+          }
+        }
+      },
+      {
+        "id": "delivery",
+        "name": "배달 {n}건 보내기",
+        "stat": "riderPts",
+        "n": 3,
+        "nShort": 2,
+        "when": {
+          "open": "delivery"
+        },
+        "reward": {
+          "xp": {
+            "station": "delivery",
+            "n": 20
+          }
+        }
+      },
+      {
+        "id": "cone",
+        "name": "콘 {n}개 내기",
+        "stat": "sold.cone",
+        "n": 4,
+        "nShort": 2,
+        "when": {
+          "open": "cone"
+        },
+        "reward": {
+          "xp": {
+            "station": "cone",
+            "n": 20
+          }
+        }
+      },
+      {
+        "id": "promo",
+        "name": "프로모션 메뉴 {n}개 팔기",
+        "stat": "promoSold",
+        "n": 6,
+        "nShort": 4,
+        "when": {
+          "unlock": "promoMenu"
+        },
+        "reward": {
+          "wallet": 9000
+        }
+      },
+      {
+        "id": "special",
+        "name": "파트너 특기 쓰고 A 이상",
+        "stat": "specialA",
+        "n": 1,
+        "reward": {
+          "aff": {
+            "who": "partner",
+            "n": 1
+          }
+        }
+      }
+    ]
+  },
+  "migrateV4": {
+    "xpPerDay": 24,
+    "walletPerDay": 20000,
+    "walletCap": 600000
+  }
+}

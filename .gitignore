@@ -173,3 +173,26 @@ $RECYCLE.BIN/
 # the project root. Anchored so a reports/ folder elsewhere stays tracked.
 /reports/
 /test-results/
+
+# === Web: Vite, Vitest and Playwright output ===
+dist-single/
+# 받은 일러스트를 뺀 빌드 (npm run build:public, GB_PUBLIC=1)
+dist-public/
+dist-public-single/
+# 배포 웹 빌드(npm run build:release)와 Android 에 넣는 웹 빌드(npm run android:*)
+dist-release/
+dist-android/
+# Android 서명 키와 설정: 어디에 있든 커밋하지 않는다
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
+*.apk
+*.aab
+*.idsig
+.vitest/
+/playwright-report/
+
+# 받은 일러스트(스탠딩, 치비, 배경): 저장소에 올리지 않는다. 플레이 링크와 APK 빌드에만 들어간다
+/assets-private/
