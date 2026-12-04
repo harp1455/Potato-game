@@ -70,9 +70,9 @@ jobs:
       - name: E2E tests (Playwright, dist-single 을 디스크에서 연다)
         run: npm run test:e2e
 
-      # 공개 빌드(받은 그림 없음) 핵심 화면 33장을 tests/visual/__screenshots__/linux 와 비교. 허용 오차는 playwright.visual.config.ts
-      # 기준은 개발 컨테이너의 크로미움으로 찍었다: CI 의 크로미움 판에서 글꼴 대체·안티에일리어싱이 달라 실패하면
-      # 올린 diff 를 보고, 화면이 맞으면 npm run test:visual -- --update-snapshots 로 기준을 다시 찍어 이유와 함께 커밋한다.
+      # 공개 빌드(받은 그림 없음) 핵심 화면 33장을 tests/visual/__screenshots__/linux-ci 와 비교(CI=true). 허용 오차는 playwright.visual.config.ts
+      # linux-ci 는 이 러너의 크로미움으로 찍은 기준이다(개발 컨테이너용은 linux/). 화면을 일부러 바꿨으면 두 벌 다 갱신한다:
+      # linux/ 는 컨테이너에서 --update-snapshots, linux-ci/ 는 실패한 실행이 올린 playwright-results 의 *-actual.png 를 diff 로 확인한 뒤 복사.
       - name: Visual regression (Playwright, 공개 빌드)
         run: npm run test:visual
 

@@ -6,8 +6,11 @@ import base from './playwright.config';
 
 export default defineConfig({
   testDir: 'tests/visual',
-  // 플랫폼마다 글꼴 대체가 달라서 기준을 따로 둔다 (지금 있는 것은 linux)
-  snapshotPathTemplate: '{testDir}/__screenshots__/{platform}/{arg}{ext}',
+  // 플랫폼마다 글꼴 대체가 달라서 기준을 따로 둔다 (지금 있는 것은 linux).
+  // CI(GitHub 러너, Playwright 가 받은 크로미움)는 개발 컨테이너의 크로미움과 판이 달라 글자 안티에일리어싱이
+  // 화면당 화소 약 1% 씩 다르다(2026-12-04, CI 156.0.8078.4 / 컨테이너 158.0.8127.36, 26/33장 실패, diff 는 글자 가장자리뿐).
+  // 오차를 넓히면 색 바뀜을 못 잡으므로, CI 는 CI 에서 찍은 기준(linux-ci/)과 비교한다.
+  snapshotPathTemplate: '{testDir}/__screenshots__/{platform}' + (process.env.CI ? '-ci' : '') + '/{arg}{ext}',
   forbidOnly: !!process.env.CI,
   workers: 1,
   timeout: 240_000,
