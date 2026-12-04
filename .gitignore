@@ -173,3 +173,11 @@ $RECYCLE.BIN/
 # the project root. Anchored so a reports/ folder elsewhere stays tracked.
 /reports/
 /test-results/
+
+# === Web: Vite, Vitest and Playwright output ===
+dist-single/
+.vitest/
+/playwright-report/
+
+# 받은 일러스트(스탠딩, 치비, 배경): 저장소에 올리지 않는다. 플레이 링크와 APK 빌드에만 들어간다
+/assets-private/
