@@ -23,6 +23,7 @@ import { goMorning } from '../narrative/vn';
 import { seedGiven } from '../hook';
 import { hash32 } from '../game/rng';
 import { openSettings } from './settings';
+import { openMemories } from './memories';
 import { FS, R } from '../render/tokens';
 // 바탕과 아래 판은 화면 전체(view 범위)에 그린다: 무대 밖 띠에서도 줄무늬와 판이 끊기지 않는다
 function titleBack(t: number) { // 브랜드색 한 가지 + 천천히 흐르는 옅은 띠
@@ -57,7 +58,9 @@ const flow: SlotFlow = {
 /** 이름 입력 칸을 보일 때인가: 시작 화면의 첫 화면에서만 (슬롯 화면에서는 숨긴다). */
 export function titleShowsName() { return !slotsUI.open; }
 scenes.title = {
-  keys: { Enter: 'start', KeyC: 'continue', Escape: 'back', KeyO: 'settings' },
+  keys: { Enter: 'start', KeyC: 'continue', Escape: 'back', KeyO: 'settings', KeyG: 'memories' },
+  /** 뒤로 가기: 슬롯 화면이 열려 있으면 그것을 닫는다. 첫 화면에서는 갈 곳이 없다(false: 앱 껍데기가 앱을 뒤로 보낸다). */
+  back() { if (!slotsUI.open) return false; slotsAct('back', flow); return true; },
   act(id: string) {
     if (slotsUI.open) { slotsAct(id, flow); return; }
     if (id === 'start') { // 저장이 하나도 없으면 묻지 않고 슬롯 1 에서 시작한다. 있으면 슬롯을 고르게 한다 (덮어쓸 때는 확인 창)
@@ -65,6 +68,7 @@ scenes.title = {
       else { const free = slotList().find(s => s.state === 'empty'); openSlots(free ? free.slot : activeSlot() || 1, '새 게임을 시작할 슬롯을 골라 주세요'); }
     } else if (id === 'slots') openSlots(activeSlot() || 1);
     else if (id === 'settings') openSettings('title');
+    else if (id === 'memories') openMemories('title');
     else if (id === 'practice') { // 연습 다시 하기: 저장은 그대로 두고 연습만 하고 돌아온다
       const s = loadSave(); if (!s) return;
       useSlot(0); reset(); G.state.save.name = s.name; startTutor('replay');
@@ -107,16 +111,17 @@ scenes.title = {
       enterEnd();
       enter(stagger(1)); uiBtn('start', 150, 928, 420, 100, '새 게임', 'primary', { size: FS.xl }); enterEnd();
       enter(stagger(1)); uiBtn('slots', 556, 836, 140, 64, '저장 슬롯', 'ghost', { size: FS.xs }); uiBtn('settings', 24, 836, 140, 64, '설정', 'ghost', { size: FS.xs }); enterEnd(); // 양옆 버튼은 이름 칸과 가운데 줄이 같다 (y 868)
-      if (has) {
-        enter(stagger(2));
-        uiBtn('continue', 84, 1056, 330, 84, '이어하기', 'ghost');
-        uiBtn('practice', 430, 1056, 206, 84, STORY.tutorial.ui.replay, 'ghost', { size: FS.sm });
-        enterEnd();
-      }
+      enter(stagger(2));
+      if (has) { // 이어하기 · 연습 다시 하기 · 추억 (추억은 저장이 없어도 이 기기에서 본 장면이 남아 있으면 볼 수 있다)
+        uiBtn('continue', 40, 1056, 272, 84, '이어하기', 'ghost');
+        uiBtn('practice', 324, 1056, 200, 84, STORY.tutorial.ui.replay, 'ghost', { size: FS.sm });
+        uiBtn('memories', 536, 1056, 144, 84, STORY.p5Ui.title.memories, 'ghost', { size: FS.sm });
+      } else uiBtn('memories', 260, 1056, 200, 84, STORY.p5Ui.title.memories, 'ghost', { size: FS.sm });
+      enterEnd();
     }
-    const gy = has || !boot.done ? 1184 : 1116;
+    const gy = 1184;
     text('주문 보고, 만들어서, 손님한테 내면 돼요', 360, gy, FS.xs, UI.ink2);
     if (!TOUCH) text('PC: B 조립대 · Q~Y 재료 · A S D 구역 · F 콘 · H 도움 · Z C 잡담 · 1~4 손님', 360, gy + 30, FS.xs, UI.ink2); // 키보드 안내는 키보드가 있을 때만
-    text('v0.1.0 beta', 360, 1254, FS.xs, UI.ink3);
+    text('v' + __GB_VERSION__, 360, 1254, FS.xs, UI.ink2); // 버전은 package.json 한 곳에서 (vite.config.ts 가 넣는다)
   },
 };

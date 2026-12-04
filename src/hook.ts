@@ -10,6 +10,11 @@
 //   ?scene=<name>       start in that scene
 //   ?seed=<n>           the seed, instead of data/config.json's
 //
+// Players never see any of it, and the store build (vite build --mode release,
+// __GB_RELEASE__) does not carry it: the address options read as empty, the injected
+// clock and audio are ignored, and install() does nothing, so the code is dropped.
+// tools/release/check-release.mjs checks the bundle for what is left.
+//
 // Players never see any of it. window.game is set once the game can be driven; a library that
 // starts after the page loads (Phaser, PixiJS) sets it then, and until then window.game is the
 // canvas (an element's id is a window property), so a check waits for window.game.step.
@@ -42,13 +47,13 @@ declare global {
 }
 
 /** The address options. */
-export const params = new URLSearchParams(location.search);
+export const params = new URLSearchParams(__GB_RELEASE__ ? '' : location.search);
 
 /** True when ?manual=1 is in the address: the loop does not run. */
 export const manual = params.get('manual') === '1';
 
 /** The clock a check injected, else the page's own. */
-export const clock: Clock = window.GAME_CLOCK ?? { now: () => performance.now() / 1000 };
+export const clock: Clock = (!__GB_RELEASE__ && window.GAME_CLOCK) || { now: () => performance.now() / 1000 };
 
 /** Whether the page was opened with ?seed= (a scripted, repeatable run). */
 export function seedGiven(): boolean {
@@ -62,7 +67,7 @@ export function seedFrom(fallback: number): number {
 
 /** An AudioContext a check injected, else a new one (webkitAudioContext on an old Safari or WebView). Throws where there is neither. */
 export function audioContext(): AudioContext {
-  if (window.GAME_AUDIO) return window.GAME_AUDIO;
+  if (!__GB_RELEASE__ && window.GAME_AUDIO) return window.GAME_AUDIO;
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) throw new Error('AudioContext is not supported');
   return new AC();
@@ -70,5 +75,6 @@ export function audioContext(): AudioContext {
 
 /** Puts the hook on window.game. */
 export function install(hook: GameHook): void {
+  if (__GB_RELEASE__) return;
   window.game = hook;
 }

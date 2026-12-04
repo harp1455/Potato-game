@@ -23,6 +23,13 @@ export const COLOR = {
   scrim: 'rgba(16,24,38,0.62)', shadow: 'rgba(29,42,60,0.12)', shadow2: 'rgba(29,42,60,0.06)', pressed: 'rgba(29,42,60,0.10)',
 } as const;
 
+/** 색 대비 높이기(설정): 보조 글자 · 선 · 어두운 판 위 지문을 짙게 바꾼 값. 켜면 render/art.ts 의 UI 가 이 값으로 바뀐다. 나머지 색은 그대로. */
+export const COLOR_HC = {
+  ink2: '#3f4a5e', ink3: '#5f6879', line: '#c9bca4', lineD: '#b3a489', inkSoft: '#f1f4f9',
+} as const;
+/** 색 대비 높이기에서 어두운 판(대사 창, 알약)의 불투명도. */
+export const ALPHA_HC = 1;
+
 /** 글자 크기 6단계 + 대사. 굵기는 둘뿐: 보통(500)과 굵게(800). Jua 가 오면 굵기 구분 없이 한 가지. */
 export const FS = {
   xs: 20,       // 꼬리표, 보조 설명, 단위

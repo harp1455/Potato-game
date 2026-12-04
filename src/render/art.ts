@@ -6,7 +6,7 @@ import { backdrop, backdropImage, backdropScrim } from '../core/backdrop';
 import { tune } from '../config';
 import { ART } from '../assets/art';
 import { getImg, imgFade } from '../assets/images';
-import { COLOR, FS, LW, R, SHADOW } from './tokens';
+import { ALPHA_HC, COLOR, COLOR_HC, FS, LW, R, SHADOW } from './tokens';
 // 그림: 색, 패널과 글자, 음식, 손님, 크루 임시 스탠딩, 배경. 전부 코드로 그린다.
 
 // 화면의 색과 치수. 색마다 역할이 하나씩 있다: 한 화면에 강조색은 하나, 나머지는 크림 바탕 · 흰 카드 · 남색 글자.
@@ -15,6 +15,15 @@ export const UI: { [K in keyof typeof COLOR]: string } & { rCard: number; rBtn: 
   ...COLOR,                                 // 색은 전부 tokens.ts 의 COLOR (역할별)
   rCard: R.lg, rBtn: R.md, rCell: R.sm,     // 반지름: 카드, 버튼 · 줄, 작은 칸 (예전 이름. 새 코드는 R.*)
 };
+/** 색 대비 높이기: on 이면 UI 의 보조 글자 · 선 · 지문 색을 COLOR_HC 로, 아니면 COLOR 로 되돌린다. 설정이 바뀔 때 widgets.ts 가 부른다. */
+export function setContrast(on: boolean) {
+  for (const k of Object.keys(COLOR_HC) as (keyof typeof COLOR_HC)[]) (UI as Record<string, unknown>)[k] = on ? COLOR_HC[k] : COLOR[k];
+  hc.on = on;
+}
+/** 지금 색 대비 높이기가 켜져 있는가 (어두운 판의 불투명도를 고를 때). */
+export const hc = { on: false };
+/** 어두운 판의 불투명도: 색 대비 높이기면 ALPHA_HC(1), 아니면 a. */
+export function darkA(a: number): number { return hc.on ? ALPHA_HC : a; }
 // 예전 이름: 값만 위 토큰에 맞췄다. 새로 쓰는 코드는 UI.* 를 쓴다.
 export const C = {
   ink: UI.ink, ink2: UI.ink2, white: UI.white, paper: UI.paper,

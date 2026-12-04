@@ -22,6 +22,8 @@ import { won } from '../render/art';
 import * as A from './arc';
 import * as BD from '../game/bond';
 import { bondCfg, bsave, today as bToday, when as bWhen } from '../relationship/bonds';
+import { REPLAY, vnLog } from './vnlog';
+import { noteScene } from '../save/memories';
 // 이야기 장면의 진행과 하루의 흐름
 // ---- 이야기 장면 (마감 후 이벤트) ----------------------------------------------------------
 export const vnPref = { auto: false }; // '자동' 은 장면이 바뀌어도 켜 둔 대로 간다
@@ -30,7 +32,12 @@ export function startVN(ev: Loose, owner: Loose, after: Loose) {
   // 4단계 키 (부록 A): when 이 거짓인 노드·선택지는 빠지고, alt 는 첫 맞는 갈래, vary 는 본 횟수의 판 (narrative/arc.ts prepNodes)
   const nodes = A.prepNodes(ev.nodes.filter((n: Loose) => (!n.if || fl[n.if]) && (!n.ifnot || !fl[n.ifnot])), owner || null, ev.id || '', '', varyKeys);
   const prev = G.scene === 'event' ? G.state.vn : null, aff = owner ? G.state.save.aff[owner] : 0;
-  const done = ev.tail ? after : () => { A.finishScene(ev.id, A.kindOf(ev.id), varyKeys); for (const g of G.state.vn.goIds || []) A.finishScene(g, A.kindOf(g), []); after(); }; // 장면이 끝나면 본 날·횟수·기억 날짜 (결과 줄 장면은 세지 않는다)
+  const done = ev.tail ? after : () => {
+    A.finishScene(ev.id, A.kindOf(ev.id), varyKeys); for (const g of G.state.vn.goIds || []) A.finishScene(g, A.kindOf(g), []); // 장면이 끝나면 본 날·횟수·기억 날짜 (결과 줄 장면은 세지 않는다)
+    if (!REPLAY.on) { noteScene(ev.id, owner || null); for (const g of G.state.vn.goIds || []) noteScene(g, owner || null); } // 추억: 기기 전체 해금 기록 (다시보기 중에는 남기지 않는다)
+    after();
+  };
+  if (!ev.tail && ev.place) vnLog.push({ kind: 'scene', who: null, text: ev.place }); // 대화 기록: 장면 경계
   G.state.vn = { nodes, i: 0, chars: 0, loc: ev.loc, place: ev.place, owner, shown: null, face: 'neutral', after: done, id: ev.id, gain: 0, last: null, age: 0, choiceT: 0, varyKeys, cast: Array.isArray(ev.cast) ? ev.cast : null, goIds: [],
     // 아래는 보여 주는 데만 쓴다 (js/scenes-vn.js): 스탠딩 등장과 표정 바뀜, 감정 기호, 지문일 때 물러남, 고른 선택지, 넘기기 · 자동, 관계 표시가 보여 주는 호감도
     showT: 0, faceT: 9, seenWho: null, seenFace: null, emote: null, dim: 0, picked: null, skip: false, skipT: 0, autoT: 0,
@@ -51,7 +58,7 @@ function enterNode() {
   v.chars = 0; v.age = 0; v.choiceT = 0; v.autoT = 0;
   if (n && n.s) { v.face = n.f || 'neutral'; v.shown = n.s; }
   if (n && n.set) BD.setFlag(bsave(), n.set, bToday());
-  if (n && !n.c) v.last = n;
+  if (n && !n.c) { v.last = n; vnLog.push({ kind: n.s ? 'line' : 'narr', who: n.s || null, text: vnText(n) }); } // 대화 기록: 화면에 나오는 그대로 (이름 채움까지)
 }
 export function vnText(n: Loose) { return fill((n.tb && bm(G.state.vn.owner) ? n.tb : n.t) || n.n || ''); }
 export function optText(o: Loose) { return o.tb && bm(G.state.vn.owner) ? o.tb : o.t; }
@@ -69,6 +76,7 @@ export function vnChoose(k: Loose) {
   if (!n || !n.c || !n.c[k]) return;
   const o = n.c[k], sv = G.state.save;
   v.picked = { opts: n.c.map((x: Loose) => fill(optText(x))), k, t: 0 }; v.skip = false; // 고른 선택지가 채워지는 모습을 잠깐 보여 준다
+  vnLog.push({ kind: 'pick', who: null, text: v.picked.opts[k] }); // 대화 기록: 고른 선택지
   if (o.ax) { // 4단계: 축을 적은 선택지 (4.2). 호감도는 축의 양수 합 (aff 를 같이 적었으면 그 값)
     const g = A.applyChoice(o, v.owner);
     if (g > 0 && v.owner) { v.gain += g; vnHearts(v, g, 360, vnChoiceY(n.c.length, k) + 44); }

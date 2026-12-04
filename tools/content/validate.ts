@@ -403,6 +403,12 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
       walk(e.nodes);
     }
   }
+  // 5단계: v5 저장을 처음 이어 할 때 한 번 나오는 안내 장면 (STORY.arcUi.v6hello, E-01). 비어 있으면 장면 없이 넘어가 안내가 빠진다
+  if (!only) {
+    const hello = (S as { arcUi?: { v6hello?: StoryNode[] } }).arcUi?.v6hello;
+    cur = { id: 'v6_hello', kind: 'arc', crew: 'seongdo', pending: false, conds: [], cast: null, newer: true, onShift: true }; // 출근 직후 크루룸: 근무 중 말투
+    checkNodes('arcUi.v6hello', hello, false);
+  }
   /** 답 장면 규칙 (C-6): 받기·보류·거절, 다시 열린 답은 받기·거절, 친구판은 friend 둘. */
   function checkAns(w: string, e: StoryScene) {
     const opts: StoryOption[] = [];

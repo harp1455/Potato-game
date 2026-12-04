@@ -3,7 +3,7 @@ import { tune } from '../config';
 import type { Loose } from '../core/types';
 import { H, W } from '../core/env';
 import { ctx, view } from '../core/screen';
-import { C, UI, clamp, easeBack, easeInOut, easeOut, lerp, luma, rgbA, setFont, shade, text } from './art';
+import { C, UI, clamp, darkA, easeBack, easeInOut, easeOut, lerp, luma, rgbA, setFont, shade, text } from './art';
 import { drawCoin, drawHeart, drawItem, drawStar } from './figures';
 import { press } from '../input/input';
 import { calmFx } from '../settings/index';
@@ -116,7 +116,7 @@ export function drawFx() { // 장면 위에 그리는 입자들 (화면과 같�
       const w = ctx.measureText(p.txt).width + 36;
       ctx.globalAlpha = clamp((1 - u) * 3, 0, 1);
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
-      ctx.fillStyle = rgbA(UI.navy, tune.pillAlpha); ctx.beginPath(); ctx.roundRect(-w / 2, -22, w, 44, R.pill); ctx.fill();
+      ctx.fillStyle = rgbA(UI.navy, darkA(tune.pillAlpha)); ctx.beginPath(); ctx.roundRect(-w / 2, -22, w, 44, R.pill); ctx.fill();
       text(p.txt, 0, 1, FS.lg, !p.c || p.c === C.ink ? UI.white : p.c, 'center', true); ctx.restore();
     }
   }

@@ -18,6 +18,7 @@ import { nextWeek, startBefore, startPromotion, startWeekendEns, weekendCrew } f
 import { btn, drawChibi, drawPortrait, enter, enterEnd, header, popScale, stagger, staminaRow, uiBtn, uiDialog, uiRow } from '../render/widgets';
 import { persist } from '../save/save';
 import { scenes } from './registry';
+import { openMemories } from './memories';
 import { menuNum, menuTop } from './day';
 import { startIntro } from './tutor';
 import { FS, LW, MOTION, R } from '../render/tokens';
@@ -300,12 +301,13 @@ function reviewRows(y0: number, gap: number, small: boolean) { // 다음 심사�
   return rv;
 }
 scenes.me = {
-  keys: { Escape: 'back', Enter: 'back', Digit1: 'tab0', Digit2: 'tab1', Digit3: 'tab2', KeyS: 'shop' },
+  keys: { Escape: 'back', Enter: 'back', Digit1: 'tab0', Digit2: 'tab1', Digit3: 'tab2', KeyS: 'shop', KeyG: 'memories' },
   act(id: string) {
     if (ui.dlg) { closeDlg(); return; }
     if (id === 'back') { sfx.cancel(); G.scene = scenes[ui.meFrom] ? ui.meFrom : 'brief'; }
     else if (id.startsWith('tab')) { ui.meTab = clamp(Number(id[3]), 0, 2); sfx.tap(); }
     else if (id === 'shop') openShop('me');
+    else if (id === 'memories') openMemories('me');
     else if (id.startsWith('st')) openDlg({ kind: 'perk', station: STATION_IDS[Number(id.slice(2))] });
   },
   update(dt: number) { G.state.t += dt; },
@@ -384,7 +386,8 @@ scenes.me = {
         enterEnd();
       });
     }
-    uiBtn('back', 190, 1176, 340, 80, T.back, 'ghost', { icon: 'left', size: FS.lg });
+    uiBtn('back', 40, 1176, 310, 80, T.back, 'ghost', { icon: 'left', size: FS.lg });
+    uiBtn('memories', 370, 1176, 310, 80, STORY.p5Ui.title.memories, 'ghost', { size: FS.lg }); // 추억: 크루와 본 장면, 쌓인 사이
     if (ui.dlg && ui.dlg.kind === 'perk') {
       const st: StationId = ui.dlg.station, lv = levelProgress(sv.xp[st] || 0, M.levelXp).level, ps = (M.perks[st] || []).slice(0, 3);
       uiDialog(dlgP(), 620, 180 + ps.length * 150, stationName(st), (x, y) => {

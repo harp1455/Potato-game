@@ -10,6 +10,7 @@ import { ITEMS, ingName, itemName } from '../shop/day';
 import { popEnd, popIn, stagger, uiBtn } from '../render/widgets';
 import { scenes } from './registry';
 import { openSettings } from './settings';
+import { openMemories } from './memories';
 import { drawPlay } from './play';
 import { FS } from '../render/tokens';
 // 장면: 그림 확인용, 일시정지
@@ -40,18 +41,19 @@ scenes.figures = {
 };
 
 scenes.pause = {
-  keys: { KeyP: 'resume', Escape: 'resume', Enter: 'resume', KeyO: 'settings' },
-  act(id: string) { if (id === 'resume') G.scene = 'play'; else if (id === 'mute') setMuted(!muted); else if (id === 'settings') openSettings('pause'); },
+  keys: { KeyP: 'resume', Escape: 'resume', Enter: 'resume', KeyO: 'settings', KeyG: 'memories' },
+  act(id: string) { if (id === 'resume') G.scene = 'play'; else if (id === 'mute') setMuted(!muted); else if (id === 'settings') openSettings('pause'); else if (id === 'memories') openMemories('pause'); },
   update() {},
   draw() {
     drawPlay(); G.zones = []; G.zoneRects = {};
     uiScrim();
-    popIn(stagger(0), W / 2, 616); // 팝업 뜸: 카드가 제자리에서 살짝 커지며 나타난다
-    uiCard(110, 430, 500, 372);
-    text('일시정지', 360, 512, FS.xl, UI.ink, 'center', true);
-    uiBtn('resume', 150, 584, 420, 96, '계속하기', 'primary');
-    uiBtn('mute', 150, 700, 202, 76, muted ? '소리 켜기' : '소리 끄기', 'ghost', { size: FS.md });
-    uiBtn('settings', 368, 700, 202, 76, '설정', 'ghost', { size: FS.md });
+    popIn(stagger(0), W / 2, 640); // 팝업 뜸: 카드가 제자리에서 살짝 커지며 나타난다
+    uiCard(110, 410, 500, 472);
+    text('일시정지', 360, 492, FS.xl, UI.ink, 'center', true);
+    uiBtn('resume', 150, 564, 420, 96, '계속하기', 'primary');
+    uiBtn('mute', 150, 680, 202, 84, muted ? '소리 켜기' : '소리 끄기', 'ghost', { size: FS.md });
+    uiBtn('settings', 368, 680, 202, 84, '설정', 'ghost', { size: FS.md });
+    uiBtn('memories', 150, 780, 420, 84, STORY.p5Ui.pause.memories, 'ghost', { size: FS.md }); // 추억: 본 장면 다시보기 (영업 상태는 그대로)
     popEnd();
   },
 };

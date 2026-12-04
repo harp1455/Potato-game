@@ -1,0 +1,128 @@
+apply plugin: 'com.android.application'
+
+// 버전은 한 곳(package.json 의 version)에서만 정한다. versionCode = 주*10000 + 부*100 + 수 (0.5.0 -> 500).
+// 바꿀 때는 npm run version:sync -- <새 버전> (tools/release/sync-version.mjs).
+def gbPackage = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json'))
+def gbVersion = gbPackage.version as String
+// 꼬리(-rc.1)가 붙거나 부·수가 99 를 넘으면 다른 버전과 versionCode 가 겹치므로 멈춘다 (tools/release/version.mjs 와 같은 규칙).
+if (!(gbVersion ==~ /\d+\.\d{1,2}\.\d{1,2}/)) {
+    throw new GradleException("package.json 의 version '" + gbVersion + "' 은 x.y.z (부·수 0~99, 꼬리 없음) 여야 합니다. docs/release/RELEASE.md")
+}
+def gbParts = gbVersion.tokenize('.').collect { it as int }
+def gbVersionCode = gbParts[0] * 10000 + gbParts[1] * 100 + gbParts[2]
+
+// 배포 서명: 저장소에 키를 두지 않는다. 다음 순서로 찾는다.
+//  1) 환경 변수 GB_KEYSTORE, GB_KEYSTORE_PASSWORD, GB_KEY_ALIAS, GB_KEY_PASSWORD
+//  2) GB_KEYSTORE_PROPS 가 가리키는 파일, 없으면 android/keystore.properties (git 무시)
+//     storeFile=/절대/경로/release.keystore, storePassword=..., keyAlias=..., keyPassword=...
+// 하나도 없으면 배포 빌드(assembleRelease, bundleRelease)는 멈춘다: 서명 안 된 결과물이 조용히 나오지 않게.
+def gbSigning = [:]
+def gbPropsFile = System.getenv('GB_KEYSTORE_PROPS') ? new File(System.getenv('GB_KEYSTORE_PROPS')) : rootProject.file('keystore.properties')
+if (gbPropsFile.exists()) {
+    def p = new Properties()
+    gbPropsFile.withInputStream { p.load(it) }
+    p.each { k, v -> gbSigning[k] = v }
+}
+if (System.getenv('GB_KEYSTORE')) {
+    gbSigning.storeFile = System.getenv('GB_KEYSTORE')
+    gbSigning.storePassword = System.getenv('GB_KEYSTORE_PASSWORD')
+    gbSigning.keyAlias = System.getenv('GB_KEY_ALIAS')
+    gbSigning.keyPassword = System.getenv('GB_KEY_PASSWORD')
+}
+def gbCanSign = gbSigning.storeFile && gbSigning.storePassword && gbSigning.keyAlias && gbSigning.keyPassword
+
+android {
+    namespace = "com.goldenbun.game"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.goldenbun.game"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode gbVersionCode
+        versionName gbVersion
+        manifestPlaceholders = [appLabel: "골든번"]
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (gbCanSign) {
+                storeFile file(gbSigning.storeFile)
+                storePassword gbSigning.storePassword
+                keyAlias gbSigning.keyAlias
+                keyPassword gbSigning.keyPassword
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            // 디버그 앱은 배포 앱과 나란히 설치된다 (다른 id, 이름 뒤에 표시). 디버그 인증서로 서명된다.
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+            manifestPlaceholders = [appLabel: "골든번 디버그"]
+        }
+        release {
+            if (gbCanSign) signingConfig signingConfigs.release
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+// 서명 설정 없이 배포 빌드를 부르면 멈춘다
+gradle.taskGraph.whenReady { graph ->
+    def wantsRelease = graph.allTasks.any { it.project == project && (it.name == 'assembleRelease' || it.name == 'bundleRelease' || it.name == 'packageRelease') }
+    if (wantsRelease && !gbCanSign) {
+        throw new GradleException('배포 서명 설정이 없습니다. docs/release/RELEASE.md 의 "서명 키" 를 보세요 (GB_KEYSTORE... 환경 변수 또는 keystore.properties).')
+    }
+    // 배포 빌드에 들어갈 웹 자산이 배포용인지 본다. npm run android:release 가 아니라 cap sync 뒤 Android Studio 나
+    // gradlew 로 바로 만들면 웹뷰 원격 디버깅이 켜지고 시험 창구(__gb)가 있는 웹 빌드가 들어갈 수 있어서다.
+    if (wantsRelease) {
+        def assetsDir = file('src/main/assets')
+        def capJson = new File(assetsDir, 'capacitor.config.json')
+        if (!capJson.exists()) throw new GradleException('src/main/assets/capacitor.config.json 이 없습니다. npm run android:release 로 만드세요.')
+        def cap = new groovy.json.JsonSlurper().parse(capJson)
+        if (cap?.android?.webContentsDebuggingEnabled != false) {
+            throw new GradleException('배포 빌드인데 webContentsDebuggingEnabled 가 false 가 아닙니다. npm run android:release 로 만드세요 (docs/release/RELEASE.md).')
+        }
+        def js = fileTree(dir: new File(assetsDir, 'public'), include: '**/*.js').files
+        if (js.isEmpty()) throw new GradleException('src/main/assets/public 에 웹 빌드가 없습니다. npm run android:release 로 만드세요.')
+        def leaky = js.findAll { it.text.contains('__gb') }
+        if (!leaky.isEmpty()) {
+            throw new GradleException('배포 빌드의 웹 자산에 시험 창구(__gb)가 있습니다: ' + leaky*.name.join(', ') + '. npm run android:release 로 만드세요.')
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

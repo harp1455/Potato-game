@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   SETTINGS_KEY, SETTINGS_V, TEXT_SPEEDS, VOLUME_STEP, clampVolume, createSettingsStore, defaultSettings, parseSettings, sanitize, serializeSettings,
-  stepTextSpeed, stepVolume,
+  stepTextSpeed, stepVolume, stepIn, TEXT_SIZES, AUTO_SPEEDS,
 } from '../../src/settings/store';
 import type { Settings } from '../../src/settings/store';
 import type { StorageLike } from '../../src/save/store';
@@ -20,7 +20,7 @@ class MemStorage implements StorageLike {
 const BASE = defaultSettings();
 const VOL_MAX = 100, VOL_MIN = 0;
 /** 기본값과 전부 다른 설정 한 벌. */
-const OTHER: Settings = { sfx: BASE.sfx - VOLUME_STEP, bgm: BASE.bgm + VOLUME_STEP, muted: !BASE.muted, haptics: !BASE.haptics, calm: !BASE.calm, textSpeed: 'fast', auto: !BASE.auto, bigText: !BASE.bigText };
+const OTHER: Settings = { master: BASE.master - VOLUME_STEP, sfx: BASE.sfx - VOLUME_STEP, bgm: BASE.bgm + VOLUME_STEP, muted: !BASE.muted, haptics: !BASE.haptics, calm: !BASE.calm, textSpeed: 'fast', auto: !BASE.auto, autoSpeed: 'slow', textSize: 'xlarge', contrast: !BASE.contrast };
 function setup(storage: StorageLike | null = new MemStorage()) {
   const store = createSettingsStore({ storage, defaults: BASE });
   store.load();
@@ -29,7 +29,7 @@ function setup(storage: StorageLike | null = new MemStorage()) {
 
 describe('기본값', () => {
   it('게임이 지금과 같게 도는 값이다: 음소거 아님, 대사 보통, 자동 넘김과 큰 글자 꺼짐, 연출 그대로', () => {
-    expect(BASE).toMatchObject({ muted: false, textSpeed: 'normal', auto: false, bigText: false, calm: false });
+    expect(BASE).toMatchObject({ muted: false, textSpeed: 'normal', auto: false, textSize: 'normal', calm: false, autoSpeed: 'normal', contrast: false, master: VOL_MAX });
     expect(BASE.sfx).toBeGreaterThan(VOL_MIN); expect(BASE.sfx).toBeLessThanOrEqual(VOL_MAX);
     expect(BASE.bgm).toBeLessThan(BASE.sfx); // 배경음은 효과음보다 작게 시작한다
   });
@@ -154,5 +154,36 @@ describe('값 옮기기', () => {
     expect(stepTextSpeed('normal', 1)).toBe('fast');
     expect(stepTextSpeed('slow', -1)).toBe('slow');
     expect(stepTextSpeed('instant', 1)).toBe('instant');
+  });
+});
+
+describe('5단계 항목 (전체 음량, 글자 크기 세 단계, 자동 넘김 속도, 색 대비)', () => {
+  it('v1 설정의 큰 글자(bigText 켜짐)는 글자 크기 크게로 옮기고, 나머지 새 항목은 기본값', () => {
+    const v1 = JSON.stringify({ v: 1, sfx: 35, bgm: 20, muted: false, haptics: true, calm: true, textSpeed: 'fast', auto: true, bigText: true });
+    expect(parseSettings(v1, BASE)).toEqual({ ...BASE, sfx: 35, bgm: 20, calm: true, textSpeed: 'fast', auto: true, textSize: 'large' });
+  });
+  it('v1 설정의 큰 글자가 꺼져 있으면 글자 크기 보통', () => {
+    const v1 = JSON.stringify({ v: 1, bigText: false });
+    expect(parseSettings(v1, { ...BASE, textSize: 'xlarge' }).textSize).toBe('normal');
+  });
+  it('글자 크기가 이미 있으면 옛 bigText 는 읽지 않는다', () => {
+    expect(sanitize({ textSize: 'xlarge', bigText: false }, BASE).textSize).toBe('xlarge');
+  });
+  it('새로 쓰는 설정에는 버전 2 와 새 항목이 들어가고 bigText 는 없다', () => {
+    const out = JSON.parse(serializeSettings(OTHER));
+    expect(SETTINGS_V).toBe(2);
+    expect(out).toMatchObject({ v: 2, master: OTHER.master, textSize: 'xlarge', autoSpeed: 'slow', contrast: true });
+    expect('bigText' in out).toBe(false);
+  });
+  it('모르는 글자 크기 · 자동 속도 · 틀린 전체 음량은 그 항목만 기본값', () => {
+    expect(sanitize({ textSize: 'huge', autoSpeed: 'warp', master: 'x', contrast: 1 }, BASE)).toEqual(BASE);
+    expect(sanitize({ master: VOL_MAX * 2 }, BASE).master).toBe(VOL_MAX);
+  });
+  it('목록 값은 순서대로 움직이고 끝에서 멈춘다', () => {
+    expect(TEXT_SIZES).toEqual(['normal', 'large', 'xlarge']);
+    expect(AUTO_SPEEDS).toEqual(['slow', 'normal', 'fast']);
+    expect(stepIn(TEXT_SIZES, 'normal', 1)).toBe('large');
+    expect(stepIn(TEXT_SIZES, 'xlarge', 1)).toBe('xlarge');
+    expect(stepIn(AUTO_SPEEDS, 'slow', -1)).toBe('slow');
   });
 });

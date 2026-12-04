@@ -6,8 +6,9 @@ import { H, TOUCH, W } from '../core/env';
 import { ctx, view } from '../core/screen';
 import { ART } from '../assets/art';
 import { getImg } from '../assets/images';
-import { UI, clamp, drawLoc, easeBack, easeOut, fillRect, lerp, luma, poly, rgbA, setFont, shade, text, uiBar, uiIcon, wrap } from '../render/art';
-import { zone } from '../input/input';
+import { onColor } from '../render/contrast';
+import { UI, clamp, darkA, drawLoc, easeBack, easeOut, fillRect, lerp, poly, rgbA, setFont, text, uiBar, uiIcon, wrap } from '../render/art';
+import { takeWheel, zone } from '../input/input';
 import { sfx } from '../audio/sfx';
 import { fxClock } from '../render/fx';
 import { fill } from '../narrative/text';
@@ -15,7 +16,11 @@ import { vnChoiceY } from '../render/vn-layout';
 import { optText, vnChoose, vnNext, vnPref, vnText } from '../narrative/vn';
 import { artKey, btn, drawChar, drawCharShadow, drawPortrait, enter, enterEnd, motionK, popScale, pressOf, relMark, uiPill } from '../render/widgets';
 import { scenes } from './registry';
-import { bigText, setSettings, textSpeedMul } from '../settings/index';
+import { autoWait, setSettings, talkSize, textSpeedMul } from '../settings/index';
+import { openBacklog } from './backlog';
+import { REPLAY } from '../narrative/vnlog';
+import { endReplay } from '../narrative/replay';
+import { STORY as P5 } from '../content/index';
 import { FS, LW, MOTION, R, TAP_LOW } from '../render/tokens';
 // 장면: 이야기(대화) 화면
 // 배치: 스탠딩은 가운데에 서고 아래 끝을 대사 창이 덮는다. 배경은 화면 전체에 한 번만 깔고 어둠막은 얹지 않는다 (글자는 대사 창과 알약의 바탕이 받친다).
@@ -74,9 +79,13 @@ function vnPill(id: string, x: number, y: number, w: number, label: string, icon
 
 scenes.event = {
   bleed: true, // 배경을 화면 전체(무대 밖 띠까지)에 직접 그린다
-  keys: { Enter: 'next', Space: 'next', Digit1: 'c0', Digit2: 'c1', Digit3: 'c2', KeyA: 'auto', KeyS: 'skip' },
+  keys: { Enter: 'next', Space: 'next', Digit1: 'c0', Digit2: 'c1', Digit3: 'c2', KeyA: 'auto', KeyS: 'skip', KeyL: 'log', Escape: 'esc' },
+  /** 뒤로 가기: 다시보기 중이면 나가고(추억으로), 아니면 대화 기록을 연다 (대화를 건너뛰거나 잃지 않게). */
+  back() { if (REPLAY.on) endReplay(); else openBacklog(); return true; },
   act(id: string) {
     const v = G.state.vn;
+    if (id === 'esc' || id === 'quit') { this.back(); return; }
+    if (id === 'log') { openBacklog(); return; }
     if (id === 'next') { if (v.skip) v.skip = false; else vnNext(); } // 넘기는 중에 화면을 누르면 멈춘다
     else if (id === 'auto') { vnPref.auto = !vnPref.auto; setSettings({ auto: vnPref.auto }); v.autoT = 0; sfx.tap(); } // 자동 넘김은 설정에 남는다
     else if (id === 'skip') { v.skip = !v.skip; v.skipT = 0; sfx.tap(); }
@@ -86,6 +95,7 @@ scenes.event = {
     G.state.t += dt;
     const v = G.state.vn, n = v.nodes[v.i], picking = !!(n && n.c), show = picking ? v.last : n;
     v.age += dt;
+    if (takeWheel() < 0) { openBacklog(); return; } // 휠을 위로 굴리면 대화 기록
     // 보여 주는 상태: 화자와 표정이 바뀐 때, 감정 기호, 지문일 때 물러남, 관계 막대, 고른 선택지
     const newWho = v.seenWho !== v.shown, newFace = newWho || v.seenFace !== v.face;
     if (newWho) { v.seenWho = v.shown; v.showT = 0; } else v.showT += dt;
@@ -100,7 +110,7 @@ scenes.event = {
     v.chars = Math.min(full, v.chars + tune.typeSpeed * textSpeedMul() * dt) // 대사 속도 설정: 보통이면 배율 1 (그대로);
     if (Math.floor(v.chars) > before && Math.floor(v.chars) % 3 === 0) sfx.blip(n.s);
     if (v.skip) { if ((v.skipT += dt) >= tune.vnSkipGap) { v.skipT = 0; v.chars = full; vnNext(); } } // 넘기기: 다음 선택지나 장면 끝까지
-    else if (vnPref.auto && v.chars >= full && (v.autoT += dt) >= tune.vnAutoWait) vnNext();          // 자동: 다 나오고 조금 뒤에 넘어간다
+    else if (vnPref.auto && v.chars >= full && (v.autoT += dt) >= autoWait()) vnNext();          // 자동: 다 나오고 조금 뒤에 넘어간다
   },
   draw() {
     const v = G.state.vn, n = v.nodes[v.i], t = G.state.t, picking = !!(n && n.c), show = picking ? v.last : n, who = v.shown, cg = v.id && ART.cg[v.id];
@@ -108,12 +118,17 @@ scenes.event = {
     const mk = motionK(), z = 1 + 0.025 * mk * (1 - Math.cos(t * Math.PI / 20));
     ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); drawLoc(v.loc, t, true); ctx.restore();
     // 선택지가 떠 있는 동안: 대사 창이 선택지 위로 올라가 질문 줄만큼만 남는다
-    const pk = picking ? easeOut(v.choiceT / MOTION.base) : 0, pkLines = picking && v.lines ? Math.max(1, v.lines.length) : 1;
-    const pkH = pkLines * (bigText() ? tune.vnBigLine : VN.lineH) + 74;
-    const by = lerp(VN.boxY, vnChoiceY(picking ? n.c.length : 1, 0) - 16 - pkH, pk), bh = lerp(VN.boxH, pkH, pk);
+    // 글자 크기 설정: 줄 수가 늘면 대사 창이 위로 자란다 (아래 끝은 그대로). 줄바꿈은 전체 문장으로 미리 정한다
+    const show0 = picking ? v.last : n, ts = talkSize(!!(show0 && !show0.s)), s0 = show0 ? vnText(show0) : '', wk = ts.size + (G.JUA ? 'j' : 'n') + s0;
+    if (show0 && v.wrapKey !== wk) { v.wrapKey = wk; v.lines = wrap(s0, VN.textW, ts.size); }
+    const nLines = show0 && v.lines ? Math.max(1, v.lines.length) : 1, boxH = Math.max(VN.boxH, VN.lineTop + (nLines - 1) * ts.line + 94), boxY = VN.boxY + VN.boxH - boxH;
+    const pk = picking ? easeOut(v.choiceT / MOTION.base) : 0, pkLines = picking ? nLines : 1;
+    const pkH = pkLines * ts.line + 74;
+    const by = lerp(boxY, vnChoiceY(picking ? n.c.length : 1, 0) - 16 - pkH, pk), bh = lerp(boxH, pkH, pk);
     // 스탠딩: 틀도 받침도 없이 세운다. 화자가 바뀌면 아래에서 올라오고, 표정이 바뀌면 살짝 커졌다 돌아오고, 가만히 있을 때는 숨을 쉰다
     if (!cg && Array.isArray(v.cast) && v.cast.length > 1) { // 다인 장면 (부록 A.6): 말하는 사람은 가운데, 나머지는 양옆에 작게·어둡게. 받침 없이 그림자만
-      const side = v.cast.filter((c: string) => c !== who).slice(0, 2), size = tune.vnCharSize * 0.78, bottom = VN.boxY + VN.charDrop;
+      // 선택지가 뜨면 대사 창이 올라간 만큼 양옆 크루도 같이 올라선다: 창 위로 보이는 몸의 길이가 그대로라 머리만 남지 않는다
+      const side = v.cast.filter((c: string) => c !== who).slice(0, 2), size = tune.vnCharSize * 0.78, bottom = VN.boxY + VN.charDrop - Math.max(0, VN.boxY - by);
       ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, by + 2); ctx.clip();
       side.forEach((c: string, k: number) => { const x = k ? 590 : 130; drawCharShadow(c, 'neutral', x, bottom, size, 0.2); drawChar(c, 'neutral', x, bottom, size, 0.9); vnDimChar(c, 'neutral', x, bottom, size, 0.45); });
       ctx.restore();
@@ -141,7 +156,12 @@ scenes.event = {
     ctx.save(); ctx.globalAlpha = ui; ctx.translate(0, (ui - 1) * 12);
     setFont(FS.sm, true);
     vnDarkPill(20, 24, ctx.measureText(v.place).width + 66, 48); uiIcon('pin', 46, 48, 22, UI.brand); text(v.place, 64, 49, FS.sm, UI.white, 'left', true);
-    if (v.owner) {
+    if (REPLAY.on) { // 다시보기: 관계 대신 '다시보기' 표시와 나가기 (호감도는 움직이지 않는다)
+      const L = P5.p5Ui.memories; setFont(FS.sm, true);
+      const qw = ctx.measureText(L.quit).width + 66, tw = ctx.measureText(L.replay).width + 40;
+      vnDarkPill(700 - qw - 12 - tw, 24, tw, 48); text(L.replay, 700 - qw - 12 - tw / 2, 49, FS.sm, UI.brand, 'center', true);
+      vnPill('quit', 700 - qw, 48, qw, L.quit, 'close', false, false);
+    } else if (v.owner) {
       const R = STORY.rel[v.rel0], label = R.label, T = [0, tune.rel1, tune.rel2, tune.rel3];
       setFont(FS.sm, true);
       const w = ctx.measureText(label).width + 166, x = 700 - w, k = popScale(fxClock - v.relPop, MOTION.pop, 0.12);
@@ -164,18 +184,17 @@ scenes.event = {
     // 대사 창: 남색 판 + 흰 글자. 위 가장자리에 화자의 색, 왼쪽 위에 이름표
     const { boxX: bx, boxW: bw } = VN, cr = show && show.s ? STORY.crew[show.s] : null;
     enter(ui);
-    ctx.fillStyle = rgbA(UI.navy, tune.vnBoxAlpha); ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, R.lg); ctx.fill();
+    ctx.fillStyle = rgbA(UI.navy, darkA(tune.vnBoxAlpha)); ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, R.lg); ctx.fill();
     if (cr) { ctx.save(); ctx.clip(); fillRect(bx, by, bw, 3, cr.color); ctx.restore(); }
     if (show) {
-      const big = bigText(), s = vnText(show), size = big ? tune.vnBigText - (show.s ? 0 : 2) : show.s ? FS.talk : FS.lg, lineH = big ? tune.vnBigLine : VN.lineH, wk = size + (G.JUA ? 'j' : 'n') + s, a0 = ctx.globalAlpha;
-      if (v.wrapKey !== wk) { v.wrapKey = wk; v.lines = wrap(s, VN.textW, size); } // 줄바꿈은 전체 문장으로 미리 정하고, 글자만 차례로 드러낸다
+      const s = s0, size = ts.size, lineH = ts.line, a0 = ctx.globalAlpha; // 줄바꿈은 위에서 전체 문장으로 정했다: 글자만 차례로 드러낸다
       let left = picking ? s.length : Math.floor(v.chars);
       v.lines.forEach((l: Loose, i: Loose) => { if (left > 0) text(l.slice(0, left), VN.textX, by + VN.lineTop + i * lineH, size, show.s ? UI.white : UI.inkSoft, 'left'); left -= l.length + 1; });
       ctx.globalAlpha = a0;
       if (cr) {
         setFont(FS.lg, true);
         const nw = Math.max(124, ctx.measureText(cr.name).width + 60);
-        ctx.fillStyle = luma(cr.color) > 0.62 ? shade(cr.color, -0.16) : cr.color; const nk = popScale(v.showT, MOTION.pop, 0.08); // 화자가 바뀌면 이름표가 한 번 튄다
+        ctx.fillStyle = onColor(cr.color); const nk = popScale(v.showT, MOTION.pop, 0.08); // 화자가 바뀌면 이름표가 한 번 튄다
         ctx.save(); ctx.translate(44 + nw / 2, by); ctx.scale(nk, nk); ctx.translate(-(44 + nw / 2), -by);
         ctx.beginPath(); ctx.roundRect(44, by - 26, nw, 52, R.pill); ctx.fill();
         text(cr.name, 44 + nw / 2, by + 1, FS.lg, UI.white, 'center', true);
@@ -185,6 +204,11 @@ scenes.event = {
     }
     enterEnd();
     // 선택지: 대사 창이 있던 자리에 차례로 쌓인다 (얼굴을 가리지 않는다)
+    if (picking && REPLAY.on) { // 다시보기: 선택지 위에 '기록에 남지 않는다' 한 줄 (고르는 순간에 보이게)
+      const s = P5.p5Ui.memories.replayNote, ny = vnChoiceY(n.c.length, 0) - 34, a = clamp(v.choiceT / MOTION.base, 0, 1);
+      setFont(FS.xs, true); const nw = ctx.measureText(s).width + 40;
+      ctx.save(); ctx.globalAlpha *= a; vnDarkPill(360 - nw / 2, ny - 20, nw, 40); text(s, 360, ny + 1, FS.xs, UI.inkSoft, 'center', true); ctx.restore();
+    }
     if (picking) n.c.forEach((o: Loose, k: Loose) => {
       const p = easeOut((v.choiceT - k * 0.05) / MOTION.base), y = vnChoiceY(n.c.length, k);
       if (p <= 0) return;
@@ -207,6 +231,7 @@ scenes.event = {
     const pa = ui * (picking ? 1 - clamp(v.choiceT / MOTION.fast, 0, 1) : v.picked ? clamp((v.picked.t - tune.vnPickHold) / MOTION.fast, 0, 1) : 1);
     if (pa > 0) {
       ctx.save(); ctx.globalAlpha = pa;
+      vnPill('log', 338, by, 100, P5.p5Ui.backlog.button, 'log', false, picking); // 대화 기록 (L)
       vnPill('auto', 448, by, 100, '자동', 'auto', vnPref.auto, picking); // 창의 위 가장자리에 걸친다 (왼쪽의 이름표와 같은 줄)
       vnPill('skip', 558, by, 118, '넘기기', 'skip', v.skip, picking);
       ctx.restore();

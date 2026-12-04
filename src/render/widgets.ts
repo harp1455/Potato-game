@@ -6,10 +6,10 @@ import { H, W } from '../core/env';
 import { ctx } from '../core/screen';
 import { ART } from '../assets/art';
 import { getImg, imgFade } from '../assets/images';
-import { UI, clamp, easeBack, easeOut, fillRect, lerp, panel, rgbA, setFont, shade, text, uiCard, uiIcon, uiScrim } from './art';
+import { UI, clamp, darkA, easeBack, easeOut, fillRect, hc, lerp, panel, rgbA, setContrast, setFont, shade, text, uiCard, uiIcon, uiScrim } from './art';
 import { drawBolt, drawCrewBust } from './figures';
 import { held, press, zone } from '../input/input';
-import { calmFx } from '../settings/index';
+import { calmFx, highContrast, onSettings } from '../settings/index';
 import { relIdx } from '../relationship/rel';
 import { routeTag } from '../narrative/arc';
 import { fxClock } from './fx';
@@ -112,10 +112,16 @@ export function btn(id: string, x: number, y: number, w: number, h: number, c1: 
 //   'primary' 주 버튼(브랜드 바탕 남색 글자: 그 화면에서 앞으로 가는 한 가지) · 'ghost' 보조(흰 바탕 가는 테두리) · 'danger' 위험(체리 바탕 흰 글자: 지우기, 덮어쓰기)
 //   그 밖에 'pink' 는 호감도 행동(도와줘요!) 전용. 예전 이름 'accent' 는 primary 로 읽는다.
 //   o.size(글자: 낮은 버튼 FS.sm · 보통 FS.lg · 큰 버튼은 FS.xl 을 준다) · o.icon(uiIcon 이름: 글자 왼쪽) · o.disabled(흐리게, 눌리지 않음) · o.r(기본 알약) · o.lip(턱 높이) · o.zone === false(탭 영역을 따로 잡았다) · o.now(true 면 누른 순간 실행: 영업 화면)
-const BTN_KIND: Record<string, string[]> = {
-  primary: [UI.brand, UI.brandD, UI.ink], danger: [UI.cherry, UI.cherryD, UI.white], ghost: [UI.card, UI.lineD, UI.ink], pink: [UI.pink, UI.pinkD, UI.white],
-};
-BTN_KIND.accent = BTN_KIND.primary;
+const BTN_KIND: Record<string, string[]> = {};
+/** 버튼 종류별 [면, 턱, 글자] 색. 색 대비 설정이 UI 를 바꾸므로 바뀔 때 다시 만든다. */
+function kinds() {
+  BTN_KIND.primary = [UI.brand, UI.brandD, UI.ink]; BTN_KIND.danger = [UI.cherry, UI.cherryD, UI.white]; BTN_KIND.ghost = [UI.card, UI.lineD, UI.ink]; BTN_KIND.pink = [UI.pink, UI.pinkD, UI.white];
+  BTN_KIND.accent = BTN_KIND.primary;
+}
+kinds();
+// 색 대비 높이기: 설정이 바뀔 때 UI 색과 버튼 색을 맞춘다
+setContrast(highContrast()); kinds();
+onSettings(s => { if (s.contrast !== hc.on) { setContrast(s.contrast); kinds(); } });
 export function uiBtn(id: string, x: number, y: number, w: number, h: number, label: string, kind = 'primary', o: Loose = {}) {
   const K = BTN_KIND[kind] || BTN_KIND.primary, off = !!o.disabled, size = o.size || (h < 64 ? FS.sm : FS.lg), lip = o.lip === undefined ? (h < 60 ? SHADOW.ySm : SHADOW.y) : o.lip;
   const p = off ? 0 : pressOf(id), face = off ? UI.offBtn : K[0], fg = off ? UI.ink3 : K[2], r = o.r === undefined ? R.pill : o.r;
@@ -142,7 +148,7 @@ export function uiIconBtn(id: string, x: number, y: number, w: number, h: number
 
 // ---- 패널, 창, 줄 ---------------------------------------------------------------------------
 /** 어두운 알약 판: 그림이나 배경 위에 얹는 표시(장소, 관계, 알림 한 줄, 뜨는 글자)의 바탕. a = 불투명도. */
-export function uiPill(x: number, y: number, w: number, h: number, a = tune.pillAlpha) { ctx.fillStyle = rgbA(UI.navy, a); ctx.beginPath(); ctx.roundRect(x, y, w, h, R.pill); ctx.fill(); }
+export function uiPill(x: number, y: number, w: number, h: number, a = tune.pillAlpha) { ctx.fillStyle = rgbA(UI.navy, darkA(a)); ctx.beginPath(); ctx.roundRect(x, y, w, h, R.pill); ctx.fill(); }
 /** popIn(p, cx, cy) … popEnd(): 그 사이에 그린 것이 (cx, cy) 를 중심으로 살짝 작은 데서 커지며 나타난다 (팝업). p = 0~1. 반드시 짝으로 쓴다. */
 export function popIn(p: Loose, cx: number, cy: number) {
   const k = calmFx() ? 1 : 1 - tune.popFrom * (1 - easeBack(clamp(p, 0, 1)));

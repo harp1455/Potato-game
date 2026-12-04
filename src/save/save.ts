@@ -104,8 +104,15 @@ export function loadSave(slot = activeSlot()): SaveData | null {
   return r.data;
 }
 
+let blocked = false; // 다시보기(읽기 전용 실행) 동안: 아무것도 쓰지 않는다
+/** 저장 쓰기를 막거나 푼다. 추억의 다시보기가 켜 둔 동안에는 persist · patchSave 가 아무것도 쓰지 않는다. */
+export function blockPersist(on: boolean) { blocked = on; }
+/** 저장 쓰기가 막혀 있는가. */
+export function persistBlocked(): boolean { return blocked; }
+
 /** 지금 판을 그 슬롯에 쓴다. 실패하면 한 번 안내하고 게임은 계속된다. */
 export function persist(): WriteResult {
+  if (blocked) return { ok: false, reason: 'slot', detail: 'replay' };
   if (!session) return { ok: false, reason: 'slot', detail: 'no session' };
   const r = store.write(session, G.state.save);
   cache = null;
@@ -119,7 +126,7 @@ export function persist(): WriteResult {
  * 지금 판(G.state.save)을 통째로 쓰지 않는다: 영업 도중의 상태가 저장에 섞이지 않는다. 저장된 판이 아직 없으면 아무것도 하지 않는다.
  */
 export function patchSave(fix: (s: SaveData) => void): WriteResult | null {
-  if (!session) return null;
+  if (!session || blocked) return null;
   const r = store.read(session);
   if (r.status !== 'ok' && r.status !== 'recovered') return null;
   fix(r.data);
@@ -131,7 +138,7 @@ export function patchSave(fix: (s: SaveData) => void): WriteResult | null {
  * 백그라운드 전환·종료 직전에 부른다: 실패했던 저장이 있으면 다시 쓴다.
  * 영업 도중의 상태는 쓰지 않는다. 저장은 하루가 끝날 때마다 바로(동기) 쓰므로 강제 종료에도 그날 시작 시점은 남아 있다.
  */
-export function flushSave(): WriteResult | null { return pending && session ? persist() : null; }
+export function flushSave(): WriteResult | null { return pending && session && !blocked ? persist() : null; }
 
 /** 슬롯을 비운다 (기본은 지금 판의 슬롯). */
 export function wipeSave(slot = session || activeSlot()): WriteResult | null {

@@ -1,0 +1,396 @@
+{
+ "note": "받은 그림(assets-private/)의 이름과 해시만. 그림 파일은 저장소에 없다. 다시 적기: node tools/release/check-assets.mjs --record",
+ "count": 78,
+ "files": [
+  {
+   "path": "bg/alley.webp",
+   "bytes": 58958,
+   "sha256": "0864e4f198e21697581dfbad352fc5a7699776989c79ad25b61b40a2ef305771"
+  },
+  {
+   "path": "bg/bar.webp",
+   "bytes": 80692,
+   "sha256": "86962d90040a9a70b36b79d72553b7469b7243515a6c8f65032a847b30223de0"
+  },
+  {
+   "path": "bg/cafe.webp",
+   "bytes": 87866,
+   "sha256": "5d7fbf828e015681996ef8ba8278efddcda72fce60d0870a67102d0cee2dc1de"
+  },
+  {
+   "path": "bg/counter.webp",
+   "bytes": 31022,
+   "sha256": "67375dbe665aa0ce3476914ba78d5a6fc1ba17c66b6a2752db9ed91940ff3957"
+  },
+  {
+   "path": "bg/crewroom.webp",
+   "bytes": 49328,
+   "sha256": "8f985bd600a0ae2cfa92151ebb79cf56ed8b9e820ea3624db62ef2da1b21e2e8"
+  },
+  {
+   "path": "bg/eaves.webp",
+   "bytes": 108748,
+   "sha256": "4c169fde998fee2e4d32828681c77c358cfee96c3069e5ed62551d414cc46426"
+  },
+  {
+   "path": "bg/freezer.webp",
+   "bytes": 90520,
+   "sha256": "bcce9f276ba25148006c34feed61d1be101c60ed3535ea9e0fb483f817b9a335"
+  },
+  {
+   "path": "bg/grill.webp",
+   "bytes": 31058,
+   "sha256": "5b8ce5d4efc7aa25b60c1765cfa7241402cf2c6c265b0ba1427a7e2447b148ba"
+  },
+  {
+   "path": "bg/hall.webp",
+   "bytes": 27286,
+   "sha256": "b09cce142f39b96a240270cfa018b5a3f3bb9ec65bed8a7dd57a7672f8e3d68a"
+  },
+  {
+   "path": "bg/home.webp",
+   "bytes": 58666,
+   "sha256": "1e31944baa7536296dd4306f9fdd5fbf8eefeb58e46313e9c1f25db5053eaee9"
+  },
+  {
+   "path": "bg/street.webp",
+   "bytes": 77782,
+   "sha256": "2c65153f1e16374dece9b5d2fd224ebfa2476a06d2336e296eb55ac0c8bed4ba"
+  },
+  {
+   "path": "chibi/daeheon.webp",
+   "bytes": 23636,
+   "sha256": "c4b1fd558e4ad88235664f1dd6d5f9cd8014b6ab9059ebe9838ea228ec436e4f"
+  },
+  {
+   "path": "chibi/gwancheol.webp",
+   "bytes": 26862,
+   "sha256": "ab12c730fc42f5845d58937832785509b075097ac973ca2f88bc0b6cb113e022"
+  },
+  {
+   "path": "chibi/gwangsik.webp",
+   "bytes": 27622,
+   "sha256": "a035f6d157dad1a613320d67190c6765fd5536a6b122a91094b106cdceb9adaa"
+  },
+  {
+   "path": "chibi/minjun.webp",
+   "bytes": 24692,
+   "sha256": "64856297a73f5c1d69ba5e7edb863855921aad2d0644e96e78dfc4b50c66f1bf"
+  },
+  {
+   "path": "chibi/seongdo.webp",
+   "bytes": 27852,
+   "sha256": "f9ed2df22a1a75851cfacd216f1d868a02c4574fa7fdb67c32643af41cfac89f"
+  },
+  {
+   "path": "chibi/taebeom.webp",
+   "bytes": 24080,
+   "sha256": "e1b8af80505bfa49452901403c432f8647ebc8a2bc118f3946c425133626a564"
+  },
+  {
+   "path": "crew/daeheon_angry.webp",
+   "bytes": 93686,
+   "sha256": "d925674e0200577456fb6803138391c8ead3efd21c4a16e7db20d52aa92b7b5b"
+  },
+  {
+   "path": "crew/daeheon_annoyed.webp",
+   "bytes": 81446,
+   "sha256": "71d78aad7312404084fe2e69c22ff8795b837824abf2b1d483135898ec527d15"
+  },
+  {
+   "path": "crew/daeheon_flustered.webp",
+   "bytes": 82046,
+   "sha256": "f8a4e78bafccccd00118e6c09a3c9379951957d7162d2f543d86b46425f145a6"
+  },
+  {
+   "path": "crew/daeheon_neutral.webp",
+   "bytes": 93612,
+   "sha256": "ea81312e73dc5c5ee199cc4567a0aee2c0a90eb6cdc6ed00a9396e15d64155d4"
+  },
+  {
+   "path": "crew/daeheon_scorn.webp",
+   "bytes": 76260,
+   "sha256": "65252b41a3c8ff1b05cbc3a9c19b07feff9e6e8cc87682f6eb59cbab130d89a5"
+  },
+  {
+   "path": "crew/daeheon_shy.webp",
+   "bytes": 62910,
+   "sha256": "6d2d0d2a443f0a8e5656326cb96072739bd3473882605f0b98aa340c17696389"
+  },
+  {
+   "path": "crew/daeheon_smile.webp",
+   "bytes": 90928,
+   "sha256": "5fa841b4e75e882dd3a1462e98852d500de52a732490896b98b0d2f334928552"
+  },
+  {
+   "path": "crew/daeheon_surprised.webp",
+   "bytes": 74960,
+   "sha256": "97ed539183501367056a560682eb2d50e64a6f97c582fa75d6b2a6475d72f5a2"
+  },
+  {
+   "path": "crew/daeheon_tears.webp",
+   "bytes": 92282,
+   "sha256": "a2027be21e769a2bec6600540f9f82f21ae45dc81cb08e8031d98314eadc49fe"
+  },
+  {
+   "path": "crew/daeheon_work.webp",
+   "bytes": 76086,
+   "sha256": "6a67ed4559dcf525989f791c09ce9e03ee3c052d4217463efd3eaf193bb92355"
+  },
+  {
+   "path": "crew/gwancheol_angry.webp",
+   "bytes": 71264,
+   "sha256": "5f8d70be8c41a6c2d91ac8a51f67ffb08021fc47480678bf6892bbc8e20f544e"
+  },
+  {
+   "path": "crew/gwancheol_annoyed.webp",
+   "bytes": 68056,
+   "sha256": "f58473bf211eaa31d7ab58a60f33c08bb060eb064256c4c8bfed5884ae2bf644"
+  },
+  {
+   "path": "crew/gwancheol_flustered.webp",
+   "bytes": 60128,
+   "sha256": "1584d9ee3ca47ed9861935c152603ee139ff170e7746c497c898669f17905c87"
+  },
+  {
+   "path": "crew/gwancheol_happy.webp",
+   "bytes": 71162,
+   "sha256": "2ba6a84f9fa1dd43708d2c1ff25fba156749c0cd9424341d12611a1f594da7d9"
+  },
+  {
+   "path": "crew/gwancheol_neutral.webp",
+   "bytes": 65632,
+   "sha256": "b16e87c5a215627aa08c3b791245ebf9fe756eed6a663a28bb739da2f3ed2e8d"
+  },
+  {
+   "path": "crew/gwancheol_scorn.webp",
+   "bytes": 74300,
+   "sha256": "94dfbd6ec1a96ac4ac08cf9f7ce9b74e65d3d35972566942264f7b18e9175269"
+  },
+  {
+   "path": "crew/gwancheol_shy.webp",
+   "bytes": 72900,
+   "sha256": "8a03f14942d63f2c634096975d8c10871e3e6754abc56fcf78396c15935cf07e"
+  },
+  {
+   "path": "crew/gwancheol_smile.webp",
+   "bytes": 69326,
+   "sha256": "ef2f69abe1a883fb3e71f00da27e5feb9dc411a23bb050f3c293b6570765edad"
+  },
+  {
+   "path": "crew/gwancheol_surprised.webp",
+   "bytes": 68232,
+   "sha256": "730dda9419efd548e0d02eb8fd8c6ca3c6fe7eb51cf4a7d9fe559dacdcd862a6"
+  },
+  {
+   "path": "crew/gwancheol_tears.webp",
+   "bytes": 67766,
+   "sha256": "f81f279dc3d92da7032112974895810048860c18bde8379791ec73a398b83752"
+  },
+  {
+   "path": "crew/gwancheol_work.webp",
+   "bytes": 74492,
+   "sha256": "004f03c6111054dcd971bed728a1472109b391ea3ad803d8ec8dc56af9c3c9a1"
+  },
+  {
+   "path": "crew/gwangsik_angry.webp",
+   "bytes": 74542,
+   "sha256": "2f0d35680462c2e0f496227bd6d0c234f8818ab859dbdedebc9b557f51db85d7"
+  },
+  {
+   "path": "crew/gwangsik_annoyed.webp",
+   "bytes": 78126,
+   "sha256": "17feadbb724e2d42f187dcb79bed0c58361baefbf8f179f9cc6eab546dc4fded"
+  },
+  {
+   "path": "crew/gwangsik_flustered.webp",
+   "bytes": 69782,
+   "sha256": "4c5a874335f633fbd69164b15f735134fd11ba533b609862e1f0238186a5797c"
+  },
+  {
+   "path": "crew/gwangsik_neutral.webp",
+   "bytes": 71382,
+   "sha256": "4735a427258cd7bb06d29a8037e0c279c07ce3d1092cc47f5730a87ac62eea6f"
+  },
+  {
+   "path": "crew/gwangsik_scorn.webp",
+   "bytes": 63970,
+   "sha256": "d9281e3883339cf890aa19c8101ff5533789c03b84c49411d8bc26b91c76c791"
+  },
+  {
+   "path": "crew/gwangsik_shy.webp",
+   "bytes": 70714,
+   "sha256": "248f56ab4f66c114432c4c173fd341f4314095b2065d42a33b7b7d7acfc3b2d8"
+  },
+  {
+   "path": "crew/gwangsik_smile.webp",
+   "bytes": 68552,
+   "sha256": "bb6044ac4b42cf874217681940361853c62d60ee1641f633d69b783805297aac"
+  },
+  {
+   "path": "crew/gwangsik_tears.webp",
+   "bytes": 70612,
+   "sha256": "c243204eb1b23b9e5550a59b4b33d939599b6ff96e382d21faad8e0fd2b12aaa"
+  },
+  {
+   "path": "crew/gwangsik_work.webp",
+   "bytes": 68638,
+   "sha256": "bfb5edc2e7f7cd4475177b2b3f2ed1a4e6dd9daac9db6dce31eb2437cbe0d6f7"
+  },
+  {
+   "path": "crew/minjun_angry.webp",
+   "bytes": 61892,
+   "sha256": "9dcc91cd5a2fe9bb4c996d940f52b87ddefbb60956cbd9558a458f1283d5f7aa"
+  },
+  {
+   "path": "crew/minjun_annoyed.webp",
+   "bytes": 65312,
+   "sha256": "d598cddc3418e6c9fceef45836f363fc6dc00db4b51f09a602d4dc7865e59e26"
+  },
+  {
+   "path": "crew/minjun_flustered.webp",
+   "bytes": 54764,
+   "sha256": "0d2079a703991d4ade6ea2fd3fa0b1398ac3bd5c90ad7d4cbbc46e0c936fd1be"
+  },
+  {
+   "path": "crew/minjun_happy.webp",
+   "bytes": 58540,
+   "sha256": "45437523d0882586a679c2b0b4d15273bd5537c0488b2fbf9515b8db645ec0f7"
+  },
+  {
+   "path": "crew/minjun_neutral.webp",
+   "bytes": 58312,
+   "sha256": "ccaa404476fba969e80a83b76e3772da8b4ab81c98487d23bb893316912f69df"
+  },
+  {
+   "path": "crew/minjun_scorn.webp",
+   "bytes": 55844,
+   "sha256": "97c866fd50f5a5bcbf4b27864e1a6f998cfb2f0954217c45a8120ef1681652b0"
+  },
+  {
+   "path": "crew/minjun_shy.webp",
+   "bytes": 63440,
+   "sha256": "a481e4e56bfb7c90b11dad71a425353e72b9913d032e4b028d72b3e3a4982a67"
+  },
+  {
+   "path": "crew/minjun_smile.webp",
+   "bytes": 61570,
+   "sha256": "75c23deaaaaf2f5d58f1eb10bd3b2fd74628aae12db7c9645887366fd1ca16fe"
+  },
+  {
+   "path": "crew/minjun_surprised.webp",
+   "bytes": 65468,
+   "sha256": "d85131c729846ea480aa3b98868f53cb6d3055b015232a4c56d525dd0443d530"
+  },
+  {
+   "path": "crew/minjun_tears.webp",
+   "bytes": 62712,
+   "sha256": "ce04b804fcddc79a7fe456f3f80c0dcaf2c70a2fe7a5aa309164d6141ede3f7a"
+  },
+  {
+   "path": "crew/minjun_work.webp",
+   "bytes": 55432,
+   "sha256": "00a1baf89259a069e7877f826c5624af85cf654ac22f8741017f42a0b1aa29d7"
+  },
+  {
+   "path": "crew/seongdo_angry.webp",
+   "bytes": 60930,
+   "sha256": "c96996f393ffd38e36b115d06da456baa9e75bde8d21c2ed62aa90351aefd5c0"
+  },
+  {
+   "path": "crew/seongdo_annoyed.webp",
+   "bytes": 68362,
+   "sha256": "8c2053934cb080b05441c577331aeb6f64d5da509bb66fbd58c2cf67ca371944"
+  },
+  {
+   "path": "crew/seongdo_flustered.webp",
+   "bytes": 62578,
+   "sha256": "7945392894fd8574d0b93f0e1ee9a6d1f4ef317d6d31bcd2747f64492c6d7e48"
+  },
+  {
+   "path": "crew/seongdo_happy.webp",
+   "bytes": 64052,
+   "sha256": "c3acb3989cee081e727d20a292aa6e30c155db01082e24231e824aa4b14778d1"
+  },
+  {
+   "path": "crew/seongdo_neutral.webp",
+   "bytes": 62202,
+   "sha256": "b5d2c435b21296be2032c549e362cffa94f1e13a07b1adbea71d5a414dd1e5b0"
+  },
+  {
+   "path": "crew/seongdo_scorn.webp",
+   "bytes": 60050,
+   "sha256": "37d5fa1dfb72ecc97fb275c10d9356475beac90ae652f7bd25ffb73becaf86c0"
+  },
+  {
+   "path": "crew/seongdo_shy.webp",
+   "bytes": 67770,
+   "sha256": "bc76f559c2e48a260391c7ab1262f3e4f633f3bd3aedfb7c8bfd2de6dbdf809c"
+  },
+  {
+   "path": "crew/seongdo_smile.webp",
+   "bytes": 61078,
+   "sha256": "aac20f61aa41d7932a6b1e77d595efc5cb2e87b210396a17a81332e50b5d56d1"
+  },
+  {
+   "path": "crew/seongdo_surprised.webp",
+   "bytes": 58022,
+   "sha256": "da499fed631467cfe9f8fe82a0cc7212ef32ad153b79a22f228778c724698e80"
+  },
+  {
+   "path": "crew/seongdo_tears.webp",
+   "bytes": 64058,
+   "sha256": "cc10e0aaf6746d49d32490446ea4608e74f511bfd68275e6cd63fd788e44bd95"
+  },
+  {
+   "path": "crew/seongdo_work.webp",
+   "bytes": 60510,
+   "sha256": "9df92a2ffe5eb245df10655f13a464c19fe19892f5a488899db883888a21f52e"
+  },
+  {
+   "path": "crew/taebeom_angry.webp",
+   "bytes": 89748,
+   "sha256": "ccff13aaedea0d4c1d4d4e26dd3a992f296b10cd4cd6c4303bcbf0845a26bfe1"
+  },
+  {
+   "path": "crew/taebeom_annoyed.webp",
+   "bytes": 70028,
+   "sha256": "7851736eb2785e67ca8fb04ca58fd51b247405a7bcbd0fbf7c1cf9b4968384ba"
+  },
+  {
+   "path": "crew/taebeom_flustered.webp",
+   "bytes": 86980,
+   "sha256": "44455bf9ee21734fedc029973aad3c49d3e08526cb0fcac89b5960578dfaae50"
+  },
+  {
+   "path": "crew/taebeom_neutral.webp",
+   "bytes": 97646,
+   "sha256": "85c7ef46ff0f14fb7179c0fe0d52ff14b6c500dec9d77de6e10662a9f4330d92"
+  },
+  {
+   "path": "crew/taebeom_scorn.webp",
+   "bytes": 76890,
+   "sha256": "4f8a4851693d187920f85164851576127555055e2b06a157c9c45587b5a72775"
+  },
+  {
+   "path": "crew/taebeom_shy.webp",
+   "bytes": 90116,
+   "sha256": "75c51ac98927393a2e2274b666b825405f00eb18c644e9ba0e250235056fae4e"
+  },
+  {
+   "path": "crew/taebeom_smile.webp",
+   "bytes": 61794,
+   "sha256": "cb5027e277eee6b96ba6f1d37eacb80a3627a6ef30a41a56a7880b82e3c598d0"
+  },
+  {
+   "path": "crew/taebeom_surprised.webp",
+   "bytes": 69950,
+   "sha256": "70d5ca680935b9d93b093dc6e17645f4444d01885e043404eecebcc4c53305fd"
+  },
+  {
+   "path": "crew/taebeom_tears.webp",
+   "bytes": 78606,
+   "sha256": "cb8c725ae0a0d02049a439b6217926cc738bf0497e097d63c97cc5921d5c4d33"
+  }
+ ]
+}

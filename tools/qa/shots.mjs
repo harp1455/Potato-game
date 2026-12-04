@@ -94,6 +94,25 @@ const SHOTS = [
     ['p4-ens-kube-choice', P4('', 'ENS("ens_kube_night")', 'null') + vnToChoice],
     ['p4-ens-picnic', `{ const gb = __gb, G = gb.G; const sv = gb.newSave('감자', 7); sv.week = 6; sv.day = 5; for (const c of Object.keys(sv.aff)) sv.aff[c] = 50; sv.flags.tut_done = true; G.state.save = sv; gb.arc.startWeekendEns(() => { G.scene = 'title'; }); } ${steps(40)} ${vnAdvance(2)}`],
   ],
+  // ---- 5단계: 추억(갤러리·다시보기), 대화 기록, 설정(글자 크기·대비), v6 안내 (design/ui/memories.md). 설정은 마지막에 처음값으로 되돌린다 ----
+  ...[
+    ['p5-title', `{ const G = __gb.G; G.state.vn = null; G.scene = 'title'; } ${steps(40)}`], // 시작 화면의 '추억' 버튼
+    ['p5-mem-crew', `{ const gb = __gb, G = gb.G; gb.p5.memClear(); const sv = gb.newSave('감자', 7); sv.week = 6; sv.day = 2; for (const c of Object.keys(sv.aff)) sv.aff[c] = 50; sv.flags.tut_done = true; sv.bond.seongdo.trust = 34; sv.bond.seongdo.close = 22; sv.bond.seongdo.heart = 12; G.state.save = sv; G.scene = 'me';
+       const c = gb.p5.memCatalog(); for (const id of Object.keys(c.crew)) c.crew[id].forEach(sec => sec.entries.forEach((e, i) => { if (i % 2 === 0 || id === 'seongdo' && i < 4) gb.p5.noteScene(e.key, null); })); c.together.forEach(sec => sec.entries.forEach((e, i) => { if (i % 3 === 0) gb.p5.noteScene(e.key, null); }));
+       gb.p5.openMemories('me'); } ${steps(40)}`],
+    ['p5-mem-scroll', `${act('k_pgdn')} ${steps(40)}`],
+    ['p5-mem-together', `${act('tab6')} ${steps(40)}`],
+    ['p5-replay', `${act('tab0')} ${steps(10)} ${act('m:seongdo1')} ${steps(40)} ${vnAdvance(2)}`], // 다시보기 중: '다시보기' 표시와 나가기
+    ['p5-backlog', `${vnAdvance(3)} __gb.p5.openBacklog(); ${steps(40)}`],
+    ['p5-backlog-top', `window.game.press('Home'); ${steps(40)}`],
+    ['p5-settings', `window.game.press('Escape'); ${steps(20)} window.game.press('Escape'); ${steps(20)} { const G = __gb.G; G.state.vn = null; G.scene = 'title'; } ${steps(10)} ${act('settings')} ${steps(40)}`],
+    ['p5-settings-big', `${act('seg_textSize_2')} ${act('row_contrast')} ${steps(10)} ${'__gb.scenes.settings.act("k_down");'.repeat(13)} ${steps(60)}`], // 아주 크게 + 높은 대비, 아래로 넘긴 목록
+    ['p5-vn-xlarge', P4('', 'S.events.seongdo[1]', '"seongdo"') + vnAdvance(2)], // 아주 크게: 대화 상자가 위로 늘어난다
+    ['p5-kube-choice-xlarge', P4('', 'ENS("ens_kube_night")', 'null') + vnToChoice], // 선택지가 떠도 옆 크루의 몸이 상자 위에서 잘리지 않는다
+    ['p5-settings-reset', `{ const G = __gb.G; G.state.vn = null; G.scene = 'title'; } ${steps(10)} ${act('settings')} ${steps(10)} ${act('reset')} ${steps(40)}`],
+    ['p5-kube-choice', P4('', 'ENS("ens_kube_night")', 'null') + vnToChoice],
+    ['p5-v6hello', `{ const gb = __gb, G = gb.G; const sv = gb.newSave('감자', 7); sv.week = 4; sv.day = 2; sv.flags.tut_done = true; sv.flags.v5_hello = true; sv.flags.v6_migrated = true; G.state.save = sv; gb.goMorning(); } ${steps(40)} ${vnAdvance(2)}`],
+  ],
 ];
 
 for (const [tag, vw, vh] of SIZES) {

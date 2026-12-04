@@ -23,16 +23,25 @@ async function zoneOf(page: Page, id: string): Promise<{ x: number; y: number; w
   return { x: r[0], y: r[1], w: r[2], h: r[3] };
 }
 async function tap(page: Page, id: string) {
+  await reveal(page, id);
   const z = await zoneOf(page, id), [x, y] = await at(page, z.x + z.w / 2, z.y + z.h / 2);
   await page.mouse.click(x, y);
   await draw(page);
+}
+/** 설정 목록은 세로로 넘친다: 그 탭 영역이 보일 때까지 마우스 휠로 넘긴다 (위에 있으면 위로, 아니면 아래로). */
+async function reveal(page: Page, id: string) {
+  const has = () => page.evaluate(id => !!(window as unknown as { __gb: { G: { zoneRects: Record<string, number[]> } } }).__gb.G.zoneRects[id], id);
+  if (await has()) return;
+  const [cx, cy] = await at(page, 360, 640);
+  await page.mouse.move(cx, cy);
+  for (const dir of [-1, 1]) for (let k = 0; k < 12 && !(await has()); k++) { await page.mouse.wheel(0, dir * 300); await draw(page, 2); }
 }
 
 test('설정을 바꾸고 새로 고침해도 남는다 (키보드, 탭, 끌기)', async ({ page }) => {
   const errors = watchErrors(page);
   await openGame(page, QUERY);
   const base = await hook(page);
-  expect(base).toMatchObject({ muted: false, textSpeed: 'normal', auto: false, bigText: false });
+  expect(base).toMatchObject({ muted: false, textSpeed: 'normal', auto: false, textSize: 'normal', contrast: false, master: 100 });
   expect(await page.evaluate(k => localStorage.getItem(k), KEY)).toBeNull(); // 바꾸기 전에는 아무것도 쓰지 않는다
 
   await press(page, 'KeyO'); await draw(page);
@@ -43,10 +52,13 @@ test('설정을 바꾸고 새로 고침해도 남는다 (키보드, 탭, 끌기)
   expect(sfx).toBeLessThan(base.sfx as number);
   // 탭: 스위치와 대사 속도
   await tap(page, 'row_calm');
-  await tap(page, 'row_bigText');
-  await tap(page, 'seg_2');
-  expect(await hook(page)).toMatchObject({ calm: true, bigText: true, textSpeed: 'fast' });
+  await tap(page, 'row_contrast');
+  await tap(page, 'seg_textSize_2');
+  await tap(page, 'seg_textSpeed_2');
+  await tap(page, 'seg_autoSpeed_0');
+  expect(await hook(page)).toMatchObject({ calm: true, contrast: true, textSize: 'xlarge', textSpeed: 'fast', autoSpeed: 'slow' });
   // 끌기: 배경음 슬라이더를 왼쪽 끝에서 잡아 오른쪽 끝 너머까지
+  await reveal(page, 'sl_bgm');
   const z = await zoneOf(page, 'sl_bgm'), [x0, y0] = await at(page, z.x + 2, z.y + z.h / 2), [x1] = await at(page, z.x + z.w + 40, 0);
   await page.mouse.move(x0, y0); await page.mouse.down(); await draw(page);
   expect((await hook(page)).bgm).toBe(0);
@@ -61,7 +73,7 @@ test('설정을 바꾸고 새로 고침해도 남는다 (키보드, 탭, 끌기)
   await page.reload();
   await page.waitForFunction(() => typeof window.game?.step === 'function');
   expect(await hook(page)).toEqual(want);
-  expect(JSON.parse((await page.evaluate(k => localStorage.getItem(k), KEY))!)).toMatchObject({ v: 1, sfx, bgm: 100, calm: true });
+  expect(JSON.parse((await page.evaluate(k => localStorage.getItem(k), KEY))!)).toMatchObject({ v: 2, sfx, bgm: 100, calm: true, textSize: 'xlarge' });
   // 뒤로: 온 곳(시작 화면)으로 돌아간다
   await press(page, 'KeyO'); await draw(page);
   await press(page, 'Escape');
@@ -93,6 +105,7 @@ test('음소거는 마스터 게인 0 으로 이어지고, 풀면 돌아온다. 
   expect((await levels(page))!.master).toBe(0); // 저장된 음소거로 시작한다
   await page.keyboard.press('KeyM'); await draw(page, 2); // M: 어느 장면에서나 음소거
   expect((await levels(page))!.master).toBe(on.master);
+  await reveal(page, 'sl_sfx');
   const z = await zoneOf(page, 'sl_sfx'), [x, y] = await at(page, z.x + 2, z.y + z.h / 2);
   await page.mouse.click(x, y); await draw(page);
   const off = (await levels(page))!;
@@ -110,7 +123,7 @@ test('일시정지에서 설정에 다녀와도 영업 상태는 그대로다', 
   await tap(page, 'settings');
   expect(await sceneOf(page)).toBe('settings');
   await draw(page, 90);
-  await tap(page, 'row_auto'); await tap(page, 'seg_3');
+  await tap(page, 'row_auto'); await tap(page, 'seg_textSpeed_3');
   await tap(page, 'back');
   expect(await sceneOf(page)).toBe('pause');
   const after = JSON.parse(await snapshot(page));

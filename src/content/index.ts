@@ -29,5 +29,6 @@ import './daeheon-romance';
 import './taebeom-romance';
 import './ensemble';
 import './growth-ui';
+import './memories-ui';
 import './incidents';
 export { STORY } from './story';

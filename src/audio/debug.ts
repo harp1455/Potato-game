@@ -24,7 +24,7 @@ async function renderBgm(track: Track, s: Settings): Promise<{ sampleRate: numbe
   return { sampleRate: buf.sampleRate, data: buf.getChannelData(0).map(x => x * k) };
 }
 
-if (import.meta.env.DEV || params.get('debug') === '1') {
+if (!__GB_RELEASE__ && (import.meta.env.DEV || params.get('debug') === '1')) {
   (window as unknown as { __gbAudio: unknown }).__gbAudio = {
     /** 지금 버스의 게인 값과 컨텍스트 상태. 오디오가 아직 안 켜졌으면 null. */
     levels: () => (audio ? { state: audio.ac.state, master: audio.master.gain.value, sfx: audio.sfx.gain.value, bgm: audio.bgm.gain.value } : null),

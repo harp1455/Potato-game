@@ -4,6 +4,15 @@
 
 Proposed. 이 컨테이너에서 Capacitor 프로젝트를 만들어 디버그 APK, 릴리스 APK, 릴리스 AAB 까지 빌드했다. **기기나 에뮬레이터에서 설치해 실행해 보지는 못했다**(`/dev/kvm` 과 에뮬레이터가 없다). 실기기에서 한 번 켜 본 뒤 Accepted 로 바꾼다.
 
+### 5단계 구현 (2026-12-04)
+
+- 저장소에 `capacitor.config.ts` 와 `android/` 를 넣었다. Capacitor 9.0.0 은 2026-11-30 에 나와 2주가 안 됐으므로 **8.6.2**(core, cli, android: 2026-11-12)와 `@capacitor/app` 8.1.2 로 고정했다. 상태 표시줄은 별도 플러그인 대신 Capacitor 8 내장 `SystemBars`(화면 끝까지, 막대 숨김)로 한다.
+- 앱 id `com.goldenbun.game`(디버그는 `.debug`), 세로 고정, 버전은 `package.json` 에서(`versionCode` 500 = 0.5.0).
+- 배포 웹 빌드 `vite build --mode release`(`__GB_RELEASE__`)가 점검 창구를 빼고 `tools/release/check-release.mjs` 가 검사한다. 위 2절의 `--mode store` 는 `release` 라는 이름이 됐다.
+- 뒤로 가기·백그라운드 저장: `src/platform/native.ts`.
+- 이 컨테이너에서 `npm run android:debug`, `npm run android:release`(시험 키)로 디버그 APK, 배포 APK·AAB 를 만들고 `apksigner verify`·`jarsigner -verify` 를 통과했다. 실기기 실행은 여전히 못 했다 → 상태는 Proposed 유지.
+- 방법과 체크리스트: `docs/release/RELEASE.md`. 에셋 공개 범위: `docs/assets/ASSET-POLICY.md`.
+
 ## Date
 
 2026-12-04

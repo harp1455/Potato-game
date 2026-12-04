@@ -7,9 +7,19 @@ import type { StorageLike } from '../save/store';
 export type TextSpeed = 'slow' | 'normal' | 'fast' | 'instant';
 /** 고를 수 있는 대사 속도 (화면에 나오는 순서). */
 export const TEXT_SPEEDS: readonly TextSpeed[] = ['slow', 'normal', 'fast', 'instant'];
+/** 대사 글자 크기: 보통, 크게, 아주 크게. 대사 창은 줄 수에 맞춰 높아진다. */
+export type TextSize = 'normal' | 'large' | 'xlarge';
+/** 고를 수 있는 글자 크기 (화면에 나오는 순서). */
+export const TEXT_SIZES: readonly TextSize[] = ['normal', 'large', 'xlarge'];
+/** 자동 넘김이 다음 대사로 가기 전에 기다리는 정도. */
+export type AutoSpeed = 'slow' | 'normal' | 'fast';
+/** 고를 수 있는 자동 넘김 속도 (화면에 나오는 순서). */
+export const AUTO_SPEEDS: readonly AutoSpeed[] = ['slow', 'normal', 'fast'];
 
 /** 설정 한 벌. 게임 규칙에는 닿지 않는다: 소리, 진동, 연출, 대사 표시만 바꾼다. */
 export interface Settings {
+  /** 전체 음량 0~100 (효과음과 배경음 위에 한 번 더 곱한다). */
+  master: number;
   /** 효과음 음량 0~100. */
   sfx: number;
   /** 배경음 음량 0~100. */
@@ -24,20 +34,24 @@ export interface Settings {
   textSpeed: TextSpeed;
   /** 대사 자동 넘김. */
   auto: boolean;
-  /** 대사 글자 크게. */
-  bigText: boolean;
+  /** 자동 넘김 속도. */
+  autoSpeed: AutoSpeed;
+  /** 대사 글자 크기. v1 의 bigText(켜짐) 는 'large' 로 옮긴다. */
+  textSize: TextSize;
+  /** 색 대비 높이기: 대사 창·알약을 불투명하게, 보조 글자와 선을 짙게. */
+  contrast: boolean;
 }
 
 /** 설정이 들어가는 키. 저장 슬롯(golden-bun/slot/…)과 겹치지 않는다. */
 export const SETTINGS_KEY = 'golden-bun/settings';
-/** 지금의 설정 버전. */
-export const SETTINGS_V = 1;
+/** 지금의 설정 버전. 2: 전체 음량, 자동 넘김 속도, 글자 크기 세 단계(bigText 를 옮김), 색 대비. */
+export const SETTINGS_V = 2;
 /** 음량 슬라이더의 한 칸. */
 export const VOLUME_STEP = 5;
 
 /** 기본 설정. calm 은 기기가 움직임 줄이기를 켜 둔 경우에만 켜진 채로 시작한다. */
 export function defaultSettings(env: { reducedMotion?: boolean } = {}): Settings {
-  return { sfx: 80, bgm: 40, muted: false, haptics: true, calm: !!env.reducedMotion, textSpeed: 'normal', auto: false, bigText: false };
+  return { master: 100, sfx: 80, bgm: 40, muted: false, haptics: true, calm: !!env.reducedMotion, textSpeed: 'normal', auto: false, autoSpeed: 'normal', textSize: 'normal', contrast: false };
 }
 
 function isObj(x: unknown): x is Record<string, unknown> { return typeof x === 'object' && x !== null && !Array.isArray(x); }
@@ -48,11 +62,14 @@ export function clampVolume(x: unknown, fallback: number): number {
   return Math.max(0, Math.min(100, Math.round(x)));
 }
 
-/** 읽은 값을 설정으로 맞춘다: 항목마다 따로 검증하고, 틀린 항목만 기본값으로 둔다. 모르는 항목은 버린다. */
+/** 읽은 값을 설정으로 맞춘다: 항목마다 따로 검증하고, 틀린 항목만 기본값으로 둔다. 모르는 항목은 버린다.
+ * v1 의 bigText 는 textSize 가 없을 때만 읽는다 (켜짐이면 'large', 꺼짐이면 'normal'). */
 export function sanitize(raw: unknown, base: Settings): Settings {
   const r = isObj(raw) ? raw : {};
-  const bool = (k: 'muted' | 'haptics' | 'calm' | 'auto' | 'bigText') => (typeof r[k] === 'boolean' ? (r[k] as boolean) : base[k]);
+  const bool = (k: 'muted' | 'haptics' | 'calm' | 'auto' | 'contrast') => (typeof r[k] === 'boolean' ? (r[k] as boolean) : base[k]);
+  const size: TextSize = TEXT_SIZES.includes(r.textSize as TextSize) ? (r.textSize as TextSize) : typeof r.bigText === 'boolean' ? (r.bigText ? 'large' : 'normal') : base.textSize;
   return {
+    master: clampVolume(r.master, base.master),
     sfx: clampVolume(r.sfx, base.sfx),
     bgm: clampVolume(r.bgm, base.bgm),
     muted: bool('muted'),
@@ -60,7 +77,9 @@ export function sanitize(raw: unknown, base: Settings): Settings {
     calm: bool('calm'),
     textSpeed: TEXT_SPEEDS.includes(r.textSpeed as TextSpeed) ? (r.textSpeed as TextSpeed) : base.textSpeed,
     auto: bool('auto'),
-    bigText: bool('bigText'),
+    autoSpeed: AUTO_SPEEDS.includes(r.autoSpeed as AutoSpeed) ? (r.autoSpeed as AutoSpeed) : base.autoSpeed,
+    textSize: size,
+    contrast: bool('contrast'),
   };
 }
 
@@ -84,9 +103,11 @@ export function stepVolume(v: number, dir: number): number {
 }
 
 /** 대사 속도를 dir(-1, +1) 만큼 옮긴 값. 끝에서는 멈춘다. */
-export function stepTextSpeed(s: TextSpeed, dir: number): TextSpeed {
-  const i = TEXT_SPEEDS.indexOf(s);
-  return TEXT_SPEEDS[Math.max(0, Math.min(TEXT_SPEEDS.length - 1, i + dir))];
+export function stepTextSpeed(s: TextSpeed, dir: number): TextSpeed { return stepIn(TEXT_SPEEDS, s, dir); }
+/** 목록 list 에서 s 를 dir(-1, +1) 만큼 옮긴 값. 끝에서는 멈춘다. 예: stepIn(TEXT_SIZES, 'normal', 1) === 'large'. */
+export function stepIn<T>(list: readonly T[], s: T, dir: number): T {
+  const i = Math.max(0, list.indexOf(s));
+  return list[Math.max(0, Math.min(list.length - 1, i + dir))];
 }
 
 export interface SettingsStoreOptions {

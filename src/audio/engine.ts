@@ -15,9 +15,9 @@ export interface Rig extends Buses { ac: AudioContext }
 export let audio: Rig | null = null;
 let resuming = false, live = 0;
 
-/** 설정에서 버스의 게인을 계산한다. 음소거면 마스터가 0. */
+/** 설정에서 버스의 게인을 계산한다. 음소거면 마스터가 0, 아니면 조정값 volume 에 전체 음량(0~100)을 곱한다. */
 export function busLevels(s: Settings): { master: number; sfx: number; bgm: number } {
-  return { master: s.muted ? 0 : tune.volume, sfx: s.sfx / 100 * tune.sfxLevel, bgm: s.bgm / 100 * tune.bgmLevel };
+  return { master: s.muted ? 0 : tune.volume * (typeof s.master === 'number' ? s.master : 100) / 100, sfx: s.sfx / 100 * tune.sfxLevel, bgm: s.bgm / 100 * tune.bgmLevel };
 }
 /** 그 컨텍스트에 버스 셋을 만들어 설정의 음량을 건다 (실제 재생과 OfflineAudioContext 점검이 같은 것을 쓴다). */
 export function makeBuses(ac: BaseAudioContext, s: Settings): Buses {

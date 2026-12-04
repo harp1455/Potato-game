@@ -54,3 +54,17 @@ for (const up of ['pointerup', 'pointercancel'] as const) addEventListener(up, e
   }
 });
 addEventListener('blur', () => { down.clear(); pointer.down = false; held.id = ''; });
+// 마우스 휠: 목록 화면(추억, 대화 기록, 설정)이 읽는다. 장면이 바뀌면 쌓인 값을 버린다 (다른 화면에서 굴린 것이 넘어오지 않게)
+const wheelAcc = { dy: 0, scene: '' };
+canvas.addEventListener('wheel', e => {
+  const k = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1; // 줄 · 쪽 단위로 오는 휠
+  if (wheelAcc.scene !== G.scene) { wheelAcc.dy = 0; wheelAcc.scene = G.scene; }
+  wheelAcc.dy += e.deltaY * k; e.preventDefault();
+}, { passive: false });
+/** 이 장면에서 쌓인 휠 이동을 꺼내고 비운다 (아래로 굴리면 양수, CSS px). 다른 장면에서 굴린 것은 0. */
+export function takeWheel(): number {
+  if (wheelAcc.scene !== G.scene) { wheelAcc.dy = 0; wheelAcc.scene = G.scene; return 0; }
+  const d = wheelAcc.dy; wheelAcc.dy = 0; return d;
+}
+/** 지금 손가락이 누르고 있는 버튼의 탭을 취소한다 (목록을 끌기 시작했을 때: 손을 떼도 실행되지 않는다). */
+export function cancelHeld() { held.id = ''; }

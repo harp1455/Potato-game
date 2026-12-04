@@ -34,6 +34,13 @@ import './scenes/result';
 import './scenes/play';
 import './scenes/tutor';
 import './scenes/growth';
+import './scenes/memories';
+import './scenes/backlog';
+import { startNative } from './platform/native';
+import { memUI, openMemories } from './scenes/memories';
+import { openBacklog } from './scenes/backlog';
+import { memCatalog, memClear, memHas, memSize, noteScene } from './save/memories';
+import { REPLAY, vnLog } from './narrative/vnlog';
 import { beginShift, ensurePlan, forceIncident } from './shop/growth';
 import { TT } from './shop/day';
 import { goMorning, startHoesik, startVN, startWeekendEns } from './narrative/vn';
@@ -62,12 +69,12 @@ import { UI, uiCard } from './render/art';
 import { down, hit, press, pressed, taps, zonesBegin } from './input/input';
 import { muted, setMuted } from './audio/sfx';
 import { banner, drawFx, drawOverlay, overlayActive, sceneWipe, shakeOffset, updateFx } from './render/fx';
-import { reset, scenes } from './scenes/registry';
+import { goBack, reset, scenes } from './scenes/registry';
 import { boot, bootFrac } from './core/boot';
 import { drawLoading } from './render/loading';
 
 // ---- Loop: fixed step, frame time clamped ---------------------------------------------
-let lastScene: Loose = null, heldT = 0;
+let lastScene: Loose = null, heldT = 0, heldOver = 0;
 function step() {
   if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
   const loading = G.scene === 'title' && !boot.done;
@@ -89,9 +96,11 @@ function step() {
   updateFx(STEP);
   if (G.scene !== lastScene) { // 장면이 바뀌었다: 가림막이 새 장면 위를 닦아내며 빠져나간다. 일시정지를 오갈 때는 효과 없이 바로
     const toPause = lastScene === 'play' && G.scene === 'pause', fromPause = lastScene === 'pause' && G.scene === 'play';
+    const toOver = !!scenes[G.scene].overlay, fromOver = !!(lastScene && scenes[lastScene] && scenes[lastScene].overlay); // 위에 뜨는 장면(대화 기록): 가림막 없이, 돌아가면 아래 장면의 연출을 이어서
     if (toPause) heldT = G.state.sceneT;
-    if (!toPause && !fromPause) sceneWipe('brand');
-    G.state.sceneT = fromPause ? heldT : 0; // 일시정지에서 돌아오면 영업 화면의 등장 연출을 다시 틀지 않는다
+    if (toOver) heldOver = G.state.sceneT;
+    if (!toPause && !fromPause && !toOver && !fromOver) sceneWipe('brand');
+    G.state.sceneT = fromPause ? heldT : fromOver || toOver ? heldOver : 0; // 위에 뜨는 장면은 아래 장면의 시간을 이어 쓴다. 일시정지에서 돌아오면 영업 화면의 등장 연출을 다시 틀지 않는다
     lastScene = G.scene;
   } else if (!loading) G.state.sceneT += STEP; // 불러오는 동안에는 시작 화면의 등장 연출이 기다린다
   watchPrefetch(); // 새 대화 · 새 근무가 시작됐으면 그때 쓸 그림을 미리 받는다 (상태를 읽기만 한다)
@@ -139,7 +148,8 @@ function loop() { tick(); requestAnimationFrame(loop); }
 function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 
 // ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
-install({
+// 배포 빌드(__GB_RELEASE__)에서는 이 블록과 아래 __gb 가 통째로 빠진다 (tools/release/check-release.mjs 가 번들을 검사한다)
+if (!__GB_RELEASE__) install({
   get scene() { return G.scene; },
   get state() { return G.state; },
   press(code: string) { hit.add(code); },
@@ -151,9 +161,10 @@ install({
   },
 } as GameHook);
 // 개발·점검용: 모듈 안의 것들을 콘솔과 점검 스크립트에서 볼 수 있게 한다. 개발 서버이거나 주소에 ?debug=1 이 있을 때만.
-if (import.meta.env.DEV || params.get('debug') === '1') {
-  (window as Loose).__gb = { G, scenes, STORY, tune, CONFIG, ART, imgs, imageStats, prefetch, drawStats, view, frame, stageRect, boot, reset, rng, step, drawFrame, startDay, newSave, loadSave, persist, wipeSave, relIdx, relOf, forceIncident, ensurePlan, beginShift, goMorning, TT,
-    arc: { startVN, startHoesik, startWeekendEns, pickArc, pickEns, castOfEns, setRoute: (crew: string, to: string) => setRoute(bsave(), crew, to as Parameters<typeof setRoute>[2], bToday(), bondCfg()) } }; // 4단계: 연애 길·다인 장면을 띄워 찍는 창구 (tools/qa/shots.mjs)
+if (!__GB_RELEASE__ && (import.meta.env.DEV || params.get('debug') === '1')) {
+  (window as Loose).__gb = { G, scenes, goBack, STORY, tune, CONFIG, ART, imgs, imageStats, prefetch, drawStats, view, frame, stageRect, boot, reset, rng, step, drawFrame, startDay, newSave, loadSave, persist, wipeSave, relIdx, relOf, forceIncident, ensurePlan, beginShift, goMorning, TT,
+    arc: { startVN, startHoesik, startWeekendEns, pickArc, pickEns, castOfEns, setRoute: (crew: string, to: string) => setRoute(bsave(), crew, to as Parameters<typeof setRoute>[2], bToday(), bondCfg()) },
+    p5: { openMemories, openBacklog, memCatalog, memClear, memSize, memHas, noteScene, REPLAY, vnLog, memUI } }; // 5단계: 추억·대화 기록을 띄워 찍고 시험하는 창구 // 4단계: 연애 길·다인 장면을 띄워 찍는 창구 (tools/qa/shots.mjs)
 }
 
 if (document.fonts && document.fonts.load) { // 전용 폰트를 미리 불러 둔다
@@ -167,6 +178,9 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 addEventListener('pagehide', () => { flushSave(); });
 document.addEventListener('freeze', () => { flushSave(); });
 addEventListener('storage', refreshSlots); // 다른 탭이 저장을 바꿨다
+// Android 앱(Capacitor) 안에서만: 뒤로 가기 버튼, 백그라운드로 갈 때 저장. 브라우저에서는 아무 일도 하지 않는다
+// 시작 화면의 첫 화면에서는 앱을 뒤로 보내고, 그 밖(슬롯 화면, 다른 장면)에서는 Escape 와 같다. 영업 중에 백그라운드로 가면 일시정지
+startNative({ back: () => (G.scene === 'title' && titleShowsName() ? 'leave' : 'key'), press: code => hit.add(code), flush: flushSave, pauseKey: () => (G.scene === 'play' ? 'KeyP' : null) });
 reset();
 G.scene = params.get('scene') || 'title';
 lastScene = G.scene;

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 적응형 아이콘 뒷면: 게임 화면 바탕과 같은 크림색 (src/render/tokens.ts COLOR.paper). tools/release/make-icons.mjs 가 쓴다 -->
+    <color name="ic_launcher_background">#FFF7E8</color>
+</resources>
