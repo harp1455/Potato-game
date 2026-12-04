@@ -93,3 +93,25 @@ describe('대본의 장면 고르기', () => {
     events.forEach((_: unknown, i: number) => expect(nextStory(events, i, REL_MAX), `${i + 1}번째`).not.toBeNull());
   });
 });
+
+describe('재등장 간격 (pickScene gap, relationships.md 4.7, AC-R7)', () => {
+  const pool = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  it('gap 0 이면 예전과 같은 결과', () => {
+    for (const seen of [{}, { a: 1 }, { a: 1, b: 1 }, { a: 2, b: 1, c: 1 }] as Record<string, number>[]) expect(pickScene(pool, 0, seen, { seenAt: { a: 9, b: 9, c: 9 }, today: 10, gap: 0 })).toBe(pickScene(pool, 0, seen));
+  });
+  it('최근 gap 근무일 안에 본 장면은 빼고, 경계(today − seenAt = gap)는 다시 나온다', () => {
+    const seen = { a: 1, b: 1, c: 1 };
+    expect(pickScene(pool, 0, seen, { seenAt: { a: 5, b: 8, c: 9 }, today: 10, gap: 6 })!.id).toBe('a');
+    expect(pickScene(pool, 0, seen, { seenAt: { a: 4, b: 8, c: 9 }, today: 10, gap: 6 })!.id).toBe('a');
+    expect(pickScene([{ id: 'a' }, { id: 'b' }], 0, {}, { seenAt: { a: 5 }, today: 10, gap: 6 })!.id).toBe('b');
+  });
+  it('전부 간격 안이면 그중 가장 오래전에 본 것', () => {
+    expect(pickScene(pool, 0, { a: 1, b: 1, c: 1 }, { seenAt: { a: 9, b: 7, c: 8 }, today: 10, gap: 6 })!.id).toBe('b');
+  });
+  it('같은 날 같은 장면은 두 번 나오지 않는다 (간격 1 이상)', () => {
+    const seenAt: Record<string, number> = {}, seen: Record<string, number> = {}, got: string[] = [];
+    for (let i = 0; i < 3; i++) { const e = pickScene(pool, 0, seen, { seenAt, today: 10, gap: 1 })!; got.push(e.id); seen[e.id] = (seen[e.id] || 0) + 1; seenAt[e.id] = 10; }
+    expect(new Set(got).size).toBe(3);
+  });
+  it('test 로 거른 장면은 고르지 않는다', () => expect(pickScene(pool, 0, {}, { seenAt: {}, today: 1, gap: 0, test: e => e.id === 'c' })!.id).toBe('c'));
+});

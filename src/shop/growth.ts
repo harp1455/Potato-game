@@ -15,6 +15,8 @@ import type { EffectOutcome } from '../game/incidents';
 import { hasUnlock, perkOf, shiftDef, shiftLength, unlockRank } from '../game/progression';
 import { gearEffect } from '../game/economy';
 import { createRng } from '../game/rng';
+import { syncAff, type BondSave } from '../game/bond';
+import { bondCfg } from '../relationship/bonds';
 import * as cal from '../game/calendar';
 import type { Effect, IncidentChoice, IncidentDef, Mod, PerkDef, ShiftLen, StationId, TodayPlan } from '../game/growth-types';
 
@@ -137,7 +139,13 @@ export function applyOutcome(effects: readonly Effect[], partner: string | null,
   sv.wallet = out.wallet; sv.pay = out.pay; sv.stamina = out.stamina;
   shiftExtra += out.pay.extra - extra0; // 그날 정산 2쪽 '특근·사건 수당'에 같이 보이게 모은다
   for (const k of out.flagsSet) sv.flags[k] = out.flags[k];
-  for (const id of Object.keys(out.aff)) if (sv.aff[id] !== undefined) sv.aff[id] += out.aff[id];
+  const today = totalDay(sv), plan = sv.today, src = plan && plan.incident === 'hoesik' ? 'hoesik' : 'incident'; // 사건의 호감도는 신뢰로, 회식 옆자리는 친밀로 (relationships.md 3.2)
+  for (const k of out.flagsSet) if (out.flags[k] && sv.flagAt && sv.flagAt[k] === undefined) sv.flagAt[k] = today; // 사건 기억의 날짜 (mem: 조건)
+  for (const id of Object.keys(out.aff)) if (sv.aff[id] !== undefined) {
+    if (sv.bond) syncAff(sv as unknown as BondSave, id, 'talk', bondCfg()); // 그 전에 오른 몫은 대화로 정리해 두고
+    sv.aff[id] += out.aff[id];
+    if (sv.bond) syncAff(sv as unknown as BondSave, id, src, bondCfg());
+  }
   return out;
 }
 /** 오늘 사건의 선택으로 이번 주 급여에 더해진 수당 (영업이 시작할 때 0 으로 돌린다: takeShiftExtra). */

@@ -9,12 +9,15 @@ import type { SaveData } from '../../src/core/types';
 import { PROGRESSION } from '../../src/game/data';
 import { blankGrowth } from '../../src/game/progression';
 import { STATION_IDS } from '../../src/game/growth-types';
+import { blankBondSave } from '../../src/game/bond';
+import { cfgOf } from './helpers/bond';
 
 const CREW = ['seongdo', 'minjun', 'gwangsik', 'daeheon', 'yuna', 'rider'];
 const RIDERS = ['daeheon', 'rider'], WEEK_DAYS = 5, SEED = 20261204;
 const STAMINA_START = 5, T0 = 1_700_000_000_000;
 /** 저장소에 넘기는 3단계 데이터 (게임의 save.ts 가 넘기는 것과 같다). */
-const GROWTH_OPT = { weekDays: WEEK_DAYS, riders: RIDERS, progression: PROGRESSION };
+const BOND_CFG = cfgOf(CREW);
+const GROWTH_OPT = { weekDays: WEEK_DAYS, riders: RIDERS, progression: PROGRESSION, bonds: BOND_CFG };
 
 /** 메모리 저장소. failOn 에 걸리는 키는 쓰기가 던진다. */
 class MemStorage implements StorageLike {
@@ -33,12 +36,13 @@ class MemStorage implements StorageLike {
 function blank(name: string): SaveData {
   const zero = () => Object.fromEntries(CREW.map(k => [k, 0]));
   return { v: SCHEMA_V, name: name || '신입', week: 1, day: 1, aff: zero(), count: zero(), seen: zero(), dates: {}, flags: {}, grades: [],
-    sales: 0, total: 0, stamina: STAMINA_START, daily: {}, before: {}, weekend: {}, ...blankGrowth(PROGRESSION, RIDERS, SEED) };
+    sales: 0, total: 0, stamina: STAMINA_START, daily: {}, before: {}, weekend: {}, ...blankGrowth(PROGRESSION, RIDERS, SEED), ...blankBondSave(zero(), BOND_CFG) };
 }
 /** v4 가 쓰던 모양의 저장 (성장 필드가 없다). */
 function v4Save(name = '감자', week = 3, day = 2): Record<string, unknown> {
   const s: Record<string, unknown> = { ...played(name, week, day), v: 4 };
   for (const k of Object.keys(blankGrowth(PROGRESSION, RIDERS, SEED))) delete s[k];
+  for (const k of Object.keys(blankBondSave({}, BOND_CFG))) delete s[k]; // v6 필드도 없다
   return s;
 }
 /** 조금 진행한 저장. */
@@ -152,7 +156,7 @@ describe('옛 저장 이관', () => {
     expect(r.data.v).toBe(SCHEMA_V);
     expect(r.data.seen.seongdo).toBe(4);
     expect(r.data.seen.minjun).toBe(2);
-    expect(r.data.flags).toEqual({ banmal_seongdo: true, tut_done: true, v5_migrated: true }); // v4 → v5 이관이 v5hello 장면용 표시를 더한다
+    expect(r.data.flags).toEqual({ banmal_seongdo: true, tut_done: true, v5_migrated: true, v6_migrated: true }); // v4 → v5, v5 → v6 이관이 안내 장면용 표시를 하나씩 더한다
     expect(r.data.aff).toEqual({ seongdo: 60, minjun: 10, gwangsik: 0, daeheon: 0, yuna: 0, rider: 0 });
     expect(r.data.daily).toEqual({});
     expect([r.data.name, r.data.week, r.data.day, r.data.total]).toEqual(['옛날', 5, 3, 90000]);
@@ -471,7 +475,7 @@ describe('v5 이관: 성장 필드 (설계 4.10)', () => {
     const r = store.read(1);
     if (r.status !== 'ok') throw new Error('read');
     for (const k of Object.keys(old)) if (k !== 'v' && k !== 'flags') expect(r.data[k], k).toEqual(old[k]);
-    expect(r.data.flags).toEqual({ ...(old.flags as object), v5_migrated: true }); // 표시는 그대로에 이관 표시 하나만 더한다 (v5hello 장면을 한 번 보여 주려고)
+    expect(r.data.flags).toEqual({ ...(old.flags as object), v5_migrated: true, v6_migrated: true }); // 표시는 그대로에 이관 표시만 더한다 (v5hello, v6hello 장면을 한 번 보여 주려고)
   });
   it('새 칸은 빈 저장의 값으로 채워진다 (사건의 기억, 오늘의 계획, 주간 상태 …)', () => {
     const { mem, store } = setup();
@@ -586,5 +590,77 @@ describe('v5 검증: 범위를 벗어난 저장을 거른다', () => {
     expect(store.write(1, s)).toMatchObject({ ok: true });
     const r = store.read(1);
     expect(r.status === 'ok' && r.data).toEqual(s);
+  });
+});
+
+/** v5 가 쓰던 모양의 저장 (관계 축 필드가 없다). */
+function v5Save(s: SaveData): Record<string, unknown> {
+  const o: Record<string, unknown> = JSON.parse(JSON.stringify({ ...s, v: 5 }));
+  for (const k of Object.keys(blankBondSave({}, BOND_CFG))) delete o[k];
+  return o;
+}
+const axSum = (b: { trust: number; close: number; heart: number }) => b.trust + b.close + b.heart;
+
+describe('v6 이관: 관계 축 (relationships.md 4.3, AC-R1)', () => {
+  const fixtures: [string, (s: SaveData) => void][] = [
+    ['새 게임', () => {}],
+    ['단계 2 진행', s => { s.aff.minjun = BOND_CFG.rel2 + 3; s.seen.minjun = 4; s.flags.mj_box = true; s.daily.minjun_d2 = 1; s.before.minjun_b1 = 1; }],
+    ['아홉 이야기 다 봄', s => { for (const c of CREW) { s.aff[c] = 61.5; s.seen[c] = 9; } s.weekend.seongdo_w1 = 1; s.dates.daeheon = { night: 2 }; s.flags.dh_rest = true; }],
+  ];
+  for (const [name, f] of fixtures) it(`${name}: 옛 칸은 그대로, 축의 합 = aff 의 정수 몫`, () => {
+    const { mem, store } = setup(), s = played('축', 4, 3);
+    f(s);
+    const old = v5Save(s);
+    mem.setItem(slotKey(1), sealed(5, old));
+    const r = store.read(1);
+    if (r.status !== 'ok') throw new Error(JSON.stringify(r));
+    const d = r.data;
+    for (const k of ['aff', 'seen', 'daily', 'before', 'weekend', 'dates', 'count'] as const) expect(d[k], k).toEqual(old[k]);
+    for (const c of CREW) expect(axSum(d.bond[c]), c).toBe(Math.max(0, Math.floor(d.aff[c])));
+    for (const c of CREW) expect(d.bond[c].strain).toBe(0);
+    expect([d.v, d.partner, d.flags.v6_migrated, d.promises.length]).toEqual([SCHEMA_V, null, true, 0]);
+    for (const f2 of Object.keys(old.flags as object)) expect(d.flagAt[f2], f2).toBe(0);
+    expect(Object.keys(d.pair)).toHaveLength(CREW.length * (CREW.length - 1) / 2);
+    expect(store.validate(d)).toBeNull();
+  });
+  it('이야기 9 를 본 크루는 이관한 날을 본 날로 친다 (E-01)', () => {
+    const { mem, store } = setup(), s = played('구', 4, 3);
+    s.seen.minjun = 9;
+    mem.setItem(slotKey(1), sealed(5, v5Save(s)));
+    const r = store.read(1);
+    if (r.status !== 'ok') throw new Error('read');
+    expect(r.data.seenAt).toEqual({ minjun9: 3 * WEEK_DAYS + 3 });
+  });
+  it('같은 v5 저장은 언제나 같은 v6 저장이 된다', () => {
+    const a = setup(), b = setup(), s = v5Save(played());
+    a.mem.setItem(slotKey(1), sealed(5, s)); b.mem.setItem(slotKey(1), sealed(5, s));
+    expect(a.store.read(1)).toEqual(b.store.read(1));
+  });
+  it('v3 원본 → v4 → v5 → v6 를 차례로 거친다', () => {
+    const { mem, store } = setup();
+    mem.setItem(LEGACY_KEY, JSON.stringify({ name: '옛날', week: 2, day: 4, aff: { seongdo: 12 }, count: { seongdo: 6 }, seen: { seongdo: 9 }, dates: {}, flags: {}, grades: ['A'], sales: 5000, total: 700, stamina: 4 }));
+    expect(store.migrateLegacy()).toEqual({ status: 'migrated', slot: 1 });
+    const r = store.read(1);
+    if (r.status !== 'ok') throw new Error('read');
+    const d = r.data;
+    expect([d.v, d.aff.seongdo, axSum(d.bond.seongdo), d.flags.v6_migrated, d.route.seongdo]).toEqual([SCHEMA_V, 12, 12, true, 'none']);
+    expect(store.validate(d)).toBeNull();
+  });
+});
+
+describe('v6 검증: 관계 필드가 틀린 저장을 거른다', () => {
+  const bad: [string, (s: SaveData) => void][] = [
+    ['서운함이 10 초과', s => { s.bond.minjun.strain = 11; }],
+    ['사귀는 크루가 둘', s => { s.route.minjun = 'dating'; s.route.seongdo = 'dating'; s.partner = 'minjun'; s.partnerSince = 3; }],
+    ['partner 와 길이 다름', s => { s.partner = 'seongdo'; s.partnerSince = 3; s.route.minjun = 'dating'; }],
+    ['쌍 키가 틀림', s => { s.pair['nobody|seongdo'] = { bond: 1, rival: 0 }; }],
+    ['약속이 넷', s => { s.promises = [1, 2, 3, 4].map(i => ({ id: 'p' + i, crew: 'minjun', keep: 'pick:minjun', due: 9, made: 1 })); }],
+    ['축 필드가 없음', s => { delete (s as Record<string, unknown>).bond; }],
+  ];
+  for (const [name, breakIt] of bad) it(`거부: ${name}`, () => {
+    const { store } = setup(), s = played();
+    breakIt(s);
+    expect(store.validate(s)).not.toBeNull();
+    expect(store.write(1, s)).toMatchObject({ ok: false, reason: 'invalid' });
   });
 });

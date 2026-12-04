@@ -5,6 +5,8 @@ import type { SaveData } from '../core/types';
 import { G } from '../core/globals';
 import { CREW_IDS, RIDERS } from '../relationship/rel';
 import { PROGRESSION } from '../game/data';
+import { blankBondSave } from '../game/bond';
+import { bondCfg } from '../relationship/bonds';
 import { blankGrowth } from '../game/progression';
 import { hash32 } from '../game/rng';
 import { SCHEMA_V, SLOT_COUNT, createSaveStore } from './store';
@@ -24,7 +26,8 @@ export function newSave(name: string, seedBase?: number): SaveData {
   const who = name || '신입';
   return { v: SAVE_V, name: who, week: 1, day: 1, aff: zero(), count: zero(), seen: zero(), dates: {}, flags: {}, grades: [], sales: 0, total: 0, stamina: tune.staminaStart,
     daily: {}, before: {}, weekend: {}, // daily, before, weekend = 그 장면을 본 횟수 (장면 id 별)
-    ...blankGrowth(PROGRESSION, RIDERS, seedBase ?? hash32(who + ':new')) }; // v5: 직급, 숙련, 지갑, 사건의 기억 …
+    ...blankGrowth(PROGRESSION, RIDERS, seedBase ?? hash32(who + ':new')), // v5: 직급, 숙련, 지갑, 사건의 기억 …
+    ...blankBondSave(zero(), bondCfg()) }; // v6: 관계 축, 크루 사이, 연애 길, 기억의 날짜, 본 장면의 날 (game/bond.ts)
 }
 
 /** localStorage 를 꺼낸다. 사생활 보호 모드나 막힌 설정에서는 꺼내는 것부터 던진다: 그때는 null. */
@@ -32,7 +35,7 @@ function browserStorage(): StorageLike | null {
   try { const s = window.localStorage; s.getItem('golden-bun/meta'); return s; } catch (e) { return null; }
 }
 const storage = browserStorage();
-const store = createSaveStore({ storage, crewIds: CREW_IDS, blank: newSave, maxDay: () => tune.weekDays + 1, weekDays: () => tune.weekDays, riders: RIDERS, progression: PROGRESSION });
+const store = createSaveStore({ storage, crewIds: CREW_IDS, blank: newSave, maxDay: () => tune.weekDays + 1, weekDays: () => tune.weekDays, riders: RIDERS, progression: PROGRESSION, bonds: bondCfg });
 
 /** 화면에 띄울 안내. main.ts 가 띠 알림에 잇는다. */
 export interface SaveNotice { kind: 'fail' | 'recovered'; title: string; sub: string; reason?: FailReason }

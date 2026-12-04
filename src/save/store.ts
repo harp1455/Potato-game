@@ -5,6 +5,8 @@ import type { SaveData } from '../core/types';
 import { DIFFICULTY_IDS, STATION_IDS } from '../game/growth-types';
 import type { ProgressionData } from '../game/growth-types';
 import { migrateGrowth } from '../game/progression';
+import { blankBondSave, migrateBond, validateBondSave } from '../game/bond';
+import type { BondCfg } from '../game/bond';
 
 /** 저장소 어댑터: localStorage 가 이 모양이다. 세 함수 모두 던질 수 있다(용량 초과, 접근 거부). */
 export interface StorageLike {
@@ -26,7 +28,7 @@ export interface Envelope {
 }
 
 /** 지금의 스키마 버전. state.save.v 와 같다. */
-export const SCHEMA_V = 5;
+export const SCHEMA_V = 6;
 /** 슬롯 수. 슬롯 번호는 1 부터. */
 export const SLOT_COUNT = 3;
 /** 옛 저장(봉투 없는 한 칸)의 키와, 이관할 때 원본을 남기는 키. */
@@ -37,7 +39,7 @@ export const LEGACY_V = 3;
 const META_KEY = 'golden-bun/meta';
 const EXPORT_PREFIX = 'GBSAVE1:';
 const MAX_IMPORT = 2_000_000; // 가져오기 문자열의 상한 (글자 수)
-const NESTED = ['xp', 'rideCount', 'pay', 'wear', 'bought', 'streak', 'review', 'inc', 'weekly']; // 안쪽 키까지 빈 저장의 값으로 채우는 칸
+const NESTED = ['xp', 'rideCount', 'pay', 'wear', 'bought', 'streak', 'review', 'inc', 'weekly', 'bond', 'route', 'pair']; // 안쪽 키까지 빈 저장의 값으로 채우는 칸
 const SHIFTS = ['normal', 'short'];
 /** 지갑의 상한(원). 24주에 500만 원 남짓이 쌓이므로 넉넉히 잡았다: 이보다 크면 변조된 저장으로 본다. */
 export const WALLET_MAX = 1e9;
@@ -90,7 +92,7 @@ export interface SlotInfo {
 /** 버전 v 의 내용을 v + 1 로 바꾼다. */
 export type Migration = (old: SaveData, ctx: MigrationContext) => SaveData;
 /** 이관이 받는 것: 크루, 한 주의 영업일, 라이더, 직급·숙련 데이터(없으면 4 → 5 를 할 수 없다). */
-export interface MigrationContext { crewIds: string[]; weekDays: number; riders: string[]; progression: ProgressionData | null }
+export interface MigrationContext { crewIds: string[]; weekDays: number; riders: string[]; progression: ProgressionData | null; bonds?: BondCfg | null }
 
 /** 기본 마이그레이션 체인. migrations[v] 가 v → v + 1. */
 export const MIGRATIONS: Record<number, Migration> = {
@@ -113,6 +115,24 @@ export const MIGRATIONS: Record<number, Migration> = {
     s.flags.v5_migrated = true; // 첫 브리핑 전에 v5hello 장면을 한 번 보여 준다 (narrative/vn.ts goMorning)
     return s;
   },
+  // 5 → 6: 관계 축 (design/gdd/relationships.md 4.3, 부록 B). aff·seen·flags·daily·before·weekend·dates 는 읽기만 한다.
+  // 축의 합 = aff (음수·소수는 정수 몫만), 기억 보정은 친밀에서 신뢰·설렘으로 옮기기만. 이미 있는 표시의 날짜는 0(오래전).
+  // 이야기 9 를 본 크루는 이관한 날을 본 날로 친다: 답 장면까지 그날부터 ansDelay 근무일 (E-01).
+  5: (s, ctx) => {
+    const cfg = ctx.bonds;
+    if (!cfg) throw new Error('bonds');
+    const aff: Record<string, number> = isObj(s.aff) ? s.aff : {}, flags: Record<string, unknown> = isObj(s.flags) ? s.flags : (s.flags = {});
+    const seen: Record<string, unknown> = isObj(s.seen) ? s.seen : {};
+    const ids = ctx.crewIds, int = (x: unknown) => (Number.isInteger(x) && (x as number) >= 1 ? (x as number) : 1);
+    const today = (int(s.week) - 1) * ctx.weekDays + int(s.day);
+    const add = blankBondSave(aff, { ...cfg, crewIds: ids });
+    for (const c of ids) add.bond[c] = migrateBond(c, fin(aff[c]) ? aff[c] : 0, flags, cfg);
+    for (const f of Object.keys(flags)) if (flags[f]) add.flagAt[f] = 0;
+    for (const c of ids) if (typeof seen[c] === 'number' && (seen[c] as number) >= 9) add.seenAt[c + '9'] = today;
+    for (const k of Object.keys(add) as (keyof typeof add)[]) if (s[k] === undefined) s[k] = add[k];
+    flags.v6_migrated = true; // 첫 브리핑 전에 짧은 안내(STORY.arcUi.v6hello)를 한 번 (작성 대기면 건너뛴다)
+    return s;
+  },
 };
 
 export interface StoreOptions {
@@ -132,6 +152,8 @@ export interface StoreOptions {
   riders?: string[];
   /** 직급·숙련 데이터 (data/progression.json). 저장소는 data/ 를 직접 읽지 않는다: 없으면 v4 이하의 저장은 'invalid' 다. */
   progression?: ProgressionData | null;
+  /** 관계 엔진 설정 (game/bond.ts). 없으면 v5 이하의 저장은 'invalid' 이고 v6 필드 검증의 서운함 상한은 10. */
+  bonds?: BondCfg | null | (() => BondCfg);
 }
 
 function isObj(x: unknown): x is Record<string, unknown> { return typeof x === 'object' && x !== null && !Array.isArray(x); }
@@ -189,6 +211,7 @@ export function createSaveStore(opt: StoreOptions) {
   const maxDay = () => (typeof opt.maxDay === 'function' ? opt.maxDay() : opt.maxDay ?? 6);
   const weekDays = () => (typeof opt.weekDays === 'function' ? opt.weekDays() : opt.weekDays ?? maxDay() - 1);
   const maxRank = opt.progression ? opt.progression.ranks.length - 1 : MAX_RANK;
+  const bonds = (): BondCfg | null => (typeof opt.bonds === 'function' ? opt.bonds() : opt.bonds || null);
   const okSlot = (slot: number) => Number.isInteger(slot) && slot >= 1 && slot <= SLOT_COUNT;
 
   const get = (key: string): string | null => { if (!st) return null; try { return st.getItem(key); } catch (e) { return null; } };
@@ -257,7 +280,8 @@ export function createSaveStore(opt: StoreOptions) {
     if (!isObj(w) || !(w.focus === null || typeof w.focus === 'string') || typeof w.launch !== 'boolean' || !num0(w.targetSold) || !num0(w.riderSwaps)) return 'weekly';
     if (s.lastGoal !== null && typeof s.lastGoal !== 'string') return 'lastGoal';
     if (!SHIFTS.includes(s.lastLen as string)) return 'lastLen';
-    return null;
+    const b = bonds();
+    return validateBondSave(s, crewIds, b ? b.strainMax : 10, b ? b.promiseMax : 3); // v6 관계 필드 (부록 B)
   }
 
   /** 형식 검증: 틀린 곳의 이름을 돌려준다. 맞으면 null. */
@@ -294,7 +318,7 @@ export function createSaveStore(opt: StoreOptions) {
       for (let v = from; v < schemaV; v++) {
         const m = migrations[v];
         if (!m) return { ok: false, reason: 'invalid', detail: `migration ${v}` };
-        s = m(s, { crewIds, weekDays: weekDays(), riders: opt.riders || [], progression: opt.progression || null });
+        s = m(s, { crewIds, weekDays: weekDays(), riders: opt.riders || [], progression: opt.progression || null, bonds: bonds() });
         if (!isObj(s)) return { ok: false, reason: 'invalid', detail: `migration ${v}` };
       }
       s.v = schemaV;

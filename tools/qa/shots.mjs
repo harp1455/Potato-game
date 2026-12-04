@@ -19,6 +19,8 @@ const act = (id) => `__gb.scenes[__gb.G.scene].act(${JSON.stringify(id)});`;
 const vnSkip = (max = 400) => `{ let k = 0; while (__gb.G.scene === 'event' && k++ < ${max}) { const v = __gb.G.state.vn, n = v.nodes[v.i]; if (n && n.c) window.game.press('Digit1'); else window.game.press('Space'); window.game.step(8, false); } }`;
 const vnAdvance = (n) => `for (let k = 0; k < ${n}; k++) { window.game.press('Space'); window.game.step(8, false); window.game.press('Space'); window.game.step(30, false); }`;
 const vnToChoice = `{ let k = 0; while (__gb.G.scene === 'event' && k++ < 300) { const v = __gb.G.state.vn, n = v.nodes[v.i]; if (n && n.c) break; window.game.press('Space'); window.game.step(8, false); } window.game.step(40, false); }`;
+// 4단계 장면: 새 저장(6주차, 모두 호감 50)을 맞추고 setup 을 돈 뒤 장면을 실제 엔진(startVN)으로 연다. 다인 장면은 그날의 등장(castOfEns)을 붙인다.
+const P4 = (setup, scene, owner) => `{ const gb = __gb, G = gb.G, S = gb.STORY; const ENS = id => { const e = S.ensemble.find(x => x.id === id); return { ...e, cast: gb.arc.castOfEns(e, []) }; }; const sv = gb.newSave('감자', 7); sv.week = 6; sv.day = 2; for (const c of Object.keys(sv.aff)) sv.aff[c] = 50; sv.flags.tut_done = true; G.state.save = sv; G.state.sum = { partner: null, rider: null, grade: 'B', plan: null }; ${setup} gb.arc.startVN(${scene}, ${owner}, () => { G.scene = 'title'; }); } ${steps(40)}`;
 const SHOTS = [
   ['title', ''],
   ['slots', act('slots') + steps(30)],
@@ -79,6 +81,19 @@ const SHOTS = [
   ['play-notebook', `{ const G = __gb.G; const sv = G.state.save; sv.owned.notebook = 1; sv.owned.timer = 1; sv.today = null; __gb.ensurePlan(); __gb.forceIncident(null); const xp = __gb.beginShift('seongdo'); __gb.startDay('seongdo', xp); G.scene = 'play'; } ${steps(60 * 8)} window.game.press('KeyB'); ${steps(8)} window.game.press('KeyQ'); ${steps(8)} window.game.press('KeyX'); ${steps(30)}`],
   ['play-timer', `window.game.press('KeyB'); ${steps(8)} window.game.press('KeyW'); ${steps(60 * 3)} { const d = __gb.G.state.d; d.grill = 0.05; d.drink = 0.05; } ${steps(20)}`], // 그릴·음료가 방금 다 된 순간
   ['settle-inspect', `window.game.press('KeyX'); ${steps(6)} { const G = __gb.G; const sv = G.state.save; sv.today = null; __gb.ensurePlan(); __gb.forceIncident('hq_inspection'); const xp = __gb.beginShift('seongdo'); __gb.startDay('seongdo', xp); G.scene = 'play'; let k = 0; while (G.scene === 'play' && k++ < 40000) window.game.step(1, false); } ${steps(200)} window.game.press('Enter'); ${steps(8)} if (!__gb.G.state.sum.page) { window.game.press('Enter'); } ${steps(150)}`],
+  // ---- 4단계: 연애 길·다인 장면 (design/gdd/romance-branches.md, crew-ensemble.md). 새 저장을 맞춰 놓고 __gb.arc.startVN 으로 실제 장면을 연다 ----
+  ...[
+    ['p4-ans-daeheon', P4('', 'S.arc.daeheon.find(e => e.id === "daeheon_ans")', '"daeheon"') + vnAdvance(2)],
+    ['p4-ans-route', P4('', 'S.arc.daeheon.find(e => e.id === "daeheon_ans")', '"daeheon"') + `{ let k = 0, seen = 0; while (__gb.G.scene === 'event' && k++ < 300) { const v = __gb.G.state.vn, n = v.nodes[v.i]; if (n && n.c) { if (n.c.some(o => o.route)) break; window.game.press('Digit1'); } else window.game.press('Space'); window.game.step(8, false); } window.game.step(40, false); }`],
+    ['p4-ans-friendver', P4('gb.arc.setRoute("seongdo", "dating");', 'S.arc.taebeom.find(e => e.id === "taebeom_ans")', '"taebeom"') + vnAdvance(1)],
+    ['p4-rd2-onshift', P4('gb.arc.setRoute("gwangsik", "dating");', 'S.arc.gwangsik.find(e => e.id === "gwangsik_rd2")', '"gwangsik"') + vnToChoice],
+    ['p4-rd5-seongdo', P4('gb.arc.setRoute("seongdo", "dating");', 'S.arc.seongdo.find(e => e.id === "seongdo_rd5")', '"seongdo"') + vnAdvance(4)],
+    ['p4-f1-friend', P4('gb.arc.setRoute("daeheon", "friend");', 'S.arc.daeheon.find(e => e.id === "daeheon_f1")', '"daeheon"') + vnAdvance(2)],
+    ['p4-ens-rider', P4('', 'ENS("ens_rider_bet")', 'null') + vnAdvance(4)],
+    ['p4-ens-dad', P4('', 'ENS("ens_dad_rider")', 'null') + vnAdvance(11)],
+    ['p4-ens-kube-choice', P4('', 'ENS("ens_kube_night")', 'null') + vnToChoice],
+    ['p4-ens-picnic', `{ const gb = __gb, G = gb.G; const sv = gb.newSave('감자', 7); sv.week = 6; sv.day = 5; for (const c of Object.keys(sv.aff)) sv.aff[c] = 50; sv.flags.tut_done = true; G.state.save = sv; gb.arc.startWeekendEns(() => { G.scene = 'title'; }); } ${steps(40)} ${vnAdvance(2)}`],
+  ],
 ];
 
 for (const [tag, vw, vh] of SIZES) {

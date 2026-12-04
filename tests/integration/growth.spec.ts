@@ -147,7 +147,7 @@ test('(d) 어려움에서는 손님 간격이 실제로 짧다', async ({ page }
   expectNoErrors(errors);
 });
 
-test('(e) v4 저장을 넣고 열면 v5 로 이어진다', async ({ page }) => {
+test('(e) v4 저장을 넣고 열면 v5 를 거쳐 v6 로 이어진다', async ({ page }) => {
   const errors = watchErrors(page);
   await openGame(page, QUERY);
   // v4 가 쓰던 모양: 성장 필드가 없다
@@ -162,7 +162,10 @@ test('(e) v4 저장을 넣고 열면 v5 로 이어진다', async ({ page }) => {
   await press(page, 'KeyC'); // 이어하기
   const s = await save(page);
   expect(s.v).toBe(SCHEMA_V);
-  expect(SCHEMA_V).toBe(5);
+  expect(SCHEMA_V).toBe(6);
+  const b = s.bond.seongdo; // v6: 축의 합 = aff 의 정수 몫, 연인 없음 (relationships.md 4.3)
+  expect(b.trust + b.close + b.heart).toBe(42);
+  expect([s.partner, s.route.seongdo, s.flags.v6_migrated]).toEqual([null, 'none', true]);
   expect([s.name, s.week, s.day, s.sales, s.total, s.stamina]).toEqual(['감자', 3, 2, 123400, 987600, 3]); // 기존 값은 그대로
   expect(s.aff.seongdo).toBe(42.5);
   expect(s.diff).toBe('normal'); // 기존 저장은 보통으로 이어진다
@@ -172,5 +175,29 @@ test('(e) v4 저장을 넣고 열면 v5 로 이어진다', async ({ page }) => {
   const r = await drive(page, { until: 'play', maxSteps: LIMIT });
   expect(await sceneOf(page)).toBe('play');
   expect(r.scenes).toContain('brief');
+  expectNoErrors(errors);
+});
+
+test('(f) 마감 후 회식을 고르면 회식 장면이 열리고, 끝까지 가면 하루가 닫힌다 (4단계 회귀: 지역 변수가 arc 모듈을 가리던 오류)', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openGame(page, QUERY);
+  await press(page, 'Enter'); await press(page, 'Enter'); // 새 게임 → 보통
+  await drive(page, { until: 'pick', maxSteps: LIMIT, avoidFlag: TUT });
+  await page.evaluate(() => { const g = window.__gb, sv = g.G.state.save; sv.week = 2; sv.day = 3; sv.today = null; g.ensurePlan(); g.forceIncident('hoesik'); g.G.scene = 'brief'; });
+  await press(page, 'Enter'); // 출근
+  await drive(page, { until: 'after', maxSteps: LIMIT * 2 });
+  expect(await sceneOf(page)).toBe('after');
+  expect(await page.evaluate(() => window.__gb.G.state.after.hoesik)).toBe('hoesik'); // 회식 칸이 있다
+  await press(page, 'Digit1'); // 회식
+  expect(await sceneOf(page)).toBe('event');
+  expect(await page.evaluate(() => window.__gb.G.state.vn.id)).toBe('inc_hoesik');
+  expectNoErrors(errors);
+  const end = await page.evaluate(max => { // 회식 장면을 끝까지 넘긴다 (선택지는 첫째)
+    const g = window.game!, G = window.__gb.G; let k = 0;
+    while (g.scene === 'event' && k++ < max) { const vn = G.state.vn, node = vn.nodes[vn.i]; g.press(node && node.c ? 'Digit1' : 'Space'); g.step(6, false); }
+    return g.scene;
+  }, LIMIT);
+  expect(end).not.toBe('event'); // 하루가 닫히고 다음 화면으로 갔다
+  expect((await save(page)).inc.count.hoesik).toBe(1);
   expectNoErrors(errors);
 });

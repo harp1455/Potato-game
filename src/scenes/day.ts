@@ -13,7 +13,7 @@ import { fxClock } from '../render/fx';
 import { PARTNERS, bm, relIdx } from '../relationship/rel';
 import { riderOf, seasonOf, shiftOf } from '../shop/calendar';
 import { startDay } from '../shop/day';
-import { afterActs, lockedStory, nextStory, startBefore, startDate, startEvent, startHoesik } from '../narrative/vn';
+import { afterActs, lockedStory, nextStory, startBefore, startCard, startDate, startEvent, startHoesik } from '../narrative/vn';
 import { CREW_SKILLS, GU, SHOP, absentToday, beginShift, fmt, incDef, todayRider } from '../shop/growth';
 import { specialtyCharges, teamworkLevel } from '../game/crewskills';
 import { castOf } from '../game/incidents';
@@ -112,18 +112,19 @@ scenes.after = { // 마감 후: 누구와 시간을 보낼까
     if (id === 'hoesik') { if (a.hoesik && a.mode === 'main') { sfx.choice(); startHoesik(); } return; }
     if (!acts.some(x => x.id === id)) return;
     sfx.choice();
-    if (id.startsWith('ev')) startEvent(a.present[Number(id[2])]);
+    if (id.startsWith('card_')) startCard(id); // 4단계: 내가 먼저 꺼내는 답, 다 같이 남은 장면
+    else if (id.startsWith('ev')) startEvent(a.present[Number(id[2])]);
     else if (id === 'yes') startDate(a.request.id, a.request.type, false);
     else if (id === 'invite') { const can = a.present.filter((p: Loose) => relIdx(sv.aff[p]) >= 1); if (can.length === 1) { a.who = can[0]; a.mode = 'type'; } else a.mode = 'who'; }
     else if (id.startsWith('w_')) { a.who = id.slice(2); a.mode = 'type'; }
-    else if (id.startsWith('t_')) { const x = acts.find(y => y.id === id); if (x.locked) { a.said = { id: a.who, text: `${STORY.rel[x.type.rel].label} 단계부터 갈 수 있어요.`, sys: true }; return; } startDate(a.who, x.type.id, true); }
+    else if (id.startsWith('t_')) { const x = acts.find(y => y.id === id); if (x.locked) { a.said = { id: a.who, text: x.byPartner && STORY.arcUi && STORY.arcUi.dateLocked ? STORY.arcUi.dateLocked : `${STORY.rel[x.type.rel].label} 단계부터 갈 수 있어요.`, sys: true }; return; } startDate(a.who, x.type.id, true); }
   },
   update(dt: number) { G.state.t += dt; },
   draw() {
     const a = G.state.after, sv = G.state.save, acts = afterActs();
     clear(UI.paper);
     header('마감 후', a.mode === 'main' ? '누구와 시간을 보낼까요?' : a.mode === 'who' ? '누구에게 제안할까요?' : `${STORY.crew[a.who].name}에게 뭘 하자고 할까요?`);
-    const big = acts.filter(x => x.kind !== 'back' && x.kind !== 'type' && x.kind !== 'hoesik').length;
+    const big = acts.filter(x => x.kind !== 'back' && x.kind !== 'type' && x.kind !== 'hoesik' && x.kind !== 'card').length;
     const CH = a.hoesik && big >= 4 ? 204 : big >= 4 ? 222 : 232, PW = 262; // 큰 카드의 높이와 그림 칸의 폭 (넷이면 조금 낮춘다)
     let y = 164;
     if (a.mode === 'main') { uiBtn('me', 16, 72, 112, 60, GU().brief.me, 'ghost', { size: FS.xs }); uiBtn('shop', 592, 72, 112, 60, GU().brief.shop, 'ghost', { size: FS.xs }); }
@@ -137,6 +138,13 @@ scenes.after = { // 마감 후: 누구와 시간을 보낼까
           const card = (STORY.incidents && STORY.incidents.hoesik && STORY.incidents.hoesik.card) || {}; // 회식 줄의 글자: 작성 담당의 것이 먼저
           text(card.go || A.hoesik, 300, y + 38, FS.lg, UI.ink, 'left', true); text(card.sub || A.hoesikSub, 300, y + 72, FS.xs, UI.ink2, 'left');
           uiTag(676, y + 49, A.hoesikTag, UI.brand, UI.ink, { align: 'right' });
+        });
+        y += 112;
+      } else if (x.kind === 'card') { // 4단계 카드 (답, 다인): 회식 줄과 같은 낮은 줄. 나오는 크루의 치비와 장면의 문구
+        uiRow(x.id, 24, y, 672, 98, {}, () => {
+          if (i < 7) menuNum(i + 1, 62, y + 49);
+          (x.cast || []).slice(0, 3).forEach((id: string, k: number) => drawChibi(id, 120 + k * 54, y + 90, 70));
+          text(x.label || '', 300, y + 50, FS.md, UI.ink, 'left', true);
         });
         y += 112;
       } else if (x.kind === 'back') { uiBtn('back', 190, y + 4, 340, 80, '돌아가기', 'ghost', { icon: 'left', size: FS.lg }); y += 100; }

@@ -19,6 +19,7 @@ import { adjustForPartner, modsOf, openChoices, repairSec, resolveChoice, shiftI
 import { emptyTally, shiftDef } from '../game/progression';
 import { riderStyle, specialtyCharges, specialtyEffect, teamworkBonus, teamworkLevel } from '../game/crewskills';
 import { goalProgress } from '../game/goals';
+import { rotate } from '../game/bond';
 import { gearEffect } from '../game/economy';
 import type { Mod, StationId } from '../game/growth-types';
 import { CREW_SKILLS, DIFFICULTY, GROWTH, GU, INCIDENTS, PROGRESSION, SHOP, applyOutcome, dayOver, fmt, pp, incDef, incInfo, incSay, openList, perk, plainTune, recordIncident, riderLine, shiftOfDay, startMods, takeShiftExtra, todayPlan } from './growth';
@@ -85,7 +86,7 @@ export function startDay(partner: Loose, preXp: Loose = {}) {
     sold: zero(), income: 0, tips: 0, discount: 0, fee: 0, bonus: 0, shown: 0,
     shelf: zero(), pop: {}, patty: tune.pattyStart, stack: [],
     grill: 0, fry: { s: 'idle', t: 0 }, drink: 0, cone: { tier: 0, phase: rng(), tiers: [], res: null, resT: 0 },
-    popup: null, popT: 0, peek: 0, ptask: null, bubble: { text: partner ? STORY.crew[partner].work.start : '', t: partner ? 4 : 0, age: 0 }, toast: { text: '', t: 0, kind: 'info', age: 0 },
+    popup: null, popT: 0, peek: 0, ptask: null, bubble: { text: partner ? rotate(STORY.crew[partner].work.start, totalDay(sv)) || '' : '', t: partner ? 4 : 0, age: 0 }, toast: { text: '', t: 0, kind: 'info', age: 0 },
     wasPeak: false, banner: 0, tutorial: totalDay(sv) === 1 && !sv.flags.tut_played, shake: 0, help: 0, helpTold: false, helped: 0, perfects: 0, reply: null,
     slow: 1,
     // 3단계: 난이도, 근무 길이, 그날의 수정자, 숙련 집계, 특기, 사건, 숙련 편의
@@ -170,7 +171,7 @@ function spawn(d: Loose) {
   const i = d.orders.indexOf(null);
   if (i < 0) return false;
   const o = genOrder(d); d.orders[i] = o; d.spawned++;
-  if (o.kind === 'choco') { o.say = { text: STORY.customerLines.choco, t: 4 }; d.reply = { t: 1.3, text: d.partner ? STORY.crew[d.partner].work.choco : '' }; }
+  if (o.kind === 'choco') { o.say = { text: STORY.customerLines.choco, t: 4 }; d.reply = { t: 1.3, text: d.partner ? rotate(STORY.crew[d.partner].work.choco, d.n || 0) || '' : '' }; }
   if (o.kind === 'bit') { o.say = { text: o.bit.say, t: 4.5 }; d.reply = { t: 1.5, text: d.partner ? o.bit.re[d.partner] : '' }; }
   if (o.delivery && d.pair) d.spawnT = Math.min(d.spawnT, 1.5);
   if (o.delivery) { const rc = STORY.crew[d.rider]; note(d, `${rc.name}: ${rc.call[Math.floor(rng() * rc.call.length)]}`, 'good'); }

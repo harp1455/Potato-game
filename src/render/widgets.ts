@@ -11,6 +11,7 @@ import { drawBolt, drawCrewBust } from './figures';
 import { held, press, zone } from '../input/input';
 import { calmFx } from '../settings/index';
 import { relIdx } from '../relationship/rel';
+import { routeTag } from '../narrative/arc';
 import { fxClock } from './fx';
 import { FS, LW, MOTION, R, SHADOW, SP, TAP_LOW } from './tokens';
 // 표정 이름: neutral, smile, shy, surprised, flustered, happy, work, annoyed, angry, tears, scorn. 없는 표정은 가까운 것으로 대신한다.
@@ -170,7 +171,8 @@ export function relMark(i: number, x: number, y: number, s = 20, onDark = false)
 }
 /** relLabel(id 또는 단계, x, y, o): 관계 표시 + 단계 이름 한 줄. o.size(FS.xs) · o.color(ink2) · o.align · o.bold · o.onDark. 폭을 돌려준다. */
 export function relLabel(who: Loose, x: number, y: number, o: Loose = {}) {
-  const i = typeof who === 'number' ? who : relIdx(G.state.save.aff[who]), label = STORY.rel[i].label, size = o.size || FS.xs, is = size, gap = 6;
+  const tag = typeof who === 'string' ? routeTag(who) : null; // 4단계: 사귀는 중 · 친구 · 서운함 꼬리표 (narrative/arc.ts)
+  const i = typeof who === 'number' ? who : relIdx(G.state.save.aff[who]), label = STORY.rel[i].label + (tag ? ` · ${tag}` : ''), size = o.size || FS.xs, is = size, gap = 6;
   setFont(size, !!o.bold); const tw = ctx.measureText(label).width, w = is + gap + tw, x0 = o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x;
   relMark(i, x0 + is / 2, y, is, !!o.onDark);
   text(label, x0 + is + gap, y + 1, size, o.color || UI.ink2, 'left', !!o.bold);

@@ -203,3 +203,23 @@ holds no comments. The values themselves are in `data/config.json`.
 - `custArrive`: 손님이 들어설 때 커졌다 돌아오는 폭
 - `serveRing`: 제공 성공(민트)·손님이 떠남(체리)을 알리는 고리의 반지름. 0 이면 없음
 
+
+---- 4단계 관계 (design/gdd/relationships.md 7절, 표 데이터는 data/bonds.json) ----
+- `relR`: 고백 답 장면이 열리는 호감도
+- `ansDelay`: 이야기 9 뒤 답 장면까지 근무일
+- `holdDays`: 보류 뒤 답 장면이 다시 열리기까지 근무일
+- `heartHigh`: 질투·마음 접기 반응의 설렘 문턱
+- `friendBest`: 친구 길에서 🙌 → 🤝 가 되는 친밀
+- `strainMax`: 서운함 상한
+- `strainDecayEvery`: 같이 근무한 날 몇 번에 서운함 1 이 주나
+- `strainEmoji`: 관계 이모지 🤨 가 뜨는 서운함
+- `strainMind`: 속마음이 서운함 판으로 바뀌는 서운함
+- `missEvery`: 연인이 근무한 날 다른 크루를 고른 횟수 몇 번마다 서운함 +1
+- `conflictAfter`, `conflictStrain`: 갈등 장면이 열리는 사귄 날 수, 서운함
+- `promiseKeepTrust`: 약속을 지켰을 때 신뢰(호감도도 같이)
+- `promiseMax`: 열린 약속 상한(크루당 1개)
+- `anniversaryEvery`: 연인 기념일 조각 간격(근무일)
+- `dayScenesMax`: 하루 크루 장면(마감 후 + 출근 전 + 반응 조각) 한도
+- `ensembleEvery`: 다인 카드가 뜨는 최소 간격(근무일)
+- `pairBondMax`, `pairRivalMax`: 크루 사이 우정·경쟁 상한
+- `gapScale`: 재등장 간격(data/bonds.json gap)에 곱하는 수. 0 이면 간격 규칙을 끈다(3단계와 같은 장면 고르기)

@@ -14,7 +14,7 @@ import { burst, floatText, fxClock, shake } from '../render/fx';
 import { CREW_IDS, PARTNERS, RIDERS } from '../relationship/rel';
 import { riderOf, seasonOf, shiftOf, totalDay } from '../shop/calendar';
 import { startDay } from '../shop/day';
-import { nextWeek, startBefore, startPromotion, weekendCrew } from '../narrative/vn';
+import { nextWeek, startBefore, startPromotion, startWeekendEns, weekendCrew } from '../narrative/vn';
 import { btn, drawChibi, drawPortrait, enter, enterEnd, header, popScale, stagger, staminaRow, uiBtn, uiDialog, uiRow } from '../render/widgets';
 import { persist } from '../save/save';
 import { scenes } from './registry';
@@ -572,7 +572,7 @@ scenes.payday = {
   keys: { Enter: 'next' },
   act(id: string) {
     if (id !== 'next') return;
-    const p = G.state.payday, go = () => { if (weekendCrew().length) G.scene = 'weekend'; else nextWeek(); };
+    const p = G.state.payday, next = () => { if (weekendCrew().length) G.scene = 'weekend'; else nextWeek(); }, go = () => { if (!startWeekendEns(next)) next(); }; // 주말 다인 장면이 있으면 먼저
     sfx.choice();
     if (p && p.review.promoted && !p.shown) { p.shown = true; startPromotion(p.review.rank, go); } else go();
   },

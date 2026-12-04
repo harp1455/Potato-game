@@ -10,6 +10,7 @@
 import { EFFECT_KEYS, INCIDENT_KEYS, MOD_KEYS, NEED_KEYS, STATION_IDS, TIMINGS, UNLOCK_IDS, WHEN_KEYS } from '../../src/game/growth-types';
 import type { GrowthData } from '../../src/game/data';
 import { GOAL_STATS } from '../../src/game/goals';
+import { ROUTES, condRefs, flagMatch, parseCond, type Term } from '../../src/game/cond';
 
 /** 대본의 한 줄: 지문(n), 대사(s + t), 선택(c) 가운데 하나. */
 export interface StoryNode {
@@ -23,7 +24,7 @@ export interface StoryOption { t: string; tb?: string; aff?: number; sta?: numbe
 /** 장면 하나. */
 export interface StoryScene { id?: string; loc?: string; place?: string; rel?: number; max?: number; nodes: StoryNode[]; bonus?: StoryNode[]; ask?: string; askB?: string; [key: string]: unknown }
 /** 근무 중 잡담: 질문과 대답 둘 ([대답, 호감도, 반응]). */
-export interface StoryChat { q: string; a: [string, number, string][]; rel?: number }
+export interface StoryChat { q: string; a: [string, number, string][]; rel?: number; when?: string }
 /** 검사가 읽는 대본의 모양. */
 export interface StoryData {
   crew: Record<string, { rider?: boolean }>;
@@ -34,6 +35,12 @@ export interface StoryData {
   dates: Record<string, Record<string, StoryScene>>;
   dateTypes: { id: string }[];
   chats: Record<string, StoryChat[]>;
+  /** 4단계: 연애 길 장면 (crew id → 장면). */
+  arc?: Record<string, StoryScene[]>;
+  /** 4단계: 반응 조각. */
+  react?: Record<string, StoryScene[]>;
+  /** 4단계: 크루끼리(다인) 장면. */
+  ensemble?: StoryScene[];
 }
 
 /** 검사 결과. errors 가 하나라도 있으면 실패다. */
@@ -54,8 +61,52 @@ export interface Options {
   final?: boolean;
   /** 엔진이 세우는 표시 (사건·상점·승진이 세우는 것). 대본의 if / ifnot 가 읽어도 된다. */
   engineFlags?: readonly string[];
-  /** 사건·성장의 문장 키가 없으면 오류로 본다 (아니면 '작성 대기'로 센다). */
+  /** 사건·성장의 문장 키가 없으면 오류로 본다 (아니면 '작성 대기'로 센다). 4단계 장면 개수(C-15)도 이것을 따른다. */
   linesFinal?: boolean;
+  /** 조건식이 아는 직급 id (data/progression.json). 없으면 직급 이름은 보지 않는다. */
+  ranks?: readonly string[];
+  /** 답 장면의 크루별 축 조건 (data/bonds.json gate). 조건 문법과 표시를 같이 본다. */
+  gates?: Record<string, string>;
+}
+
+// ---- 4단계 검사 (design/gdd/relationships.md 부록 C) ----------------------------------------------
+/** 노드에 더할 수 있는 4단계 키. */
+export const NODE_KEYS_V4 = ['when', 'alt', 'vary'];
+/** 선택지에 더할 수 있는 4단계 키. */
+export const OPT_KEYS_V4 = ['when', 'ax', 'axTo', 'pairTo', 'promise', 'route', 'memo', 'go'];
+/** 연애 길·다인 장면의 자리. */
+export const SLOTS = ['after', 'card', 'before', 'weekend', 'morning', 'hoesik', 'daily'];
+/** 엔진이 실제로 부르는 자리: 연애 길 (narrative/vn.ts pickArc, arc.ts afterCards, 일상 섞기) 과 다인 장면 (pickEns). */
+export const ARC_SLOTS = ['after', 'card', 'before', 'weekend', 'daily'];
+export const ENS_SLOTS = ['morning', 'hoesik', 'card', 'weekend'];
+/** 엔진이 계산하는 문 (gate). */
+export const GATES = ['ans', 'blocked', 'conflict', 'anniv'];
+/** 그날 엔진이 정하는 다인 등장. */
+export const CAST_RULES = ['top2heart', 'partner+2', 'partners', 'all', 'today+2'];
+/** 반응 조각의 상황. */
+export const REACT_ON = ['dating', 'dating-hi', 'dating-lo', 'held', 'friend', 'anniv'];
+/** 카드 문구 한도. */
+export const MAX_CARD = 30;
+/** 대헌 말투 금칙 (voice-guide.md 4절, C-10): 대헌 화자 줄. 옛 줄은 경고, 새 장면은 오류. */
+export const DAEHEON_BAN = /됐거든|됐냐|뭐요\?|뭘 봐|귀찮|주제에|짜증 나|아 왜 나까지|타기나 해/;
+/** 연애 길 수위 (C-14): BAN 의 수위 항목에 더한다. 새 장면은 오류. */
+export const ARC_BAN = /키스|입을 맞|입술|안아 들|허리를 감|혀를|벗기|벗었|알몸|침대에 눕|신음|섹스|성관계|잠자리를/;
+/** 태범 🔒 단서 (C-14): 4단계 장면(arc·ens·react)의 모든 화자와 지문. 오류. */
+export const TAEBEOM_BAN = /OFFSHIFT|구독|촬영|채널|성인|영상/;
+/** 장면의 줄 수 기준 (romance-branches.md 3.0): [본줄기 최소, 최대, 선택 최소, 최대]. */
+export const ARC_NEED: Record<string, [number, number, number, number]> = { long: [16, 22, 2, 2], mid: [12, 16, 1, 2], frag: [4, 8, 0, 1], ens: [9, 20, 1, 2], react: [1, 8, 0, 1] };
+/** 크루마다 있어야 하는 연애 길 장면 (C-15). */
+export const ARC_REQUIRED = ['q', 'ans', 'rd1', 'rd2', 'rd3', 'rd4', 'rd5', 'h1', 'f1', 'f2', 'dl1', 'dl2', 'anniv', 'fl1']; // 설계서의 d1~d5 는 rd1~rd5 (일상 장면 id <크루>_d<n> 과 겹치지 않게)
+
+/** 말끝이 존댓말인가 (C-9, 단순 규칙: 마지막 어절의 요·니다·세요·죠). */
+export function endsPolite(t: string): boolean {
+  const s = t.replace(/[\s.…!?~,"'”“)(ㅋㅎ]+$/u, '');
+  return /(요|니다|니까|세요|죠|시죠|십시오)$/.test(s);
+}
+/** 반말로 끝나는가 (C-9, 확실한 것만). */
+export function endsBanmal(t: string): boolean {
+  const s = t.replace(/[\s.…!?~,"'”“)(ㅋㅎ]+$/u, '');
+  return !endsPolite(t) && /(야|어|아|지|해|냐|니|래|자|거든|잖아|했어|있어|없어|할게|줄게|볼게|갈게|이야|거야|구나|더라|네)$/.test(s);
 }
 
 /** 쓸 수 있는 표정. */
@@ -94,7 +145,17 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
   const ban = (m: string) => { warns.push(m); banned.push(m); };
   const CREW = Object.keys(S.crew), PARTNERS = CREW.filter(c => !S.crew[c].rider);
   const ids = new Set<string>(), flagsSet = new Set<string>(), flagsUsed: [string, string][] = [];
-  function scanFlags(nodes?: StoryNode[]) { for (const n of nodes || []) { if (n.set) flagsSet.add(n.set); if (n.c) for (const o of n.c) { if (o.flag) flagsSet.add(o.flag); scanFlags(o.then); } } }
+  function scanFlags(nodes?: StoryNode[]) {
+    for (const n of nodes || []) {
+      if (n.set) flagsSet.add(n.set);
+      if (n.c) for (const o of n.c) {
+        if (o.flag) flagsSet.add(o.flag);
+        const pr = o.promise as { id?: string } | undefined;
+        if (pr && typeof pr.id === 'string') { flagsSet.add(pr.id + '_kept'); flagsSet.add(pr.id + '_broken'); } // 약속 결과는 엔진이 세운다
+        scanFlags(o.then);
+      }
+    }
+  }
   function allScenes(fn: (e: StoryScene, c: string, kind: Kind, i: number | string) => void) {
     for (const c of CREW) {
       (S.events[c] || []).forEach((e, i) => fn(e, c, 'events', i));
@@ -105,14 +166,54 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
     }
   }
   allScenes(e => { scanFlags(e.nodes); scanFlags(e.bonus); });
+  const arcLists: [string, string, StoryScene[]][] = []; // [종류, 주인 크루, 장면들]
+  for (const c of CREW) { arcLists.push(['arc', c, (S.arc && S.arc[c]) || []]); arcLists.push(['react', c, (S.react && S.react[c]) || []]); }
+  arcLists.push(['ens', '', S.ensemble || []]);
+  for (const [, , list] of arcLists) for (const e of list) { scanFlags(e.nodes); scanFlags(e.bonus); }
   flagsSet.add('banmal_seongdo'); flagsSet.add('banmal_daeheon');
+  // 4단계 엔진이 세우는 표시: 연애 길(route_<크루>_<길>), 이관 안내, 다인 장면을 본 것(ens_<id>)
+  for (const c of CREW) for (const r of ROUTES) flagsSet.add(`route_${c}_${r}`);
+  flagsSet.add('v6_migrated'); flagsSet.add('v6_hello');
+  for (const e of S.ensemble || []) if (e.id) flagsSet.add(e.id);
+  const RANKS = opts.ranks, NAMES = { crew: CREW, ranks: RANKS };
+  const sceneIds = new Set<string>(); // 조건이 가리킬 수 있는 장면 id
+  allScenes(e => { if (e.id) sceneIds.add(e.id); });
+  for (const [, , list] of arcLists) for (const e of list) if (e.id) sceneIds.add(e.id);
+  const sceneRefs: [string, string][] = [], softFlags: [string, string][] = [];
+  let cur: { id: string; kind: string; crew: string; pending: boolean; conds: string[]; cast: string[] | null; newer: boolean; slot?: string; onShift?: boolean } = { id: '', kind: '', crew: '', pending: false, conds: [], cast: null, newer: false };
+  /** when 조건 하나를 읽는다 (C-1), 읽는 표시·장면을 모은다 (C-2, C-3), 기호로 모순인지 본다 (C-4). */
+  function checkWhen(where: string, src: unknown, soft = false): Term[] {
+    if (typeof src !== 'string') { errs.push(`${where}: when 은 문자열`); return []; }
+    const p = parseCond(src, NAMES);
+    if (!p.ok) { errs.push(`${where}: 조건 오류 "${src}": ${p.error}`); return []; }
+    const r = condRefs(p.terms);
+    for (const f of r.flags) (soft || cur.pending ? softFlags : flagsUsed).push([where, f]);
+    for (const id of r.scenes) sceneRefs.push([where, id]);
+    const top = p.terms, eqRoute = new Map<string, string>(), neRoute = new Set<string>(), flagPos = new Set<string>(), flagNeg = new Set<string>(), seenPos = new Set<string>(), seenNeg = new Set<string>();
+    let partner: string | null = null;
+    for (const t of top) {
+      if (t.k === 'route' && t.op === '=') { const c = t.crew || cur.crew, k = c; if (eqRoute.has(k) && eqRoute.get(k) !== t.route) errs.push(`${where}: 도달 불가 조건 (길이 ${eqRoute.get(k)} 이면서 ${t.route})`); eqRoute.set(k, t.route); }
+      if (t.k === 'route' && t.op === '!=') neRoute.add((t.crew || cur.crew) + ':' + t.route);
+      if (t.k === 'flag') (t.not ? flagNeg : flagPos).add(t.name);
+      if (t.k === 'seen') (t.not ? seenNeg : seenPos).add(t.id);
+      if (t.k === 'partner' && t.op === '=') { if (partner && partner !== t.who) errs.push(`${where}: 도달 불가 조건 (partner=${partner} 이면서 partner=${t.who})`); partner = t.who; }
+    }
+    for (const [c, r2] of eqRoute) if (neRoute.has(c + ':' + r2)) errs.push(`${where}: 도달 불가 조건 (route=${r2} 이면서 route!=${r2})`);
+    for (const f of flagPos) if (flagNeg.has(f)) errs.push(`${where}: 도달 불가 조건 (flag:${f} 이면서 !flag:${f})`);
+    for (const f of seenPos) if (seenNeg.has(f)) errs.push(`${where}: 도달 불가 조건 (seen:${f} 이면서 !seen:${f})`);
+    if (partner === 'me' && eqRoute.has(cur.crew) && eqRoute.get(cur.crew) !== 'dating') errs.push(`${where}: 도달 불가 조건 (partner=me 인데 route=${eqRoute.get(cur.crew)})`);
+    if (cur.kind === 'work' && top.some(t => (t.k === 'route' && t.route === 'dating' && t.op === '=') || (t.k === 'partner' && t.who === 'me' && t.op === '='))) errs.push(`${where}: 근무 중 칸에 연애 조건 (C-12)`);
+    return p.terms;
+  }
   for (const f of opts.engineFlags || []) flagsSet.add(f);
   function checkText(where: string, s: unknown, max: number, isOld: boolean) {
     if (typeof s !== 'string' || !s.trim()) { errs.push(`${where}: 빈 문장`); return; }
     if (isOld) return;
     if (s.length > max) errs.push(`${where}: ${s.length}자 (최대 ${max}자) "${s.slice(0, 24)}…"`);
-    for (const [re, why] of BAN) { const m = s.match(re); if (m) ban(`${where}: ${why} "${m[0]}" → "${s.slice(0, 40)}"`); }
-    if (/\{(?!name\})/.test(s)) errs.push(`${where}: {name} 말고 다른 중괄호`);
+    for (const [re, why] of BAN) { const m = s.match(re); if (m) { const msg = `${where}: ${why} "${m[0]}" → "${s.slice(0, 40)}"`; if (cur.newer && re === BAN[0][0]) errs.push(msg); else ban(msg); } } // 실제 브랜드·메뉴는 4단계 장면(arc·ens·react)에서 오류
+    if (/\{name\}(이|가|을|를|과|와|은|는)(?=[\s,.!?…])/.test(s)) warns.push(`${where}: {name} 뒤 조사를 고정함. {name을} 처럼 붙여 써야 받침에 맞음 "${s.slice(0, 30)}"`);
+    if (/\{(?!name(이|가|을|를|과|와|은|는)?\}|partner(이|가|을|를|과|와|은|는)?\}|weeks\})/.test(s)) errs.push(`${where}: {name} · {partner} · {weeks} 말고 다른 중괄호`);
+    if (/\{partner/.test(s) && !cur.conds.some(w => /partner=(other|me)/.test(w))) errs.push(`${where}: {partner} 를 쓰는데 조건에 partner=other 또는 partner=me 가 없음 (C-11)`);
   }
   function checkNodes(where: string, nodes: StoryNode[] | undefined, isOld: boolean, depth = 0) {
     let choices = 0, count = 0;
@@ -120,8 +221,31 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
     nodes.forEach((n, i) => {
       const w = `${where}[${i}]`, kinds = ['n', 's', 'c'].filter(k => n[k] !== undefined);
       if (kinds.length !== 1) { errs.push(`${w}: n / s+t / c 중 하나만 있어야 함 (${Object.keys(n).join(',')})`); return; }
-      for (const k of Object.keys(n)) if (!['n', 's', 't', 'tb', 'f', 'c', 'if', 'ifnot', 'set'].includes(k)) errs.push(`${w}: 모르는 키 ${k}`);
+      for (const k of Object.keys(n)) if (!['n', 's', 't', 'tb', 'f', 'c', 'if', 'ifnot', 'set', ...NODE_KEYS_V4].includes(k)) errs.push(`${w}: 모르는 키 ${k}`);
       if (n.if) flagsUsed.push([w, n.if]); if (n.ifnot) flagsUsed.push([w, n.ifnot]);
+      const pushed = n.when !== undefined;
+      if (pushed) { checkWhen(w + '.when', n.when); cur.conds.push(String(n.when)); }
+      if (n.alt !== undefined) { // 줄 갈래 (A.2)
+        if (!Array.isArray(n.alt) || !n.alt.length || n.c !== undefined) errs.push(`${w}: alt 는 대사·지문 노드의 빈 아닌 목록`);
+        else (n.alt as Record<string, unknown>[]).forEach((a, k) => {
+          const aw = `${w}.alt[${k}]`;
+          for (const kk of Object.keys(a)) if (!['when', 't', 'n', 'tb', 'f'].includes(kk)) errs.push(`${aw}: 모르는 키 ${kk}`);
+          if (a.when === undefined) errs.push(`${aw}: when 없음`); else { checkWhen(aw + '.when', a.when); cur.conds.push(String(a.when)); }
+          checkText(aw, a.t !== undefined ? a.t : a.n, MAX_T, false); if (a.tb !== undefined) checkText(aw + '.tb', a.tb, MAX_T, false);
+          if (a.f !== undefined && !FACES.includes(a.f as string)) errs.push(`${aw}: 모르는 표정 ${a.f}`);
+          if (a.when !== undefined) cur.conds.pop();
+        });
+      }
+      if (n.vary !== undefined) { // 반복 변주 (A.2)
+        if (!Array.isArray(n.vary) || !n.vary.length || n.c !== undefined) errs.push(`${w}: vary 는 대사·지문 노드의 빈 아닌 목록`);
+        else (n.vary as Record<string, unknown>[]).forEach((a, k) => {
+          const aw = `${w}.vary[${k}]`;
+          for (const kk of Object.keys(a)) if (!['t', 'n', 'tb', 'f'].includes(kk)) errs.push(`${aw}: 모르는 키 ${kk}`);
+          checkText(aw, a.t !== undefined ? a.t : a.n, MAX_T, false);
+          if (a.f !== undefined && !FACES.includes(a.f as string)) errs.push(`${aw}: 모르는 표정 ${a.f}`);
+        });
+      }
+      voice(w, n);
       if (n.n !== undefined) { checkText(w, n.n, MAX_T, isOld); count++; }
       if (n.s !== undefined) {
         if (!CREW.includes(n.s)) errs.push(`${w}: 모르는 화자 ${n.s}`);
@@ -136,21 +260,86 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
         if (!Array.isArray(n.c) || n.c.length < 2 || n.c.length > 3) errs.push(`${w}: 선택지는 2~3개`);
         (n.c || []).forEach((o, k) => {
           const ow = `${w}.c[${k}]`;
-          for (const kk of Object.keys(o)) if (!['t', 'tb', 'aff', 'sta', 'flag', 'then'].includes(kk)) errs.push(`${ow}: 모르는 키 ${kk}`);
+          for (const kk of Object.keys(o)) if (!['t', 'tb', 'aff', 'sta', 'flag', 'then', ...OPT_KEYS_V4].includes(kk)) errs.push(`${ow}: 모르는 키 ${kk}`);
           checkText(ow, o.t, MAX_OPT, isOld); if (o.tb !== undefined) checkText(ow + '.tb', o.tb, MAX_OPT, isOld);
           if (o.aff !== undefined && !(Number.isInteger(o.aff) && o.aff >= 0 && o.aff <= 4)) errs.push(`${ow}: aff 는 0~4`);
           if (!isOld && o.aff === undefined) warns.push(`${ow}: aff 없음`);
+          checkOpt(ow, o);
+          if (o.when !== undefined) cur.conds.push(String(o.when));
           if (!Array.isArray(o.then) || !o.then.length) errs.push(`${ow}: then 이 비었음`); else checkNodes(ow + '.then', o.then, isOld, depth + 1);
+          if (o.when !== undefined) cur.conds.pop();
         });
+        const visible = (n.c || []).filter(o => o.when === undefined).length;
+        if (Array.isArray(n.c) && n.c.length >= 2 && visible < 1) warns.push(`${w}: 모든 선택지에 when 이 있음: 조건에 따라 선택지가 2개 미만이 될 수 있음`);
       }
+      if (pushed) cur.conds.pop();
     });
     return { choices, count };
   }
+  /** 선택지의 4단계 키 (C-6, C-7). */
+  function checkOpt(ow: string, o: StoryOption) {
+    if (o.when !== undefined) checkWhen(ow + '.when', o.when);
+    const axOk = (ax: unknown, at: string) => {
+      if (typeof ax !== 'object' || ax === null) { errs.push(`${at}: 축은 객체`); return 0; }
+      let pos = 0;
+      for (const [k, v] of Object.entries(ax as Record<string, unknown>)) {
+        if (!['trust', 'close', 'heart', 'strain'].includes(k)) errs.push(`${at}: 모르는 축 ${k}`);
+        if (!Number.isInteger(v) || (v as number) < -4 || (v as number) > 4) errs.push(`${at}.${k}: −4~4 정수`);
+        else if (k !== 'strain' && (v as number) > 0) pos += v as number;
+      }
+      if (pos > 4) errs.push(`${at}: 양수 합 ${pos} (최대 4)`);
+      return pos;
+    };
+    if (o.ax !== undefined) { const pos = axOk(o.ax, ow + '.ax'); if (o.aff !== undefined && o.aff !== pos) errs.push(`${ow}: aff ${o.aff} 와 ax 양수 합 ${pos} 가 다름 (4.2)`); }
+    if (o.axTo !== undefined) { if (typeof o.axTo !== 'object' || o.axTo === null) errs.push(`${ow}.axTo: 객체`); else for (const [c, ax] of Object.entries(o.axTo as Record<string, unknown>)) { if (!CREW.includes(c)) errs.push(`${ow}.axTo: 모르는 크루 ${c}`); axOk(ax, `${ow}.axTo.${c}`); } }
+    if (o.pairTo !== undefined) {
+      if (typeof o.pairTo !== 'object' || o.pairTo === null) errs.push(`${ow}.pairTo: 객체`);
+      else for (const [k, v] of Object.entries(o.pairTo as Record<string, Record<string, unknown>>)) {
+        const [a, b] = k.split('|');
+        if (!CREW.includes(a) || !CREW.includes(b) || !(a < b)) errs.push(`${ow}.pairTo: 쌍 키 '${k}' 는 사전순 'a|b' 의 크루 id`);
+        for (const [kk, n] of Object.entries(v || {})) if (!['bond', 'rival'].includes(kk) || !Number.isInteger(n) || Math.abs(n as number) > 4) errs.push(`${ow}.pairTo.${k}.${kk}: bond/rival −4~4`);
+      }
+    }
+    if (o.promise !== undefined) {
+      const pr = o.promise as Record<string, unknown>;
+      if (typeof pr.id !== 'string' || !/^[a-z0-9_]+$/.test(pr.id)) errs.push(`${ow}.promise: id 는 영문 소문자·숫자·_`);
+      if (pr.crew !== undefined && !CREW.includes(pr.crew as string)) errs.push(`${ow}.promise: 모르는 크루 ${pr.crew}`);
+      const kp = typeof pr.keep === 'string' ? pr.keep.split(':') : [];
+      if (!['pick', 'after', 'date', 'weekend'].includes(kp[0]) || !CREW.includes(kp[1])) errs.push(`${ow}.promise: keep 은 pick|after|date|weekend:<크루>[:<종류>]`);
+      if (kp[0] === 'date' && kp[2] && !S.dateTypes.some(t => t.id === kp[2])) errs.push(`${ow}.promise: 모르는 약속 종류 ${kp[2]}`);
+      if (!Number.isInteger(pr.days) || (pr.days as number) < 1 || (pr.days as number) > 30) errs.push(`${ow}.promise: days 는 1~30`);
+      if (pr.memo !== undefined) checkText(ow + '.promise.memo', pr.memo, MAX_OPT, false);
+    }
+    if (o.route !== undefined) {
+      if (!['dating', 'held', 'friend'].includes(o.route as string)) errs.push(`${ow}: route 는 dating / held / friend`);
+      if (!/_ans$/.test(cur.id)) errs.push(`${ow}: route 는 답 장면(<크루>_ans)에서만 (C-6)`);
+      if (o.route === 'dating' && !(typeof o.when === 'string' && /partner=none/.test(o.when))) errs.push(`${ow}: 받기 선택지에 when 'partner=none' 이 있어야 함 (C-6)`);
+      if (o.route === 'held' && !(typeof o.when === 'string' && /route!=held|route=none/.test(o.when))) errs.push(`${ow}: 보류 선택지에 when 'route=none' 이 있어야 함 (보류는 크루당 한 번, E-06)`);
+    }
+    if (o.go !== undefined) { if (typeof o.go !== 'string') errs.push(`${ow}.go: 장면 id`); else { sceneRefs.push([ow + '.go', o.go]); goEdges.push([cur.id, o.go]); } }
+    if (o.memo !== undefined) checkText(ow + '.memo', o.memo, MAX_OPT, false);
+  }
+  /** 화자 규칙 (C-8 cast, C-9 말끝, C-10 대헌 금칙, C-14 수위·태범). */
+  function voice(w: string, n: StoryNode) {
+    const texts = [n.t, n.tb, n.n].filter((x): x is string => typeof x === 'string');
+    if (cur.newer) for (const t of texts) { if (ARC_BAN.test(t)) errs.push(`${w}: 연애 길 수위 (C-14) "${t.slice(0, 30)}"`); if (TAEBEOM_BAN.test(t)) errs.push(`${w}: 태범 정체 단서 (C-14) "${t.slice(0, 30)}"`); }
+    if (!n.s) return;
+    if (cur.cast && !cur.cast.includes(n.s)) errs.push(`${w}: 화자 ${n.s} 가 cast 에 없음 (C-8)`);
+    if (n.s === 'daeheon' && typeof n.t === 'string' && DAEHEON_BAN.test(n.t)) (cur.newer ? errs : warns).push(`${w}: 대헌 말투 금칙 (C-10) "${n.t.slice(0, 40)}"`);
+    if (!cur.newer || typeof n.t !== 'string') return; // 말끝 규칙은 4단계 장면만 본다 (옛 장면은 목록이 너무 길어 작가 확인 몫: voice-guide.md 3.3)
+    const t = n.t, offShift = cur.kind !== 'work' && !cur.onShift; // onShift: 근무 중에 벌어지는 연애 길 장면 (모두 주인공에게 존댓말)
+    if (offShift && ['minjun', 'gwangsik'].includes(n.s) && endsPolite(t) && !cur.cast) warns.push(`${w}: ${n.s} 는 근무 밖에 반말 (C-9) "${t.slice(0, 30)}"`);
+    if (['gwancheol', 'taebeom'].includes(n.s) && endsBanmal(t) && !cur.cast) warns.push(`${w}: ${n.s} 는 주인공에게 존댓말 (C-9) "${t.slice(0, 30)}"`);
+    if (offShift && cur.kind === 'arc' && ['seongdo', 'daeheon'].includes(n.s) && endsPolite(t) && cur.slot !== 'before') warns.push(`${w}: 연애 길 장면의 ${n.s} 는 반말 (C-9) "${t.slice(0, 30)}"`);
+  }
+  const goEdges: [string, string][] = [];
   const blank = () => ({ events: [], daily: [], before: [], weekend: [], dates: [] } as Record<Kind, Stat[]>);
   const stat: Record<string, Record<Kind, Stat[]>> = {};
   allScenes((e, c, kind, i) => {
     if (only && c !== only) return;
     const w = `${c}.${kind}.${e.id || i}`, isOld = OLD(e.id || '');
+    cur = { id: e.id || '', kind: 'old', crew: c, pending: false, conds: e.when ? [String(e.when)] : [], cast: null, newer: false };
+    if (e.when !== undefined) checkWhen(w + '.when', e.when); // 옛 장면에도 when 을 붙일 수 있다 (거절한 크루의 연애 기색 장면: route!=friend)
     if (!e.id) errs.push(`${w}: id 없음`); else if (ids.has(e.id)) errs.push(`${w}: id 중복`); else ids.add(e.id);
     if (!LOCS.includes(e.loc as string)) errs.push(`${w}: 모르는 장소 loc=${e.loc}`);
     if (typeof e.place !== 'string' || !e.place) errs.push(`${w}: place 없음`); else if (!isOld && e.place.length > MAX_PLACE) errs.push(`${w}: place ${e.place.length}자 (최대 ${MAX_PLACE}자)`);
@@ -166,7 +355,115 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
     if (r.choices < need[2] || r.choices > need[3]) errs.push(`${w}: 선택 ${r.choices}번 (${need[2]}~${need[3]}번이어야 함)`);
     if (kind === 'events' && !e.bonus) errs.push(`${w}: bonus(평가 A 이상 추가 장면) 없음`);
   });
-  for (const [w, f] of flagsUsed) if (!flagsSet.has(f)) errs.push(`${w}: 쓰이지만 어디서도 세우지 않는 표시 ${f}`);
+  // ---- 4단계 장면: 연애 길, 반응 조각, 다인 (부록 C) ----
+  const pending: string[] = [], arcStat: Record<string, { written: number; pending: number }> = {}, seenText = new Map<string, string>();
+  for (const [kind, c, list] of arcLists) {
+    if (only && c && c !== only) continue;
+    if (!Array.isArray(list)) { errs.push(`${kind}.${c}: 목록이 아님`); continue; }
+    for (const [i, e] of list.entries()) {
+      const w = `${kind}${c ? '.' + c : ''}.${e.id || i}`, isPending = e.pending !== undefined;
+      cur = { id: e.id || '', kind, crew: c, pending: isPending, conds: e.when ? [String(e.when)] : [], cast: kind === 'ens' && Array.isArray(e.cast) ? (e.cast as string[]) : kind === 'ens' ? CREW : null, newer: true, slot: e.slot as string, onShift: e.onShift === true };
+      if (!e.id) errs.push(`${w}: id 없음`); else if (ids.has(e.id)) errs.push(`${w}: id 중복`); else ids.add(e.id);
+      const st = arcStat[c || 'ensemble'] = arcStat[c || 'ensemble'] || { written: 0, pending: 0 };
+      const allowed = ['id', 'slot', 'gate', 'when', 'once', 'gapDays', 'onShift', 'memo', 'card', 'cast', 'castRule', 'owner', 'pending', 'loc', 'place', 'nodes', 'bonus', 'rel', 'max', 'on', 'about', 'tail'];
+      for (const k of Object.keys(e)) if (!allowed.includes(k)) errs.push(`${w}: 모르는 장면 키 ${k}`);
+      if (kind === 'arc' && e.id && !e.id.startsWith(c + '_')) errs.push(`${w}: 연애 길 장면 id 는 ${c}_ 로 시작`);
+      if (kind !== 'react') {
+        const slot = String(e.slot || '');
+        if (!(SLOTS.includes(slot) || (/^date:/.test(slot) && S.dateTypes.some(t => 'date:' + t.id === slot)))) errs.push(`${w}: 모르는 slot ${e.slot}`);
+        else if (!(kind === 'ens' ? ENS_SLOTS : ARC_SLOTS).includes(slot) && !/^date:/.test(slot) || (kind === 'ens' && /^date:/.test(slot))) errs.push(`${w}: 엔진이 ${kind === 'ens' ? '다인 장면' : '연애 길 장면'}에서 읽지 않는 slot ${slot}`);
+        if (kind === 'arc' && !e.once && e.gapDays === undefined && !e.gate && ['before', 'weekend', 'card'].includes(slot)) warns.push(`${w}: once 도 gapDays 도 없이 다시 나오는 연애 길 장면 (반복 노출)`);
+        if (kind === 'ens' && !e.once && e.gapDays === undefined) warns.push(`${w}: once 도 gapDays 도 없이 다시 나오는 다인 장면 (반복 노출)`);
+        if (e.gate !== undefined && (kind !== 'arc' || !GATES.includes(e.gate as string))) errs.push(`${w}: gate 는 연애 길 장면의 ${GATES.join('/')}`);
+        if (slot === 'card') { const cd = e.card as { label?: string } | undefined; if (!cd || typeof cd.label !== 'string' || !cd.label || cd.label.length > MAX_CARD) errs.push(`${w}: card.label (1~${MAX_CARD}자)`); }
+      } else {
+        if (!REACT_ON.includes(e.on as string)) errs.push(`${w}: on 은 ${REACT_ON.join('/')}`);
+        if (e.about !== undefined && !CREW.includes(e.about as string)) errs.push(`${w}: 모르는 크루 about=${e.about}`);
+      }
+      if (kind === 'ens') {
+        if (e.cast !== undefined) { const cs = e.cast as string[]; if (!Array.isArray(cs) || cs.length < 2 || cs.length > 4 || cs.some(x => !CREW.includes(x))) errs.push(`${w}: cast 는 크루 2~4명 (C-8)`); }
+        else if (!CAST_RULES.includes(e.castRule as string)) errs.push(`${w}: cast 또는 castRule(${CAST_RULES.join('/')}) 이 있어야 함`);
+      }
+      if (e.when !== undefined) checkWhen(w + '.when', e.when);
+      if (e.gapDays !== undefined && !(Number.isInteger(e.gapDays) && (e.gapDays as number) >= 0)) errs.push(`${w}: gapDays 는 0 이상 정수`);
+      if (isPending) { st.pending++; pending.push(`${w}: 작성 대기`); if (typeof e.pending !== 'string') errs.push(`${w}: pending 은 요지 문자열`); continue; }
+      st.written++;
+      if (!LOCS.includes(e.loc as string)) errs.push(`${w}: 모르는 장소 loc=${e.loc}`);
+      if (typeof e.place !== 'string' || !e.place) errs.push(`${w}: place 없음`); else if (e.place.length > MAX_PLACE) errs.push(`${w}: place ${e.place.length}자 (최대 ${MAX_PLACE}자)`);
+      const r = checkNodes(w, e.nodes, false);
+      if (e.bonus) checkNodes(w + '.bonus', e.bonus, false);
+      const sfx = (e.id || '').replace(/^[a-z]+_/, ''), size = kind === 'ens' ? 'ens' : kind === 'react' ? 'react' : /^(ans|rd[1-5])$/.test(sfx) ? 'long' : /^(h1|f1|f2|pre)$/.test(sfx) ? 'mid' : 'frag';
+      const need = ARC_NEED[size];
+      if (r.count < need[0] || r.count > need[1]) warns.push(`${w}: 본줄기 ${r.count}줄 (권장 ${need[0]}~${need[1]})`);
+      if (r.choices < need[2] || r.choices > need[3]) errs.push(`${w}: 선택 ${r.choices}번 (${need[2]}~${need[3]}번이어야 함)`);
+      if (/_ans$/.test(e.id || '')) checkAns(w, e);
+      // C-13: 같은 장면 안의 같은 문장, 새 장면들 사이의 같은 대사
+      const local = new Set<string>();
+      const walk = (ns: StoryNode[] | undefined) => { for (const n of ns || []) { const t = typeof n.t === 'string' ? n.t : typeof n.n === 'string' ? n.n : null; if (t) { const k = t.replace(/[\s.,!?…~'"]/g, ''); if (k.length >= 6) { if (local.has(k)) warns.push(`${w}: 같은 장면에 같은 문장 두 번 (C-13) "${t.slice(0, 30)}"`); local.add(k); const o = seenText.get(k); if (o && o !== e.id) warns.push(`${w}: ${o} 와 같은 대사 (C-13) "${t.slice(0, 30)}"`); else seenText.set(k, e.id || ''); } } if (n.c) for (const o of n.c) walk(o.then); } };
+      walk(e.nodes);
+    }
+  }
+  /** 답 장면 규칙 (C-6): 받기·보류·거절, 다시 열린 답은 받기·거절, 친구판은 friend 둘. */
+  function checkAns(w: string, e: StoryScene) {
+    const opts: StoryOption[] = [];
+    const walk = (ns: StoryNode[] | undefined) => { for (const n of ns || []) if (n.c) for (const o of n.c) { if (o.route) opts.push(o); walk(o.then); } };
+    walk(e.nodes);
+    const has = (r: string) => opts.some(o => o.route === r);
+    if (!has('dating') || !has('friend')) errs.push(`${w}: 답 장면에 받기(route dating)와 거절(route friend) 선택지가 있어야 함 (C-6)`);
+    if (!has('held')) warns.push(`${w}: 답 장면에 보류(route held) 선택지가 없음`);
+    const friendOnly = opts.filter(o => o.route === 'friend' && typeof o.when === 'string' && /partner=other/.test(o.when as string));
+    if (friendOnly.length && friendOnly.length < 2) warns.push(`${w}: 친구판(partner=other) 선택지는 friend 둘 (C-6)`);
+  }
+  // C-3: 조건·go 가 가리키는 장면
+  for (const [w, id] of sceneRefs) if (!sceneIds.has(id)) errs.push(`${w}: 없는 장면 ${id}`);
+  // C-5: 연애 길 그래프. 답 → (seen:/ago: 로 이어진) 장면들이 연인 장기(dl, anniv)와 친구 장기(fl)에 닿는가, go 가 순환하지 않는가
+  for (const c of CREW) {
+    if (only && c !== only) continue;
+    const list = (S.arc && S.arc[c]) || [], byId = new Map(list.map(e => [e.id as string, e]));
+    if (!list.length) continue;
+    const reach = new Set<string>(), ans = c + '_ans';
+    if (byId.has(ans)) reach.add(ans);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const e of list) {
+        if (!e.id || reach.has(e.id) || e.id === ans) continue;
+        const p = typeof e.when === 'string' ? parseCond(e.when) : { ok: true as const, terms: [] as Term[] };
+        if (!p.ok) continue;
+        const refs = condRefs(p.terms).scenes.filter(id => byId.has(id)), routeTerm = p.terms.some(t => t.k === 'route' && t.op === '=' && t.route !== 'none');
+        const ok = refs.length ? refs.every(id => reach.has(id)) : routeTerm || e.gate === 'conflict' || e.gate === 'anniv' ? reach.has(ans) : true;
+        if (ok) { reach.add(e.id); grew = true; }
+      }
+    }
+    for (const e of list) if (e.id && !reach.has(e.id)) errs.push(`arc.${c}.${e.id}: 답 장면에서 닿지 않는 장면 (C-5)`);
+    const longDating = list.some(e => /_(dl\d|anniv)$/.test(e.id || '') && reach.has(e.id as string)), longFriend = list.some(e => /_fl\d$/.test(e.id || '') && reach.has(e.id as string));
+    if (byId.has(ans) && (!longDating || !longFriend)) errs.push(`arc.${c}: 연애 길이 장기 판(연인 일상·기념일 / 친구 일상)에 닿지 않음 (C-5)`);
+  }
+  { // go 순환
+    const next = new Map<string, string[]>();
+    for (const [a, b] of goEdges) next.set(a, [...(next.get(a) || []), b]);
+    const seenGo = new Set<string>(), stack = new Set<string>();
+    const dfs = (x: string): boolean => { if (stack.has(x)) return true; if (seenGo.has(x)) return false; seenGo.add(x); stack.add(x); for (const y of next.get(x) || []) if (dfs(y)) return true; stack.delete(x); return false; };
+    for (const a of next.keys()) if (dfs(a)) { errs.push(`${a}: go 가 순환함 (C-5)`); break; }
+  }
+  // C-15: 개수 (작성된 것만 센다). --final 이면 오류
+  const missArc = opts.linesFinal ? errs : warns;
+  for (const c of CREW) {
+    if (only && c !== only) continue;
+    const list = (S.arc && S.arc[c]) || [], have = new Set(list.filter(e => e.pending === undefined).map(e => (e.id || '').replace(c + '_', '')));
+    const lack = ARC_REQUIRED.filter(k => !have.has(k));
+    if (lack.length) missArc.push(`${c}: 연애 길 작성 ${ARC_REQUIRED.length - lack.length}/${ARC_REQUIRED.length} (대기: ${lack.join(', ')}) (C-15)`);
+    const rs = ((S.react && S.react[c]) || []).filter(e => e.pending === undefined);
+    if (!rs.some(e => e.on === 'dating-hi') || !rs.some(e => e.on === 'dating-lo')) missArc.push(`${c}: 반응 조각 dating-hi·dating-lo 작성 전 (C-15)`);
+  }
+  const ensW = (S.ensemble || []).filter(e => e.pending === undefined).length;
+  if (!only && ensW < 12) missArc.push(`ensemble: 다인 장면 작성 ${ensW}개 (12개 이상) (C-15)`);
+  if (!only) { const three = (S.ensemble || []).filter(e => e.pending === undefined && (e.castRule || (Array.isArray(e.cast) && e.cast.length >= 3))).length; if (three < 8) warns.push(`ensemble: 3인 이상 다인 장면 작성 ${three}개 (목표 8) (C-8)`); }
+  // 답 장면 조건 (data/bonds.json gate): 문법과 표시. 표시는 장면이 아직 대기라 경고로
+  for (const [c, g] of Object.entries(opts.gates || {})) { cur = { id: c + '_gate', kind: 'gate', crew: c, pending: true, conds: [], cast: null, newer: false }; checkWhen(`bonds.gate.${c}`, g, true); }
+  const setHas = (f: string) => (f.includes('*') ? [...flagsSet].some(x => flagMatch(f, x)) : flagsSet.has(f));
+  for (const [w, f] of softFlags) if (!setHas(f)) warns.push(`${w}: 아직 아무도 세우지 않는 표시 ${f} (작성 대기 장면이 세울 것)`);
+  for (const [w, f] of flagsUsed) if (!setHas(f)) errs.push(`${w}: 쓰이지만 어디서도 세우지 않는 표시 ${f}`);
   // 개수와 순서
   const miss = FINAL ? errs : warns;
   for (const c of CREW) {
@@ -188,6 +485,7 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
       const ch = (S.chats[c] || []);
       if (ch.length < 12) miss.push(`${c}: 잡담 ${ch.length}개 (12개 이상: 새로 4개, 그중 rel 3 이 2개)`); else if (ch.filter(x => x.rel === 3).length < 2) miss.push(`${c}: 호감(rel 3) 잡담이 2개 미만`);
       ch.forEach((x, i) => {
+        if (x.when !== undefined) { cur = { id: `${c}.chats[${i}]`, kind: 'work', crew: c, pending: false, conds: [String(x.when)], cast: null, newer: true }; checkWhen(`${c}.chats[${i}].when`, x.when, true); warns.push(`${c}.chats[${i}]: 잡담의 when 은 엔진이 아직 읽지 않음`); } // 근무 중 칸 (C-12)
         if (i < 8) return;
         if (typeof x.q !== 'string' || x.q.length > MAX_CHAT_Q) errs.push(`${c}.chats[${i}]: q ${String(x.q).length}자 (최대 ${MAX_CHAT_Q}자)`);
         if (!Array.isArray(x.a) || x.a.length !== 2) { errs.push(`${c}.chats[${i}]: a 는 2개`); return; }
@@ -195,8 +493,9 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
       });
     }
   }
-  const summary = Object.fromEntries(Object.entries(stat).map(([c, s]) => [c, `이야기 ${s.events.length} · 일상 ${s.daily.length} · 출근 전 ${s.before.length} · 주말 ${s.weekend.length} · 약속 ${s.dates.length} · 잡담 ${(S.chats[c] || []).length}`]));
-  return { summary, errors: errs, warnings: warns, banned };
+  const arcText = (c: string) => (arcStat[c] ? ` · 연애 길 작성 ${arcStat[c].written} · 대기 ${arcStat[c].pending}` : '');
+  const summary = Object.fromEntries(Object.entries(stat).map(([c, s]) => [c, `이야기 ${s.events.length} · 일상 ${s.daily.length} · 출근 전 ${s.before.length} · 주말 ${s.weekend.length} · 약속 ${s.dates.length} · 잡담 ${(S.chats[c] || []).length}` + arcText(c)]));
+  return { summary, errors: errs, warnings: warns, banned, pending };
 }
 
 
@@ -531,7 +830,8 @@ export async function validateProject(opts: Options = {}): Promise<Report> {
   const { GROWTH } = await import('../../src/game/data');
   const config = (await import('../../data/config.json')).default as Record<string, unknown>;
   const story = STORY as StoryData & { incidents?: unknown; growth?: unknown };
-  const a = validateStory(story, { ...opts, engineFlags: engineFlags(GROWTH, Object.keys(story.crew)) });
+  const { BONDS } = await import('../../src/game/data');
+  const a = validateStory(story, { ...opts, engineFlags: engineFlags(GROWTH, Object.keys(story.crew)), ranks: GROWTH.progression.ranks.map(r => r.id), gates: BONDS.gate });
   const weekDays = (config.weekDays as { value: number }).value;
   const b = validateGrowthData(GROWTH, { crew: story.crew, dateTypes: story.dateTypes, configKeys: Object.keys(config), weekDays, incidentLines: story.incidents, growthLines: story.growth, linesFinal: opts.linesFinal });
   // 코드가 읽지 않는 문장 키: 작성은 됐는데 화면에 안 나오는 대사 (check:content 가 키의 존재만 보던 빈틈)
@@ -544,5 +844,5 @@ export async function validateProject(opts: Options = {}): Promise<Report> {
   const u = unreadLineKeys(story.incidents, story.growth, code);
   const wireErrs = [...u.unread.map(k => `${k}: 작성된 문장인데 코드가 읽지 않음 (화면에 안 나옴). 연결하거나 UNWIRED_LINE_KEYS 에 까닭과 함께 적기`), ...u.staleAllow.map(k => `${k}: 코드가 읽는데 UNWIRED_LINE_KEYS 에 남아 있음`)];
   const summary2 = { wiring: `코드가 읽지 않는 문장 키 ${u.unread.length}개 · 일부러 남긴 것 ${Object.keys(UNWIRED_LINE_KEYS).length}개` };
-  return { summary: { ...a.summary, ...b.summary, ...summary2 }, errors: [...a.errors, ...b.errors, ...wireErrs], warnings: [...a.warnings, ...b.warnings], banned: [...a.banned, ...b.banned], pending: b.pending };
+  return { summary: { ...a.summary, ...b.summary, ...summary2 }, errors: [...a.errors, ...b.errors, ...wireErrs], warnings: [...a.warnings, ...b.warnings], banned: [...a.banned, ...b.banned], pending: [...(a.pending || []), ...(b.pending || [])] };
 }

@@ -112,6 +112,12 @@ scenes.event = {
     const pkH = pkLines * (bigText() ? tune.vnBigLine : VN.lineH) + 74;
     const by = lerp(VN.boxY, vnChoiceY(picking ? n.c.length : 1, 0) - 16 - pkH, pk), bh = lerp(VN.boxH, pkH, pk);
     // 스탠딩: 틀도 받침도 없이 세운다. 화자가 바뀌면 아래에서 올라오고, 표정이 바뀌면 살짝 커졌다 돌아오고, 가만히 있을 때는 숨을 쉰다
+    if (!cg && Array.isArray(v.cast) && v.cast.length > 1) { // 다인 장면 (부록 A.6): 말하는 사람은 가운데, 나머지는 양옆에 작게·어둡게. 받침 없이 그림자만
+      const side = v.cast.filter((c: string) => c !== who).slice(0, 2), size = tune.vnCharSize * 0.78, bottom = VN.boxY + VN.charDrop;
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, by + 2); ctx.clip();
+      side.forEach((c: string, k: number) => { const x = k ? 590 : 130; drawCharShadow(c, 'neutral', x, bottom, size, 0.2); drawChar(c, 'neutral', x, bottom, size, 0.9); vnDimChar(c, 'neutral', x, bottom, size, 0.45); });
+      ctx.restore();
+    }
     if (cg) drawPortrait(v.owner || who || 'seongdo', v.face, 30, 150, 660, 440, v.id);
     else if (who) {
       const size = tune.vnCharSize, bottom = VN.boxY + VN.charDrop, inP = v.seenWho === who ? easeOut(v.showT / MOTION.base) : 1; // (update 를 거치지 않고 그리는 점검용 화면에서는 바로 보인다)

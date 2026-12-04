@@ -36,7 +36,10 @@ import './scenes/tutor';
 import './scenes/growth';
 import { beginShift, ensurePlan, forceIncident } from './shop/growth';
 import { TT } from './shop/day';
-import { goMorning } from './narrative/vn';
+import { goMorning, startHoesik, startVN, startWeekendEns } from './narrative/vn';
+import { castOfEns, pickArc, pickEns } from './narrative/arc';
+import { setRoute } from './game/bond';
+import { bondCfg, bsave, today as bToday } from './relationship/bonds';
 import { tune } from './config';
 import { clock, install, params } from './hook';
 import { CONFIG } from './config';
@@ -149,7 +152,8 @@ install({
 } as GameHook);
 // 개발·점검용: 모듈 안의 것들을 콘솔과 점검 스크립트에서 볼 수 있게 한다. 개발 서버이거나 주소에 ?debug=1 이 있을 때만.
 if (import.meta.env.DEV || params.get('debug') === '1') {
-  (window as Loose).__gb = { G, scenes, STORY, tune, CONFIG, ART, imgs, imageStats, prefetch, drawStats, view, frame, stageRect, boot, reset, rng, step, drawFrame, startDay, newSave, loadSave, persist, wipeSave, relIdx, relOf, forceIncident, ensurePlan, beginShift, goMorning, TT };
+  (window as Loose).__gb = { G, scenes, STORY, tune, CONFIG, ART, imgs, imageStats, prefetch, drawStats, view, frame, stageRect, boot, reset, rng, step, drawFrame, startDay, newSave, loadSave, persist, wipeSave, relIdx, relOf, forceIncident, ensurePlan, beginShift, goMorning, TT,
+    arc: { startVN, startHoesik, startWeekendEns, pickArc, pickEns, castOfEns, setRoute: (crew: string, to: string) => setRoute(bsave(), crew, to as Parameters<typeof setRoute>[2], bToday(), bondCfg()) } }; // 4단계: 연애 길·다인 장면을 띄워 찍는 창구 (tools/qa/shots.mjs)
 }
 
 if (document.fonts && document.fonts.load) { // 전용 폰트를 미리 불러 둔다

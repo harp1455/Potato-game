@@ -6,6 +6,8 @@ import shop from '../../data/shop.json';
 import incidents from '../../data/incidents.json';
 import difficulty from '../../data/difficulty.json';
 import crewSkills from '../../data/crew-skills.json';
+import bonds from '../../data/bonds.json';
+import type { BondTables } from './bond';
 import type { CrewSkillData, DifficultyData, IncidentData, ProgressionData, ShopData } from './growth-types';
 
 /** 직급, 숙련, 급여, 근무 길이, 오늘의 목표. */
@@ -23,3 +25,6 @@ export const CREW_SKILLS = crewSkills as unknown as CrewSkillData;
 export interface GrowthData { progression: ProgressionData; shop: ShopData; incidents: IncidentData; difficulty: DifficultyData; crew: CrewSkillData }
 /** 게임이 쓰는 데이터 묶음. */
 export const GROWTH: GrowthData = { progression: PROGRESSION, shop: SHOP, incidents: INCIDENTS, difficulty: DIFFICULTY, crew: CREW_SKILLS };
+
+/** 4단계 관계 엔진의 표 (크루별 배분, 답 장면 조건, 크루 사이 처음 값, 이관 보정 표시, 재등장 간격). */
+export const BONDS = bonds as unknown as BondTables;
