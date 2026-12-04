@@ -1,0 +1,59 @@
+# 골든번 CI: 빌드, 단위 테스트, 대본 검사, 통합(E2E) 테스트.
+# 받은 일러스트(assets-private/)는 저장소에 없다: 여기서는 코드로 그린 그림과 기본 배경으로 빌드하고 돌린다.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build (tsc + vite)
+        run: npm run build
+
+      - name: Typecheck tests and tools
+        run: npm run typecheck
+
+      - name: Unit tests (Vitest)
+        run: npm run test:unit
+
+      - name: Content check (대본 검사)
+        run: npm run check:content
+
+      # playwright.config.ts 는 PAGE_SHOT_BROWSER 가 가리키는 브라우저를 쓴다: Playwright 가 받은 크로미움으로 고정한다.
+      - name: Install Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          echo "PAGE_SHOT_BROWSER=$(node -e "import('@playwright/test').then(m => console.log(m.chromium.executablePath()))")" >> "$GITHUB_ENV"
+
+      - name: E2E tests (Playwright, dist-single 을 디스크에서 연다)
+        run: npm run test:e2e
+
+      - name: Upload Playwright results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          if-no-files-found: ignore
