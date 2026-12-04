@@ -1,0 +1,13 @@
+{
+  "_doc": "난이도. 보통은 전부 1(또는 0)이라 data/config.json 의 값이 그대로 나온다. 규칙은 src/game/difficulty.ts, 설계는 design/gdd/growth-and-incidents.md 3.8절.",
+  "default": "normal",
+  "order": ["normal", "hard", "expert"],
+  "levels": {
+    "normal": { "name": "보통", "desc": "지금까지와 같은 영업이에요.", "spawnMul": 1, "patienceMul": 1, "complexMul": 1, "deliveryMul": 1, "customMul": 1, "coneSpeedMul": 1, "gradeShift": 0, "wageMul": 1, "xpMul": 1 },
+    "hard": { "name": "어려움", "desc": "손님이 더 자주 오고 덜 기다려요. 급여와 경험치는 5% 더 받아요.", "spawnMul": 0.88, "patienceMul": 0.9, "complexMul": 1.3, "deliveryMul": 1.2, "customMul": 1.25, "coneSpeedMul": 1.1, "gradeShift": 2, "wageMul": 1.05, "xpMul": 1.05 },
+    "expert": { "name": "아주 어려움", "desc": "피크타임이 정말 바빠요. 급여와 경험치는 10% 더 받아요.", "spawnMul": 0.78, "patienceMul": 0.8, "complexMul": 1.6, "deliveryMul": 1.4, "customMul": 1.5, "coneSpeedMul": 1.2, "gradeShift": 4, "wageMul": 1.1, "xpMul": 1.1 }
+  },
+  "complexKeys": ["wSet", "wBurgerCone", "wDouble", "wDoubleSet", "wSeasonSet"],
+  "gradeCap": { "gradeS": 98, "gradeA": 90, "gradeB": 78, "gradeC": 64 },
+  "chanceCap": { "deliveryRate": 0.5, "customChance": 0.6 }
+}

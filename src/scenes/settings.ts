@@ -15,10 +15,12 @@ import { TEXT_SPEEDS, VOLUME_STEP, getSettings, onSettings, resetSettings, saveS
 import type { Settings } from '../settings/index';
 import { scenes } from './registry';
 import { FS, LW, MOTION, R } from '../render/tokens';
+import { DIFFICULTY, GU } from '../shop/growth';
+import { patchSave } from '../save/save';
 
 type SliderKey = 'sfx' | 'bgm';
 type ToggleKey = 'muted' | 'haptics' | 'calm' | 'auto' | 'bigText';
-type Row = { kind: 'slider'; key: SliderKey; label: string } | { kind: 'toggle'; key: ToggleKey; label: string } | { kind: 'speed'; key: 'textSpeed'; label: string };
+type Row = { kind: 'slider'; key: SliderKey; label: string } | { kind: 'toggle'; key: ToggleKey; label: string } | { kind: 'speed'; key: 'textSpeed'; label: string } | { kind: 'diff'; key: 'diff'; label: string };
 interface Group { title: string; rows: Row[] }
 
 const SPEED_LABEL: Record<string, string> = { slow: '느림', normal: '보통', fast: '빠름', instant: '즉시' };
@@ -33,6 +35,7 @@ export const settingsUI: { from: string; focus: number; kbd: boolean; drag: Slid
 export function openSettings(from: string) {
   const ui = settingsUI;
   ui.from = from; ui.focus = 0; ui.kbd = false; ui.drag = null; ui.t = 0; ui.hold = 0; ui.msg = ''; ui.knob = {};
+  ui.focus = Math.max(0, rowsOf().findIndex(r => r.kind === 'slider')); // 키보드의 첫 자리는 예전대로 효과음 줄
   sfx.tap();
   G.scene = 'settings';
 }
@@ -47,6 +50,7 @@ export function settingsGroups(): Group[] {
   const screen: Row[] = [{ kind: 'toggle', key: 'calm', label: '흔들림·번쩍임 줄이기' }];
   if (hapticsSupported()) screen.push({ kind: 'toggle', key: 'haptics', label: '진동' });
   return [
+    { title: GU().settings.group, rows: [{ kind: 'diff', key: 'diff', label: GU().settings.diff }] },
     { title: '소리', rows: [{ kind: 'slider', key: 'sfx', label: '효과음' }, { kind: 'slider', key: 'bgm', label: '배경음' }, { kind: 'toggle', key: 'muted', label: '음소거' }] },
     { title: '대화', rows: [{ kind: 'speed', key: 'textSpeed', label: '대사 속도' }, { kind: 'toggle', key: 'auto', label: '대사 자동 넘김' }, { kind: 'toggle', key: 'bigText', label: '대사 글자 크게' }] },
     { title: hapticsSupported() ? '화면과 진동' : '화면', rows: screen },
@@ -54,6 +58,14 @@ export function settingsGroups(): Group[] {
 }
 const rowsOf = () => settingsGroups().flatMap(g => g.rows);
 
+/** 난이도를 바꿀 수 있는가: 게임을 하고 있을 때만 (시작 화면에서 연 설정에서는 꺼져 있다). */
+function diffOn() { return settingsUI.from !== 'title'; }
+/** 난이도를 바꾼다: 설정 저장소가 아니라 그 저장 슬롯(save.diff)에 적고 바로 저장한다. 다음 근무부터 적용된다. */
+function setDiff(k: number) {
+  const id = DIFFICULTY.order[k]; if (!id || !diffOn() || G.state.save.diff === id) return;
+  G.state.save.diff = id; patchSave(sv => { sv.diff = id; });
+  sfx.tap(); say(GU().settings.note);
+}
 function say(msg: string) { settingsUI.msg = msg; settingsUI.msgT = settingsUI.t; }
 function setVolume(key: SliderKey, v: number, save: boolean) {
   const before = getSettings()[key];
@@ -72,6 +84,7 @@ function fromPointer(): number { return Math.round(clamp((pointer.x - SL.x) / SL
 function nudge(row: Row, dir: number) {
   if (row.kind === 'slider') setVolume(row.key, stepVolume(getSettings()[row.key], dir), true);
   else if (row.kind === 'toggle') toggle(row.key, dir > 0);
+  else if (row.kind === 'diff') setDiff(clamp(DIFFICULTY.order.indexOf(G.state.save.diff) + dir, 0, DIFFICULTY.order.length - 1));
   else { const to = stepTextSpeed(getSettings().textSpeed, dir); if (to !== getSettings().textSpeed) { setSettings({ textSpeed: to }); sfx.tap(); } }
 }
 
@@ -86,6 +99,7 @@ scenes.settings = {
       else if (id === 'k_down') ui.focus = (ui.focus + 1) % rows.length;
       else if (id === 'k_left' || id === 'k_right') { nudge(cur, id === 'k_left' ? -1 : 1); ui.hold = 0; }
       else if (cur.kind === 'toggle') toggle(cur.key);
+      else if (cur.kind === 'diff') setDiff((DIFFICULTY.order.indexOf(G.state.save.diff) + 1) % DIFFICULTY.order.length);
       else if (cur.kind === 'speed') { const s = getSettings().textSpeed; setSettings({ textSpeed: TEXT_SPEEDS[(TEXT_SPEEDS.indexOf(s) + 1) % TEXT_SPEEDS.length] }); sfx.tap(); }
       return;
     }
@@ -93,6 +107,7 @@ scenes.settings = {
     if (id === 'reset') { resetSettings(); sfx.confirm(); say('기본값으로 되돌렸어요'); }
     else if (id.startsWith('sl_')) { const key = id.slice(3) as SliderKey; ui.drag = key; ui.focus = rows.findIndex(r => r.key === key); setVolume(key, fromPointer(), false); }
     else if (id.startsWith('row_')) { const key = id.slice(4) as ToggleKey; ui.focus = rows.findIndex(r => r.key === key); toggle(key); }
+    else if (id.startsWith('dif_')) { setDiff(Number(id.slice(4))); ui.focus = rows.findIndex(r => r.kind === 'diff'); }
     else if (id.startsWith('seg_')) { const to = TEXT_SPEEDS[Number(id.slice(4))]; if (to && to !== getSettings().textSpeed) { setSettings({ textSpeed: to }); sfx.tap(); } ui.focus = rows.findIndex(r => r.kind === 'speed'); }
   },
   update(dt: number) {
@@ -119,7 +134,7 @@ scenes.settings = {
     let y = 150, n = 0;
     for (const g of groups) {
       text(g.title, CARD_X + 12, y + 14, FS.sm, UI.ink2, 'left', true);
-      y += 36;
+      y += 32;
       uiCard(CARD_X, y, CARD_W, g.rows.length * ROW_H + 16);
       g.rows.forEach((r, i) => {
         const ry = y + 8 + i * ROW_H, cy = ry + ROW_H / 2, on = ui.kbd && n === ui.focus;
@@ -127,7 +142,15 @@ scenes.settings = {
         text(r.label, CARD_X + 28, cy + 1, FS.lg, UI.ink, 'left', true);
         if (r.kind === 'slider') drawSlider(r.key, cy, s[r.key], ui.drag === r.key);
         else if (r.kind === 'toggle') { drawSwitch(CARD_X + CARD_W - 28 - 84, cy, ui.knob[r.key] === undefined ? (s[r.key] ? 1 : 0) : ui.knob[r.key]); zone('row_' + r.key, CARD_X, ry, CARD_W, ROW_H); }
-        else TEXT_SPEEDS.forEach((sp, k) => {
+        else if (r.kind === 'diff') {
+          if (!diffOn()) text(GU().settings.none, CARD_X + CARD_W - 28, cy + 1, FS.xs, UI.ink3, 'right');
+          else DIFFICULTY.order.forEach((id, k) => {
+            const w = 124, x = SEG.x + k * (w + SEG.gap), sel = id === G.state.save.diff;
+            ctx.fillStyle = sel ? UI.navy : UI.paper2; ctx.beginPath(); ctx.roundRect(x, cy - SEG.h / 2, w, SEG.h, SEG.h / 2); ctx.fill();
+            text(DIFFICULTY.levels[id].name, x + w / 2, cy + 1, FS.xs, sel ? UI.white : UI.ink2, 'center', true);
+            zone('dif_' + k, x - SEG.gap / 2, ry + 4, w + SEG.gap, ROW_H - 8);
+          });
+        } else TEXT_SPEEDS.forEach((sp, k) => {
           const x = SEG.x + k * (SEG.w + SEG.gap), sel = sp === s.textSpeed;
           ctx.fillStyle = sel ? UI.navy : UI.paper2; ctx.beginPath(); ctx.roundRect(x, cy - SEG.h / 2, SEG.w, SEG.h, SEG.h / 2); ctx.fill();
           text(SPEED_LABEL[sp], x + SEG.w / 2, cy + 1, FS.sm, sel ? UI.white : UI.ink2, 'center', true);
@@ -135,9 +158,10 @@ scenes.settings = {
         });
         n++;
       });
-      y += g.rows.length * ROW_H + 16 + 24;
+      y += g.rows.length * ROW_H + 16 + 12;
     }
-    uiBtn('reset', 240, y + 12, 240, 72, '기본값으로', 'ghost', { size: FS.md });
+    if (y + 72 > 1170) uiBtn('reset', 536, 52, 152, 64, '기본값으로', 'ghost', { size: FS.xs }); // 줄이 많아 아래에 자리가 없으면(진동이 있는 기기) 머리 오른쪽에
+    else uiBtn('reset', 240, y + 4, 240, 68, '기본값으로', 'ghost', { size: FS.md });
     if (ui.msg && ui.t - ui.msgT < 2.4) uiTag(360, 1192, ui.msg, UI.mintL, UI.mintD, { size: FS.xs, h: 44, align: 'center' }); // 안내가 떠 있는 동안에는 아래 한 줄 자리를 쓴다
     else if (!settingsPersist()) text('이 브라우저에서는 설정이 저장되지 않아요. 켜 둔 동안에만 유지돼요', 360, 1196, FS.xs, UI.cherryD);
     else text('설정은 이 기기에 남아요', 360, 1196, FS.xs, UI.ink2);

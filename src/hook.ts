@@ -50,6 +50,11 @@ export const manual = params.get('manual') === '1';
 /** The clock a check injected, else the page's own. */
 export const clock: Clock = window.GAME_CLOCK ?? { now: () => performance.now() / 1000 };
 
+/** Whether the page was opened with ?seed= (a scripted, repeatable run). */
+export function seedGiven(): boolean {
+  return Number(params.get('seed')) !== 0 && params.has('seed');
+}
+
 /** The seed from ?seed=, else the fallback. */
 export function seedFrom(fallback: number): number {
   return Number(params.get('seed')) || fallback;

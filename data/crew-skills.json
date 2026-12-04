@@ -1,0 +1,51 @@
+{
+  "_doc": "크루 차별화: 파트너의 특기·약점·숙련 궁합, 라이더의 배달 방식, 호흡. 지금의 담당 효과(src/content/story.ts 의 perks)는 그대로 두고 그 위에 얹는다. 규칙은 src/game/crewskills.ts.",
+  "specialty": { "charges": 1, "fromDay": 2 },
+  "partners": {
+    "seongdo": {
+      "specialty": { "id": "one_more", "name": "하나만 더!", "desc": "15초 동안 그릴·프라이어·음료가 빨리 끝나고 콘 노즐이 느려져요.", "dur": 15, "cookMul": 0.6, "coneSpeedMul": 0.7, "durTeam3": 20 },
+      "weakness": { "id": "machine", "name": "기계치", "desc": "고장 난 장비를 맡기면 고치는 데 오래 걸려요.", "repairSec": 20 },
+      "synergy": ["drink", "cone"]
+    },
+    "minjun": {
+      "specialty": { "id": "rush", "name": "몰아 굽기", "desc": "패티를 가득 채우고 감자튀김 한 바구니를 바로 내요. 20초 동안 감자튀김이 타지 않아요.", "dur": 20, "fillPatty": true, "friesBatch": 1, "noBurn": true, "drinkTeam3": 1 },
+      "weakness": { "id": "talk", "name": "응대는 어려워", "desc": "까다로운 손님을 맡기면 팁과 응대 경험치가 없어요.", "handoffNoReward": true },
+      "synergy": ["grill", "fry"]
+    },
+    "gwangsik": {
+      "specialty": { "id": "upsell", "name": "단골 만들기", "desc": "지금 줄 선 손님 모두가 팁을 주고 가요.", "lockFast": true, "tipMulTeam3": 2 },
+      "weakness": { "id": "firstjob", "name": "인생 첫 알바", "desc": "호흡이 다른 크루보다 늦게 맞아요.", "teamworkAt": [7, 15, 30] },
+      "synergy": ["service", "delivery"],
+      "repairByTech": { "sec": 8 }
+    },
+    "gwancheol": {
+      "specialty": { "id": "hold", "name": "잠시만요, 손님", "desc": "줄 선 손님 모두가 12초 더 기다려 주고, 10초 동안 인내가 줄지 않아요.", "patienceAdd": 12, "freeze": 10, "freezeTeam3": 15 },
+      "weakness": { "id": "overwork", "name": "쉬지를 않아요", "desc": "사흘 연속 같이 일하면 그날은 특기를 못 써요.", "streakLimit": 3 },
+      "synergy": ["service", "assemble"]
+    }
+  },
+  "riders": {
+    "daeheon": {
+      "style": { "id": "single", "name": "한 건씩 빠르게", "desc": "여유 있게 보내면 급행 팁이 붙어요. 호흡 1부터는 배달이 한 번에 한 건만 들어와요.", "maxPending": 1, "expressFrac": 0.6, "expressTip": 500, "expressTipTeam2": 700, "flowFromLevel": 1 },
+      "synergy": ["delivery"]
+    },
+    "taebeom": {
+      "style": { "id": "bundle", "name": "묶음 배달", "desc": "배달 두 건을 6초 안에 연달아 보내면 묶음 팁이 붙어요. 호흡 1부터는 배달이 두 건씩 붙어서 들어와요.", "pairChance": 0.5, "bundleWait": 6, "bundleTip": 800, "bundleMax": 2, "bundleMaxTeam2": 3, "flowFromLevel": 1 },
+      "synergy": ["delivery"]
+    }
+  },
+  "teamwork": {
+    "partnerAt": [5, 12, 25],
+    "riderAt": [5, 12, 25],
+    "partnerBonus": [
+      { "level": 1, "desc": "도움 게이지가 절반 찬 채로 시작해요.", "helpStart": 0.5 },
+      { "level": 2, "desc": "특기를 하루에 두 번 쓸 수 있어요.", "chargesAdd": 1 },
+      { "level": 3, "desc": "특기가 한층 좋아져요.", "specialtyPlus": true }
+    ],
+    "riderBonus": [
+      { "level": 1, "desc": "배달 지원 경험치가 20% 더 쌓여요.", "deliveryXpMul": 1.2 },
+      { "level": 2, "desc": "그 라이더의 배달 방식이 한층 좋아져요.", "stylePlus": true },
+      { "level": 3, "desc": "배달 손님이 10% 더 기다려 줘요.", "deliveryPatienceMul": 1.1 }
+    ]
+  }
+}

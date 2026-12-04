@@ -41,18 +41,20 @@ export function drive(page: Page, opts: { until?: string; maxSteps: number; want
     type Vn = { nodes: { c?: { flag?: string }[] }[]; i: number };
     const game = window.game!, playKeys = ['KeyB', 'KeyQ', 'KeyW', 'KeyR', 'KeyT', 'KeyQ', 'Digit1', 'KeyA', 'KeyS', 'KeyD', 'KeyX', 'Digit2', 'KeyF', 'Space', 'Digit3', 'Digit4', 'KeyH', 'KeyG'];
     const scenes: string[] = [game.scene];
-    let steps = 0, n = 0;
+    let steps = 0, n = 0, tries = 0, since = 0;
+    const limitOf = (sc: string) => (sc === 'play' ? 60000 : sc === 'event' ? 20000 : 4000); // 같은 장면에 이만큼 넘게 머물면 멈춘 것
     while (steps < maxSteps && game.scene !== until) {
       const sc = game.scene; n++;
       let key = 'Enter';
       if (sc === 'event') {
         const vn = (game.state as { vn: Vn }).vn, node = vn.nodes[vn.i];
         if (node && node.c) { const k = wantFlag ? node.c.findIndex(o => o.flag === wantFlag) : avoidFlag ? node.c.findIndex(o => o.flag !== avoidFlag) : -1; key = 'Digit' + ((k < 0 ? 0 : k) + 1); } else key = 'Space';
-      } else if (sc === 'play') key = playKeys[n % playKeys.length];
-      else if (sc === 'pick' || sc === 'after') key = 'Digit1';
+      } else if (sc === 'play') key = (game.state as { d: { modal?: unknown } }).d.modal ? 'Digit1' : playKeys[n % playKeys.length]; // 사건 창이 떠 있으면 첫째 선택지
+      else if (sc === 'pick' || sc === 'after') key = 'Digit' + (1 + (tries++ % 4)); // 첫째부터, 안 눌리면(결근한 크루) 다음 번호
       else if (sc === 'tutor') key = 'Escape';
       game.press(key);
-      for (let i = 0; i < 6 && game.scene !== until; i++) { game.step(1, false); steps++; if (game.scene !== scenes[scenes.length - 1]) scenes.push(game.scene); }
+      for (let i = 0; i < 6 && game.scene !== until; i++) { game.step(1, false); steps++; since++; if (game.scene !== scenes[scenes.length - 1]) { scenes.push(game.scene); since = 0; tries = 0; } }
+      if (since > limitOf(game.scene)) throw new Error(`멈춤: ${game.scene} 장면에 ${since}스텝 머묾`);
     }
     game.step(0, true); // 마지막 모습을 한 번 그려 본다 (그리다 나는 오류도 잡힌다)
     return { scenes, steps };

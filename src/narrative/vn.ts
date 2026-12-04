@@ -14,6 +14,11 @@ import { fill } from './text';
 import { vnChoiceY } from '../render/vn-layout';
 import * as pick from '../game/story';
 import { gradeAtLeast } from '../game/rating';
+import { castOf, resolveAuto, resolveChoice } from '../game/incidents';
+import { dateCost, giveGift } from '../game/economy';
+import { shiftDef } from '../game/progression';
+import { GU, PROGRESSION, SHOP, applyOutcome, ensurePlan, fmt, pp, shopText, incDef, incInfo, incSay, rankName, recordIncident, todayPlan } from '../shop/growth';
+import { won } from '../render/art';
 // 이야기 장면의 진행과 하루의 흐름
 // ---- 이야기 장면 (마감 후 이벤트) ----------------------------------------------------------
 export const vnPref = { auto: false }; // '자동' 은 장면이 바뀌어도 켜 둔 대로 간다
@@ -64,6 +69,8 @@ export function vnChoose(k: Loose) {
   }
   if (o.sta) sv.stamina = Math.min(5, sv.stamina + o.sta);
   if (o.flag) sv.flags[o.flag] = true;
+  if (o.affTo) for (const id of Object.keys(o.affTo)) if (sv.aff[id] !== undefined) sv.aff[id] += o.affTo[id]; // 여러 크루의 호감도가 오르는 선택지 (회식)
+  if (o.run) o.run(); // 엔진이 만든 선택지(사건)의 결과
   v.nodes.splice(v.i, 1, ...o.then.map((x: Loose) => ({ ...x })));
   sfx.choice(); events.push('choice');
   enterNode();
@@ -75,9 +82,20 @@ export function pickScene(pool: Loose, id: string, seenMap: Loose) {
 export function nextStory(id: string) { return pick.nextStory<Loose>(STORY.events[id], G.state.save.seen[id], relIdx(G.state.save.aff[id])); } // 지금 볼 수 있는 다음 긴 이야기
 export function lockedStory(id: string) { return pick.lockedStory<Loose>(STORY.events[id], G.state.save.seen[id], relIdx(G.state.save.aff[id])); } // 다음 이야기가 있지만 관계가 모자라다
 function sceneTail(id: string, before: Loose, ev: Loose, extra?: Loose, done = endDay) { // 장면이 끝난 뒤: 호감도와 속마음을 보여 주고 하루(또는 주말)를 닫는다
-  const sv = G.state.save, v = G.state.vn, cr = STORY.crew[id], R = STORY.rel, after = relIdx(sv.aff[id]);
+  const sv = G.state.save, v = G.state.vn, cr = STORY.crew[id], R = STORY.rel;
+  // 사 둔 선물이 있으면 장면 끝에 건넨다 (설계 3.4): 호감도, 받은 선물의 기억, 가장 좋아하는 선물이면 표시
+  const gift: Loose[] = [], g = giveGift(id, sv, SHOP.gifts);
+  if (g) {
+    const S = GU().shop, item = SHOP.gifts.items.find(x => x.id === g.itemId), re = STORY.growth && STORY.growth.gift && STORY.growth.gift[id] && STORY.growth.gift[id][g.kind];
+    sv.gifts = g.gifts; sv.giftPending = g.giftPending; sv.aff[id] += g.aff; v.gain += g.aff; if (g.flag) sv.flags[g.flag] = true;
+    const give = STORY.growth && STORY.growth.gift && STORY.growth.gift.give; // 건네는 지문 (작성 담당), 없으면 화면 글자
+    gift.push({ n: (typeof give === 'string' && give ? fmt(give, { item: item ? shopText(item).name : '선물' }) : fmt(S.gave, { name: pp(item ? shopText(item).name : '선물', '을', '를') })) + ' ' + (g.kind === 'favorite' ? S.gaveFav : g.kind === 'liked' ? S.gaveLiked : g.kind === 'again' ? S.gaveAgain : S.gavePlain) });
+    if (Array.isArray(re)) for (const n of re) { if (n && typeof n === 'object') gift.push(n); else if (typeof n === 'string') { gift.push({ s: id, t: n, f: 'smile' }); break; } }
+    else if (typeof re === 'string' && re) gift.push({ s: id, t: re, f: 'smile' });
+  }
+  const after = relIdx(sv.aff[id]);
   const change = after !== before ? `${R[before].e} ${R[before].label} → ${R[after].e} ${R[after].label}` : `${R[after].e} ${R[after].label}`;
-  const tail = [{ n: `${cr.name} 호감도 +${v.gain} · ${change}` }].concat(extra ? [{ n: extra }] : [], [{ n: `${cr.name}의 속마음: "${cr.mind[after]}"` }]);
+  const tail: Loose[] = [{ n: `${cr.name} 호감도 +${v.gain} · ${change}` }].concat(extra ? [{ n: extra }] : [], gift, [{ n: `${cr.name}의 속마음: "${cr.mind[after]}"` }]);
   const seen = v.owner === id ? v.affSeen : sv.aff[id]; // 방금 끝난 장면에서 관계 표시가 보여 주던 호감도
   startVN({ id: ev.id, loc: ev.loc, place: ev.place, nodes: tail }, id, done);
   G.state.vn.shown = id; G.state.vn.face = after > before ? 'shy' : 'neutral';
@@ -101,20 +119,27 @@ export function startDate(id: string, type: Loose, byMe: Loose) { // 퇴근 후 
   const sv = G.state.save, D = STORY.dates[id][type], cr = STORY.crew[id], key = id + ':' + type, first = !sv.dates[key];
   const tname = STORY.dateTypes.find((t: Loose) => t.id === type).name, before = relIdx(sv.aff[id]);
   const pre = byMe ? [{ s: id, t: cr.accept, tb: cr.acceptB, f: 'smile' }] : [];
-  const ev = { id: 'date_' + id + '_' + type, loc: D.loc, place: D.place, nodes: pre.concat(D.nodes) };
+  const covered = dateCost(type, !!byMe, sv.wallet, SHOP.dateCost).covered, tr = STORY.growth && STORY.growth.date && STORY.growth.date.treated && STORY.growth.date.treated[id];
+  const ev = { id: 'date_' + id + '_' + type, loc: D.loc, place: D.place, nodes: pre.concat(D.nodes, covered && Array.isArray(tr) ? tr : []) }; // 내 지갑이 모자라 그 크루가 낸 날은 마지막에 그 한마디
   startVN(ev, id, () => {
     const g = first ? tune.affDate : tune.affDateAgain, sta = type === 'meal' ? tune.dateStaMeal : type === 'drink' ? tune.dateStaDrink : 0;
     sv.aff[id] += g; G.state.vn.gain += g; sv.dates[key] = (sv.dates[key] || 0) + 1;
     sv.stamina = clamp(sv.stamina + sta, 1, 5);
-    sceneTail(id, before, ev, `${tname} 약속을 다녀왔어요.` + (sta > 0 ? ' 든든하게 먹어서 체력 +1' : sta < 0 ? ' 내일은 조금 피곤할 거예요. 체력 -1' : ''));
+    const cost = dateCost(type, !!byMe, sv.wallet, SHOP.dateCost); // 약속 비용: 지갑이 모자라면 있는 만큼만 내고 약속은 그대로 간다
+    sv.wallet -= cost.pay; if (cost.covered) sv.flags['treated_by_' + id] = true;
+    const paid = cost.pay > 0 ? ' ' + fmt(GU().shop.datePaid, { won: won(cost.pay) }) : '', cov = cost.covered ? ' ' + fmt(GU().shop.dateCovered, { name: pp(cr.name, '이', '가') }) : '';
+    sceneTail(id, before, ev, `${tname} 약속을 다녀왔어요.` + paid + cov + (sta > 0 ? ' 든든하게 먹어서 체력 +1' : sta < 0 ? ' 내일은 조금 피곤할 거예요. 체력 -1' : ''));
   });
 }
 export function startBefore(id: string) { // 출근 전: 파트너와의 짧은 장면. 며칠에 한 번은 오늘의 라이더와 마주친다. 끝나면 영업 시작
+  if (!id) { G.scene = 'play'; return; } // 혼자 근무: 바로 영업
   const sv = G.state.save, rid = G.state.d.rider, rc = STORY.crew[rid];
   let who = id, ev = null;
   if (totalDay(sv) % tune.beforeRiderEvery === 0) { ev = pickScene(STORY.before[rid], rid, sv.before); if (ev) who = rid; }
   if (!ev) ev = pickScene(STORY.before[id], id, sv.before);
   if (!ev) { G.scene = 'play'; return; }
+  const tr = sv.flags.treat_day === totalDay(sv) && STORY.growth && STORY.growth.treat && STORY.growth.treat[who]; // 야식을 쏜 날: 장면 앞에 그 크루의 인사
+  if (Array.isArray(tr)) { delete sv.flags.treat_day; ev = { ...ev, nodes: tr.concat(ev.nodes) }; }
   const tail = who === id ? (rc.hello ? [{ s: rid, t: rc.hello[Math.min(2, relIdx(sv.aff[rid]))], f: 'work' }] : []) : [{ s: id, t: STORY.crew[id].work.start, f: 'work' }]; // 장면에 없던 쪽이 마지막에 한마디
   startVN({ ...ev, nodes: ev.nodes.concat(tail) }, who, () => { sv.before[ev.id] = (sv.before[ev.id] || 0) + 1; G.scene = 'play'; });
 }
@@ -131,7 +156,7 @@ export function startWeekend(id: string) { // 주말 약속: 호감 단계의 �
   });
 }
 export function openAfter() { // 정산 뒤: 누구와 시간을 보낼지 고른다. 오늘 같이 일한 파트너와 라이더가 있다
-  const sv = G.state.save, sum = G.state.sum, present = [sum.partner, sum.rider];
+  const sv = G.state.save, sum = G.state.sum, present = [sum.partner, sum.rider].filter(Boolean);
   let request = null;
   for (const id of present) {
     const k = relIdx(sv.aff[id]);
@@ -141,12 +166,14 @@ export function openAfter() { // 정산 뒤: 누구와 시간을 보낼지 고�
     request = { id, type: pool[Math.floor(rng() * pool.length)].id }; sv.flags['asked_' + id] = true;
     break;
   }
-  G.state.after = { present, request, mode: 'main', who: null, said: null };
+  const hd = sum.plan ? incDef(sum.plan.incident) : null;
+  G.state.after = { present, request, mode: 'main', who: null, said: null, hoesik: hd && hd.timing === 'after' ? hd.id : null };
   G.scene = 'after';
 }
 export function afterActs(): Loose[] { // 지금 고를 수 있는 것들
   const a = G.state.after, sv = G.state.save, out = [], can = a.present.filter((id: Loose) => relIdx(sv.aff[id]) >= 1);
   if (a.mode === 'main') {
+    if (a.hoesik) out.push({ id: 'hoesik', kind: 'hoesik' });
     a.present.forEach((id: Loose, i: Loose) => out.push({ id: 'ev' + i, kind: 'event', who: id }));
     if (a.request) out.push({ id: 'yes', kind: 'request', who: a.request.id });
     if (can.length) out.push({ id: 'invite', kind: 'invite' });
@@ -158,16 +185,88 @@ export function afterActs(): Loose[] { // 지금 고를 수 있는 것들
   return out;
 }
 function endDay() {
-  const sv = G.state.save;
-  sv.count[G.state.sum.partner]++;
+  const sv = G.state.save, sum = G.state.sum, hd = sum.plan ? incDef(sum.plan.incident) : null;
+  if (hd && hd.timing === 'after' && sum.plan.choice === null) { recordIncident(hd, null, sum.plan.param); sum.plan.choice = '-'; sv.flags.hoesik_missed_day = totalDay(sv) + 1; } // 회식에 가지 않았다: 다음 근무에 파트너가 어제 얘기를 한다
+  if (sum.partner) sv.count[sum.partner]++;
   G.state.after = null;
-  sv.stamina = clamp(sv.stamina - tune.staminaDayCost + tune.staminaSleep, 1, 5);
+  sv.stamina = clamp(sv.stamina - (tune.staminaDayCost + shiftDef(sum.len || 'normal', PROGRESSION).staminaCostAdd) + tune.staminaSleep, 1, 5); // 짧은 근무는 덜 지친다
   sv.day++; persist();
-  G.scene = sv.day > tune.weekDays ? 'results' : 'pick';
+  if (sv.day > tune.weekDays) G.scene = 'results'; else goMorning();
+}
+/**
+ * 하루의 시작 (설계 3.0): 오늘의 계획을 세우고, 장면으로 시작하는 사건(돌아온 날)이 있으면 그것부터, 2일차부터는 '오늘의 근무', 1일차는 바로 파트너 선택.
+ */
+export function goMorning() {
+  const sv = G.state.save, plan = ensurePlan(), def = incDef(plan.incident);
+  if (def && def.timing === 'scene' && plan.choice === null) { // 선택지 없는 사건: 짧은 장면과 자동 결과
+    const who = plan.param.who || plan.param.absent || null, cr = who ? STORY.crew[who] : null, info = incInfo(def.id), fb = GU().incFallback[def.id] || {};
+    const sc = STORY.incidents && STORY.incidents[def.id] && STORY.incidents[def.id].scene, lines = Array.isArray(sc) ? sc : sc && who ? sc[who] : null;
+    const nodes: Loose[] = Array.isArray(lines) && lines.length ? lines : [{ n: fmt(fb.scene || info.notice, { name: cr ? pp(cr.name, '이', '가') : '', who: cr ? cr.name : '' }) }];
+    plan.choice = '-';
+    startVN({ id: 'inc_' + def.id, loc: 'crewroom', place: GU().payday.promoPlace, nodes }, who, () => {
+      applyOutcome(resolveAuto(def, plan.param, sv.inc, sv.flags), null, plan.param.rider || null);
+      recordIncident(def, null, plan.param);
+      G.scene = totalDay(sv) >= 2 ? 'brief' : 'pick';
+    });
+    if (who) { G.state.vn.shown = who; G.state.vn.face = 'smile'; }
+    return;
+  }
+  if (sv.flags.v5_migrated && !sv.flags.v5_hello && Array.isArray(STORY.growth && STORY.growth.v5hello)) { // 예전(v4) 저장을 처음 이어 할 때: 직급·급여 명세가 생긴 것을 알리는 짧은 장면, 한 번만
+    sv.flags.v5_hello = true;
+    startVN({ id: 'v5_hello', loc: 'crewroom', place: GU().payday.promoPlace, nodes: STORY.growth.v5hello }, 'seongdo', () => { G.scene = totalDay(sv) >= 2 ? 'brief' : 'pick'; });
+    return;
+  }
+  G.scene = totalDay(sv) >= 2 ? 'brief' : 'pick';
+}
+const flt = (nodes: Loose): Loose[] => { const fl = G.state.save.flags; return (Array.isArray(nodes) ? nodes : []).filter((n: Loose) => (!n.if || fl[n.if]) && (!n.ifnot || !fl[n.ifnot])); };
+/**
+ * 회식 (마감 후, 여럿이 나오는 장면): 모이는 장면 → 옆자리 고르기 → 2차 고르기. 화자가 바뀔 때마다 스탠딩이 바뀐다. 끝나면 하루를 닫는다.
+ * 문장은 STORY.incidents.hoesik (세 편을 겪은 횟수로 돌려 쓴다), 없으면 안내 요약으로 대신한다.
+ */
+export function startHoesik() {
+  const sv = G.state.save, sum = G.state.sum, plan = sum.plan, def = incDef(plan.incident)!, A = GU().after, info = incInfo(def.id), W: Loose = (STORY.incidents && STORY.incidents[def.id]) || {};
+  const cast = castOf(def, plan.param, sum.partner, sum.rider), picks: string[] = [];
+  const eds: Loose[] = Array.isArray(W.editions) && W.editions.length ? W.editions : [W], ed = eds[(sv.inc.count[def.id] || 0) % eds.length] || {};
+  const of = (m: Loose, id: string): Loose[] => flt(m && m[id]);
+  const pick = (cid: string, extra: Record<string, string>) => () => { picks.push(cid); applyOutcome(resolveChoice(def, cid, { ...plan.param, ...extra }, sv.flags), sum.partner, sum.rider, cast); };
+  const open = def.choices.filter(c => !c.pick && (!c.need || c.need.wallet === undefined || sv.wallet >= c.need.wallet));
+  const pairKey = ed.pair ? Object.keys(ed.pair).find(k => k.split('_').every(id => cast.includes(id))) : null;
+  const seatOf = (id: string): Loose[] => { // 옆자리 장면: 관계 단계에 맞는 것 (그 단계 이하에서 가장 높은 것)
+    const list: Loose[] = (W.seat && W.seat[id]) || [], k = relIdx(sv.aff[id]), ok = list.filter(x => (x.rel || 0) <= k).sort((a, b) => (b.rel || 0) - (a.rel || 0))[0];
+    const nodes = flt(ok && ok.nodes);
+    return nodes.length ? nodes : [{ s: id, t: STORY.crew[id].accept, tb: STORY.crew[id].acceptB, f: 'smile' }];
+  };
+  const after = (cid: string): Loose[] => { // 2차 선택의 뒤
+    const r = info.choice(cid).result;
+    if (cid === 'home') return flt(W.home && W.home.open).concat(cast.slice(0, 2).flatMap(id => of(W.home, id)), r ? [{ n: r }] : []);
+    const m = cid === 'secondTreat' ? W.treat : ed.second, lines = cast.slice(0, 3).flatMap(id => of(m, id));
+    return lines.length ? lines : [{ n: r || A.hoesikEnd }];
+  };
+  const nodes: Loose[] = (flt(ed.open).length ? flt(ed.open) : [{ n: (GU().incFallback[def.id] || {}).scene || info.notice }]).concat(
+    cast.flatMap(id => of(ed.arrive, id)), pairKey ? flt(ed.pair[pairKey]) : [], sv.flags.promo_party ? cast.slice(0, 2).flatMap(id => of(W.promo, id)) : [],
+    flt(W.seatAsk).length ? flt(W.seatAsk) : [{ n: A.seatQ }],
+    [{ c: cast.slice(0, 3).map(id => ({ t: fmt(A.seat, { name: STORY.crew[id].name }), run: pick('seat', { pick: id }), then: seatOf(id) })) }],
+    flt(W.secondAsk).length ? flt(W.secondAsk) : [{ n: A.secondQ }],
+    [{ c: open.slice(0, 3).map(c => ({ t: info.choice(c.id).label, run: pick(c.id, {}), then: after(c.id) })) }],
+    [{ n: A.hoesikEnd }]);
+  startVN({ id: 'inc_' + def.id, loc: ed.loc || W.loc || 'bar', place: ed.place || W.place || A.hoesikPlace, nodes }, null, () => { recordIncident(def, picks, plan.param); plan.choice = picks.join('+') || '-'; endDay(); });
+}
+/** 승진 장면 (급여와 심사 뒤): 점장의 말은 지문으로, 이어서 가까운 크루 셋이 한마디씩. 끝나면 done. */
+export function startPromotion(rank: number, done: () => void) {
+  const sv = G.state.save, T = GU().payday, id = PROGRESSION.ranks[rank].id, W = STORY.growth && STORY.growth.promote;
+  const one = (x: Loose) => (Array.isArray(x) ? x[0] : x);
+  const top = CREW_IDS.slice().sort((a, b) => sv.aff[b] - sv.aff[a]).slice(0, 3);
+  const boss = flt(W && W.boss && W.boss[id]);
+  const nodes: Loose[] = boss.length ? boss.slice() : [{ n: fmt(T.promoBoss, { name: sv.name, rank: rankName(rank) }) }];
+  for (const c of top) {
+    const x = W && W.cheer && W.cheer[c] && W.cheer[c][id], lines = Array.isArray(x) ? flt(x.filter((n: Loose) => n && typeof n === 'object')) : [];
+    if (lines.length) nodes.push(...lines); else nodes.push(typeof one(x) === 'string' && one(x) ? { s: c, t: one(x), f: 'smile' } : { n: fmt(T.promoCheer, { name: pp(STORY.crew[c].name, '이', '가') }) });
+  }
+  startVN({ id: 'promote_' + id, loc: 'crewroom', place: T.promoPlace, nodes }, null, done);
 }
 export function nextWeek() { // 주말을 쉬고 다음 주로
   const sv = G.state.save;
   sv.week++; sv.day = 1; sv.grades = []; sv.sales = 0; sv.stamina = tune.staminaStart; persist();
   G.curSeason = seasonOf(sv);
-  G.scene = 'pick';
+  goMorning();
 }

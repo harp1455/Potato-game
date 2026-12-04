@@ -12,9 +12,9 @@ test('새 게임 → 인트로 → 바로 일하기 → 파트너 선택 → 출
   const errors = watchErrors(page);
   await openGame(page);
   await press(page, 'Enter'); // 새 게임
-  expect(await sceneOf(page)).toBe('event'); // 인트로
+  expect(await sceneOf(page)).toBe('diff'); // 난이도 고르기 (보통이 골라져 있다)
   const r = await drive(page, { until: 'play', maxSteps: LIMIT, avoidFlag: TUT }); // 성도의 연습 제안을 받지 않는다
-  expect(r.scenes).toEqual(['event', 'pick', 'event', 'play']); // 인트로 → 파트너 선택 → 출근 전 장면 → 영업
+  expect(r.scenes).toEqual(['diff', 'event', 'pick', 'event', 'play']); // 난이도 → 인트로 → 파트너 선택 → 출근 전 장면 → 영업
   const s = await state(page);
   expect(s.save.week).toBe(1);
   expect(s.save.day).toBe(1);
@@ -30,7 +30,7 @@ test('새 게임 → 인트로 → 연습 → 건너뛰기 → 파트너 선택 
   await openGame(page);
   await press(page, 'Enter');
   const toTutor = await drive(page, { until: 'tutor', maxSteps: LIMIT, wantFlag: TUT }); // 성도의 제안을 받는다
-  expect(toTutor.scenes).toEqual(['event', 'tutor']);
+  expect(toTutor.scenes).toEqual(['diff', 'event', 'tutor']);
   await press(page, 'Escape'); // 한 번 누르면 물어본다
   expect(await sceneOf(page)).toBe('tutor');
   await press(page, 'Escape'); // 다시 누르면 건너뛴다
@@ -60,9 +60,9 @@ test('영업 하루를 끝까지 돌리면 정산에 닿는다', async ({ page }
   expect(s.sum!.score).toBeGreaterThanOrEqual(0);
   expect(s.sum!.score).toBeLessThanOrEqual(100);
   expect(s.sum!.partner).toBe(s.d!.partner);
-  // 정산을 넘기면 마감 후 화면, 이야기를 보고 나면 다음 날의 파트너 선택
+  // 정산을 넘기면 마감 후 화면, 이야기를 보고 나면 다음 날 아침의 브리핑을 거쳐 파트너 선택
   const next = await drive(page, { until: 'pick', maxSteps: LIMIT });
-  expect(next.scenes).toEqual(['settle', 'after', 'event', 'pick']);
+  expect(next.scenes).toEqual(['settle', 'after', 'event', 'brief', 'pick']);
   const after = await state(page);
   expect(after.save.day).toBe(2);
   expectNoErrors(errors);

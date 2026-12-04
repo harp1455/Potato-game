@@ -2,6 +2,9 @@
 // 브라우저 API 를 직접 쓰지 않는다: 저장소는 StorageLike 로 받는다(게임은 localStorage, 테스트는 메모리).
 // 게임 쪽 연결(G.state.save, 안내 띠)은 save.ts 가 한다.
 import type { SaveData } from '../core/types';
+import { DIFFICULTY_IDS, STATION_IDS } from '../game/growth-types';
+import type { ProgressionData } from '../game/growth-types';
+import { migrateGrowth } from '../game/progression';
 
 /** 저장소 어댑터: localStorage 가 이 모양이다. 세 함수 모두 던질 수 있다(용량 초과, 접근 거부). */
 export interface StorageLike {
@@ -23,7 +26,7 @@ export interface Envelope {
 }
 
 /** 지금의 스키마 버전. state.save.v 와 같다. */
-export const SCHEMA_V = 4;
+export const SCHEMA_V = 5;
 /** 슬롯 수. 슬롯 번호는 1 부터. */
 export const SLOT_COUNT = 3;
 /** 옛 저장(봉투 없는 한 칸)의 키와, 이관할 때 원본을 남기는 키. */
@@ -34,6 +37,13 @@ export const LEGACY_V = 3;
 const META_KEY = 'golden-bun/meta';
 const EXPORT_PREFIX = 'GBSAVE1:';
 const MAX_IMPORT = 2_000_000; // 가져오기 문자열의 상한 (글자 수)
+const NESTED = ['xp', 'rideCount', 'pay', 'wear', 'bought', 'streak', 'review', 'inc', 'weekly']; // 안쪽 키까지 빈 저장의 값으로 채우는 칸
+const SHIFTS = ['normal', 'short'];
+/** 지갑의 상한(원). 24주에 500만 원 남짓이 쌓이므로 넉넉히 잡았다: 이보다 크면 변조된 저장으로 본다. */
+export const WALLET_MAX = 1e9;
+/** 구역 하나의 숙련 경험치 상한. 마지막 레벨(data/progression.json levelXp)의 백 배쯤. */
+export const XP_MAX = 1e7;
+const MAX_RANK = 5; // 직급 데이터를 받지 못했을 때의 상한 (data/progression.json 의 ranks 는 여섯)
 const OLD_STORY_LEN = 4; // v4 부터 seen 은 긴 이야기만 센다. 그 전 저장은 일상 장면까지 세었다
 
 /** 슬롯의 키. */
@@ -78,7 +88,9 @@ export interface SlotInfo {
 }
 
 /** 버전 v 의 내용을 v + 1 로 바꾼다. */
-export type Migration = (old: SaveData, ctx: { crewIds: string[] }) => SaveData;
+export type Migration = (old: SaveData, ctx: MigrationContext) => SaveData;
+/** 이관이 받는 것: 크루, 한 주의 영업일, 라이더, 직급·숙련 데이터(없으면 4 → 5 를 할 수 없다). */
+export interface MigrationContext { crewIds: string[]; weekDays: number; riders: string[]; progression: ProgressionData | null }
 
 /** 기본 마이그레이션 체인. migrations[v] 가 v → v + 1. */
 export const MIGRATIONS: Record<number, Migration> = {
@@ -88,6 +100,17 @@ export const MIGRATIONS: Record<number, Migration> = {
     for (const id of crewIds) seen[id] = Math.min(typeof seen[id] === 'number' ? seen[id] : 0, OLD_STORY_LEN);
     if (!isObj(s.flags)) s.flags = {};
     s.flags.tut_done = true;
+    return s;
+  },
+  // 4 → 5: 성장 필드. 끝낸 근무일만큼 직급·경험치·지갑을 인정한다 (설계 4.10). 나머지 새 칸은 빈 저장의 값으로 채워진다.
+  // 첫 브리핑 전의 안내(v5_hello)는 세우지 않은 채로 둔다: 그 장면이 한 번 나오고 세운다
+  4: (s, ctx) => {
+    if (!ctx.progression) throw new Error('progression');
+    const int = (x: unknown) => (Number.isInteger(x) && (x as number) >= 1 ? (x as number) : 1);
+    const g: Record<string, unknown> = migrateGrowth({ name: typeof s.name === 'string' ? s.name : '', week: int(s.week), day: int(s.day), total: fin(s.total) ? s.total : 0 }, ctx.weekDays, ctx.riders, ctx.progression);
+    for (const k of Object.keys(g)) if (s[k] === undefined) s[k] = g[k];
+    if (!isObj(s.flags)) s.flags = {};
+    s.flags.v5_migrated = true; // 첫 브리핑 전에 v5hello 장면을 한 번 보여 준다 (narrative/vn.ts goMorning)
     return s;
   },
 };
@@ -103,6 +126,12 @@ export interface StoreOptions {
   maxDay?: number | (() => number);
   schemaV?: number;
   migrations?: Record<number, Migration>;
+  /** 한 주의 영업일 (4 → 5 이관이 끝낸 근무일을 센다). */
+  weekDays?: number | (() => number);
+  /** 라이더의 id (4 → 5 이관이 같이 뛴 날 수를 나눈다). */
+  riders?: string[];
+  /** 직급·숙련 데이터 (data/progression.json). 저장소는 data/ 를 직접 읽지 않는다: 없으면 v4 이하의 저장은 'invalid' 다. */
+  progression?: ProgressionData | null;
 }
 
 function isObj(x: unknown): x is Record<string, unknown> { return typeof x === 'object' && x !== null && !Array.isArray(x); }
@@ -158,6 +187,8 @@ export function createSaveStore(opt: StoreOptions) {
   const st = opt.storage, crewIds = opt.crewIds, now = opt.now || (() => Date.now());
   const schemaV = opt.schemaV ?? SCHEMA_V, migrations = opt.migrations || MIGRATIONS;
   const maxDay = () => (typeof opt.maxDay === 'function' ? opt.maxDay() : opt.maxDay ?? 6);
+  const weekDays = () => (typeof opt.weekDays === 'function' ? opt.weekDays() : opt.weekDays ?? maxDay() - 1);
+  const maxRank = opt.progression ? opt.progression.ranks.length - 1 : MAX_RANK;
   const okSlot = (slot: number) => Number.isInteger(slot) && slot >= 1 && slot <= SLOT_COUNT;
 
   const get = (key: string): string | null => { if (!st) return null; try { return st.getItem(key); } catch (e) { return null; } };
@@ -178,7 +209,55 @@ export function createSaveStore(opt: StoreOptions) {
       if (!isObj(s[k])) continue;
       for (const id of crewIds) if (s[k][id] === undefined || (lenient && typeof s[k][id] !== 'number')) s[k][id] = 0;
     }
+    // 안쪽 키까지 채우는 칸 (v5 의 성장 필드: 나중에 구역이나 라이더가 늘어도 옛 저장이 읽힌다)
+    for (const k of NESTED) {
+      const b = base[k], m = s[k];
+      if (!isObj(b) || !isObj(m)) continue;
+      for (const id in b) if (m[id] === undefined) m[id] = b[id];
+    }
     return s;
+  }
+
+  /** v5 의 성장 필드 검증 (설계 5절: 범위를 벗어난 저장은 거른다). */
+  function validateGrowth(s: Record<string, unknown>): string | null {
+    const num0 = (x: unknown) => fin(x) && x >= 0;
+    const numMap = (m: unknown) => isObj(m) && Object.values(m).every(fin);
+    const strMap = (m: unknown) => isObj(m) && Object.values(m).every(v => typeof v === 'string');
+    if (!DIFFICULTY_IDS.includes(s.diff as never)) return 'diff';
+    if (!Number.isInteger(s.seedBase)) return 'seedBase';
+    if (!Number.isInteger(s.rank) || (s.rank as number) < 0 || (s.rank as number) > maxRank) return 'rank';
+    for (const k of ['workPts', 'workDays', 'wallet', 'earned']) if (!num0(s[k])) return k;
+    if (!Number.isInteger(s.wallet) || (s.wallet as number) > WALLET_MAX) return 'wallet'; // 지갑은 원 단위 정수
+    if (!isObj(s.xp)) return 'xp';
+    for (const st of STATION_IDS) if (!num0(s.xp[st]) || (s.xp[st] as number) > XP_MAX) return `xp.${st}`;
+    if (!isObj(s.pay)) return 'pay';
+    for (const k of ['base', 'grade', 'tips', 'extra', 'days']) if (!fin(s.pay[k])) return `pay.${k}`;
+    for (const k of ['owned', 'giftWeek', 'rideCount', 'goalsDone']) if (!numMap(s[k])) return k;
+    if (!isObj(s.gifts) || !Object.values(s.gifts).every(numMap)) return 'gifts';
+    if (!strMap(s.giftPending)) return 'giftPending';
+    if (!isObj(s.wear) || !['tag', 'phrase', 'magnet'].every(k => typeof (s.wear as Record<string, unknown>)[k] === 'string')) return 'wear';
+    if (!isObj(s.bought) || !['snackDay', 'shareWeek', 'treatWeek'].every(k => fin((s.bought as Record<string, unknown>)[k]))) return 'bought';
+    if (!isObj(s.streak) || typeof s.streak.partner !== 'string' || !num0(s.streak.n)) return 'streak';
+    if (!isObj(s.review) || !num0(s.review.fails)) return 'review';
+    const inc = s.inc;
+    if (!isObj(inc)) return 'inc';
+    if (!Array.isArray(inc.log) || inc.log.length > 60 || !inc.log.every(e => isObj(e) && typeof e.id === 'string' && fin(e.day) && (e.choice === null || typeof e.choice === 'string'))) return 'inc.log';
+    for (const k of ['last', 'lastCat', 'count']) if (!numMap(inc[k])) return `inc.${k}`;
+    if (!num0(inc.streak) || !num0(inc.quiet)) return 'inc.streak';
+    if (!Array.isArray(inc.queue) || !inc.queue.every(e => isObj(e) && typeof e.id === 'string' && fin(e.day) && (e.param === undefined || strMap(e.param)))) return 'inc.queue';
+    const t = s.today;
+    if (t !== null) {
+      if (!isObj(t) || !Number.isInteger(t.day)) return 'today';
+      if (!Array.isArray(t.goals) || t.goals.some(g => typeof g !== 'string')) return 'today.goals';
+      if (!strMap(t.param) || !fin(t.at) || !SHIFTS.includes(t.len as string)) return 'today';
+      for (const k of ['incident', 'choice', 'goal', 'promo', 'rider']) if (t[k] !== null && typeof t[k] !== 'string') return `today.${k}`;
+      if (t.rider !== null && opt.riders && opt.riders.length && !opt.riders.includes(t.rider as string)) return 'today.rider'; // 없는 라이더면 파트너를 고를 때 멈춘다
+    }
+    const w = s.weekly;
+    if (!isObj(w) || !(w.focus === null || typeof w.focus === 'string') || typeof w.launch !== 'boolean' || !num0(w.targetSold) || !num0(w.riderSwaps)) return 'weekly';
+    if (s.lastGoal !== null && typeof s.lastGoal !== 'string') return 'lastGoal';
+    if (!SHIFTS.includes(s.lastLen as string)) return 'lastLen';
+    return null;
   }
 
   /** 형식 검증: 틀린 곳의 이름을 돌려준다. 맞으면 null. */
@@ -202,7 +281,7 @@ export function createSaveStore(opt: StoreOptions) {
     }
     if (!Array.isArray(s.grades) || s.grades.some(g => typeof g !== 'string')) return 'grades';
     for (const k of ['sales', 'total', 'stamina']) if (!fin(s[k])) return k;
-    return null;
+    return validateGrowth(s);
   }
 
   /** from 버전의 내용을 지금 버전으로 올리고, 빈 칸을 채우고, 검증한다. */
@@ -215,7 +294,7 @@ export function createSaveStore(opt: StoreOptions) {
       for (let v = from; v < schemaV; v++) {
         const m = migrations[v];
         if (!m) return { ok: false, reason: 'invalid', detail: `migration ${v}` };
-        s = m(s, { crewIds });
+        s = m(s, { crewIds, weekDays: weekDays(), riders: opt.riders || [], progression: opt.progression || null });
         if (!isObj(s)) return { ok: false, reason: 'invalid', detail: `migration ${v}` };
       }
       s.v = schemaV;

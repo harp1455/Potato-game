@@ -1,0 +1,425 @@
+{
+  "_doc": "지갑으로 사는 것. 지갑은 가게 매출과 별개다. 규칙은 src/game/economy.ts, 설계는 design/gdd/growth-and-incidents.md 3.4절. 이름과 설명은 화면에 그대로 나오므로 npm run check:content 가 본다.",
+  "snacks": {
+    "perDay": 1,
+    "items": [
+      {
+        "id": "gimbap",
+        "name": "삼각김밥",
+        "price": 4000,
+        "stamina": 1,
+        "desc": "체력이 1 올라요."
+      },
+      {
+        "id": "lunchbox",
+        "name": "든든한 도시락",
+        "price": 12000,
+        "stamina": 2,
+        "desc": "체력이 2 올라요."
+      },
+      {
+        "id": "share",
+        "name": "크루 간식 돌리기",
+        "price": 25000,
+        "stamina": 1,
+        "aff": {
+          "who": "today",
+          "n": 1
+        },
+        "perWeek": 1,
+        "desc": "체력이 1 오르고, 오늘 같이 일하는 크루의 호감도가 1 올라요. 한 주에 한 번."
+      }
+    ]
+  },
+  "treat": {
+    "id": "treat",
+    "name": "야식 쏘기",
+    "price": 60000,
+    "aff": {
+      "who": "all",
+      "n": 1
+    },
+    "perWeek": 1,
+    "flag": "treated",
+    "desc": "크루 모두의 호감도가 1 올라요. 한 주에 한 번."
+  },
+  "gifts": {
+    "perCrewPerWeek": 1,
+    "aff": {
+      "plain": 1,
+      "liked": 2,
+      "favorite": 3,
+      "favoriteAgain": 2,
+      "repeatPenalty": 1,
+      "min": 1
+    },
+    "items": [
+      {
+        "id": "dessert",
+        "name": "편의점 디저트",
+        "price": 6000,
+        "tags": [
+          "sweet",
+          "food"
+        ]
+      },
+      {
+        "id": "cake",
+        "name": "조각 케이크",
+        "price": 9000,
+        "tags": [
+          "sweet",
+          "food"
+        ]
+      },
+      {
+        "id": "keyring",
+        "name": "바이크 키링",
+        "price": 12000,
+        "tags": [
+          "ride"
+        ]
+      },
+      {
+        "id": "handcream",
+        "name": "핸드크림",
+        "price": 14000,
+        "tags": [
+          "home",
+          "practical"
+        ]
+      },
+      {
+        "id": "novel",
+        "name": "추리 소설 한 권",
+        "price": 15000,
+        "tags": [
+          "book"
+        ]
+      },
+      {
+        "id": "cookie",
+        "name": "프로틴 쿠키 세트",
+        "price": 16000,
+        "tags": [
+          "health",
+          "sweet"
+        ]
+      },
+      {
+        "id": "towel",
+        "name": "스포츠 타월",
+        "price": 20000,
+        "tags": [
+          "health",
+          "practical"
+        ]
+      },
+      {
+        "id": "yuja",
+        "name": "유자차 세트",
+        "price": 20000,
+        "tags": [
+          "warm",
+          "home"
+        ]
+      },
+      {
+        "id": "grip",
+        "name": "손목 보호대",
+        "price": 24000,
+        "tags": [
+          "health",
+          "practical"
+        ]
+      },
+      {
+        "id": "beans",
+        "name": "핸드드립 원두",
+        "price": 26000,
+        "tags": [
+          "coffee",
+          "warm"
+        ]
+      },
+      {
+        "id": "gloves",
+        "name": "라이딩 장갑",
+        "price": 38000,
+        "tags": [
+          "ride",
+          "practical"
+        ]
+      },
+      {
+        "id": "whisky",
+        "name": "위스키 미니어처 세트",
+        "price": 48000,
+        "tags": [
+          "liquor",
+          "luxury"
+        ]
+      },
+      {
+        "id": "pen",
+        "name": "만년필",
+        "price": 60000,
+        "tags": [
+          "luxury",
+          "practical"
+        ]
+      }
+    ],
+    "taste": {
+      "seongdo": {
+        "likes": [
+          "health",
+          "sweet"
+        ],
+        "favorite": "cookie"
+      },
+      "minjun": {
+        "likes": [
+          "book",
+          "health"
+        ],
+        "favorite": "novel"
+      },
+      "gwangsik": {
+        "likes": [
+          "luxury",
+          "liquor"
+        ],
+        "favorite": "whisky"
+      },
+      "gwancheol": {
+        "likes": [
+          "warm",
+          "home"
+        ],
+        "favorite": "yuja"
+      },
+      "daeheon": {
+        "likes": [
+          "ride",
+          "food"
+        ],
+        "favorite": "gloves"
+      },
+      "taebeom": {
+        "likes": [
+          "coffee",
+          "ride"
+        ],
+        "favorite": "beans"
+      }
+    }
+  },
+  "dateCost": {
+    "coffee": 9000,
+    "walk": 0,
+    "meal": 24000,
+    "drink": 36000,
+    "home": 15000,
+    "night": 12000,
+    "cinema": 30000,
+    "invitedShare": 0.5
+  },
+  "gear": [
+    {
+      "id": "notebook",
+      "name": "메모 수첩",
+      "price": 8000,
+      "needRank": 0,
+      "effect": {
+        "nextIngredient": true
+      },
+      "desc": "다음에 올릴 재료에 '다음' 딱지가 붙고, 조립대를 닫아도 다음 재료를 알려 줘요."
+    },
+    {
+      "id": "umbrella",
+      "name": "접이식 우산",
+      "price": 15000,
+      "needRank": 1,
+      "effect": {
+        "rainLend": true
+      },
+      "desc": "비 오는 날 라이더에게 빌려줄 수 있어요."
+    },
+    {
+      "id": "battery",
+      "name": "보조 배터리",
+      "price": 35000,
+      "needRank": 1,
+      "effect": {
+        "chatTimeAdd": 6
+      },
+      "desc": "근무 중 잡담에 대답할 시간이 6초 늘어요."
+    },
+    {
+      "id": "timer",
+      "name": "손목 타이머",
+      "price": 49000,
+      "needRank": 2,
+      "effect": {
+        "doneAlert": true
+      },
+      "desc": "조립대나 콘 기계를 열어 둬도 다 된 구역을 위쪽에 알려 줘요. 감자튀김은 눌러서 바로 건져요."
+    },
+    {
+      "id": "regulars",
+      "name": "단골 수첩",
+      "price": 12000,
+      "needRank": 3,
+      "effect": {
+        "bitTip": 300
+      },
+      "desc": "한마디 건넨 손님에게 내면 팁이 300원 더 붙어요."
+    },
+    {
+      "id": "insole",
+      "name": "쿠션 깔창",
+      "price": 45000,
+      "needRank": 4,
+      "effect": {
+        "tiredSlow": 1.08
+      },
+      "desc": "지쳤을 때 조리가 덜 느려져요."
+    }
+  ],
+  "cosmetics": {
+    "tag": [
+      {
+        "id": "tag_white",
+        "name": "기본 명찰",
+        "price": 0,
+        "color": "card"
+      },
+      {
+        "id": "tag_brand",
+        "name": "버터 옐로 명찰",
+        "price": 5000,
+        "color": "brandL"
+      },
+      {
+        "id": "tag_mint",
+        "name": "민트 명찰",
+        "price": 5000,
+        "color": "mintL"
+      },
+      {
+        "id": "tag_cherry",
+        "name": "체리 명찰",
+        "price": 5000,
+        "color": "cherryL"
+      },
+      {
+        "id": "tag_sky",
+        "name": "하늘 명찰",
+        "price": 5000,
+        "color": "skyL"
+      }
+    ],
+    "phrase": [
+      {
+        "id": "ph_safe",
+        "name": "오늘도 안전 근무",
+        "price": 0
+      },
+      {
+        "id": "ph_fries",
+        "name": "감자튀김은 타이밍",
+        "price": 4000
+      },
+      {
+        "id": "ph_choco",
+        "name": "초코콘은 단종입니다",
+        "price": 4000
+      },
+      {
+        "id": "ph_peak",
+        "name": "피크타임 생존자",
+        "price": 4000
+      },
+      {
+        "id": "ph_bunny",
+        "name": "버니가 보고 있다",
+        "price": 4000
+      }
+    ],
+    "magnet": [
+      {
+        "id": "mg_none",
+        "name": "자석 없음",
+        "price": 0,
+        "icon": null
+      },
+      {
+        "id": "mg_star",
+        "name": "별 자석",
+        "price": 3000,
+        "icon": "star"
+      },
+      {
+        "id": "mg_bolt",
+        "name": "번개 자석",
+        "price": 3000,
+        "icon": "bolt"
+      },
+      {
+        "id": "mg_coin",
+        "name": "동전 자석",
+        "price": 3000,
+        "icon": "coin"
+      },
+      {
+        "id": "mg_pin",
+        "name": "핀 자석",
+        "price": 3000,
+        "icon": "pin"
+      }
+    ]
+  },
+  "savings": [
+    {
+      "id": "sv_bed",
+      "name": "새 매트리스",
+      "price": 450000,
+      "title": "잘 자는 사람",
+      "flag": "life_bed",
+      "desc": "허리가 편해져요. 누가 물어보면 자랑할 수 있어요."
+    },
+    {
+      "id": "sv_trip",
+      "name": "크루 엠티 경비",
+      "price": 1200000,
+      "title": "엠티 총무",
+      "flag": "life_trip",
+      "desc": "다 같이 놀러 갈 돈을 모아 둬요."
+    },
+    {
+      "id": "sv_scooter",
+      "name": "중고 스쿠터",
+      "price": 1800000,
+      "title": "초보 라이더",
+      "flag": "life_scooter",
+      "desc": "출근길이 달라져요. 라이더들이 한마디씩 할 거예요."
+    },
+    {
+      "id": "sv_room",
+      "name": "이사 보증금",
+      "price": 3000000,
+      "title": "이태원 주민",
+      "flag": "life_room",
+      "desc": "가게 근처로 이사할 돈을 모아요."
+    }
+  ],
+  "nestEgg": {
+    "id": "nest",
+    "name": "비상금 통장",
+    "price": 1000000,
+    "repeat": true,
+    "flagCount": "life_nest",
+    "desc": "100만 원을 따로 떼어 둬요. 넣을 때마다 통장 단계가 올라요."
+  }
+}

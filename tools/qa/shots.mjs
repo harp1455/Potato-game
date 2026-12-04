@@ -23,7 +23,8 @@ const SHOTS = [
   ['title', ''],
   ['slots', act('slots') + steps(30)],
   ['settings', act('back') + steps(40) + act('settings') + steps(40)],
-  ['intro', `window.game.press('Escape'); ${steps(40)} if (__gb.G.scene !== 'title') { __gb.G.scene = 'title'; ${steps(40)} } ${act('start')} ${steps(50)} ${vnAdvance(2)}`],
+  ['diff', `window.game.press('Escape'); ${steps(40)} if (__gb.G.scene !== 'title') { __gb.G.scene = 'title'; ${steps(40)} } ${act('start')} ${steps(50)}`], // 3단계: 새 게임의 난이도 선택
+  ['intro', `window.game.press('Enter'); ${steps(50)} ${vnAdvance(2)}`],
   ['tutor', `${vnSkip()} ${steps(30)} if (__gb.G.scene === 'tutor') { ${steps(120)} }`],
   ['pick', `{ let k = 0; while (__gb.G.scene !== 'pick' && k++ < 200) { window.game.press(__gb.G.scene === 'tutor' ? 'Escape' : 'Space'); window.game.step(10, false); if (__gb.G.scene === 'tutor') { window.game.press('Enter'); window.game.step(10, false); } } } ${steps(60)}`],
   ['before', act('p1') + steps(50) + vnAdvance(1)],
@@ -32,15 +33,52 @@ const SHOTS = [
   ['play-cone', `window.game.press('KeyX'); ${steps(8)} { const G = __gb.G; G.state.save.day = 3; __gb.startDay('minjun'); G.scene = 'play'; } ${steps(60 * 20)} window.game.press('KeyF'); ${steps(30)} window.game.press('Space'); ${steps(30)}`],
   ['play-peak', `window.game.press('KeyX'); ${steps(8)} { let k = 0; const d = __gb.G.state.d; while (d.time < __gb.tune.peak1Start + 3 && k++ < 9000) window.game.step(1, false); } ${steps(20)}`],
   ['pause', `window.game.press('KeyP'); ${steps(30)}`],
-  ['settle', `window.game.press('KeyP'); ${steps(4)} { let k = 0; while (__gb.G.scene === 'play' && k++ < 30000) window.game.step(1, false); } ${steps(200)}`],
-  ['after', `{ const sv = __gb.G.state.save; for (const id in sv.aff) sv.aff[id] = Math.max(sv.aff[id], 12); } window.game.press('Enter'); ${steps(8)} window.game.press('Enter'); ${steps(60)}`],
+  ['settings-game', `${act('settings')} ${steps(40)}`], // 게임 중에 연 설정: 난이도 줄이 켜져 있다
+  ['settle', `window.game.press('Escape'); ${steps(30)} window.game.press('KeyP'); ${steps(4)} { let k = 0; while (__gb.G.scene === 'play' && k++ < 30000) window.game.step(1, false); } ${steps(200)}`],
+  ['settle-growth', `window.game.press('Enter'); ${steps(8)} if (!__gb.G.state.sum.page) { window.game.press('Enter'); } ${steps(150)}`], // 정산 2쪽 '오늘의 성장'
+  ['after', `{ const sv = __gb.G.state.save; for (const id in sv.aff) sv.aff[id] = Math.max(sv.aff[id], 12); } window.game.press('Enter'); ${steps(60)}`],
   ['after-invite', `if (__gb.G.state.after && __gb.G.state.after.request) { ${act('no')} } ${act('invite')} ${steps(40)} { const a = __gb.G.state.after; if (a.mode === 'who') __gb.scenes.after.act('w_' + a.present[0]); } ${steps(40)}`],
   ['date', `{ const a = __gb.G.state.after; __gb.scenes.after.act('k1'); } ${steps(50)} if (__gb.G.scene === 'event') { ${vnAdvance(2)} }`],
   ['event', `if (__gb.G.scene === 'event') { ${vnSkip()} } ${steps(30)} { const G = __gb.G; let k = 0; while (G.scene !== 'after' && k++ < 60000) { const sc = G.scene; window.game.press(sc === 'event' ? (k % 2 ? 'Space' : 'Digit1') : sc === 'pick' ? 'Digit1' : sc === 'play' ? 'KeyQ' : 'Enter'); window.game.step(sc === 'play' ? 60 : 8, false); } G.state.after.mode = 'main'; const i = __gb.G.state.after.present ? 0 : 0; __gb.scenes.after.act('ev' + i); } ${steps(50)} ${vnAdvance(2)}`],
   ['choice', vnToChoice],
   ['results', `{ const G = __gb.G; ${vnSkip()} const sv = G.state.save; sv.grades = ['A', 'B', 'S', 'A', 'B']; sv.sales = 312000; sv.total = 312000; sv.count.minjun = 3; sv.count.seongdo = 2; sv.day = __gb.tune.weekDays + 1; for (const id of ['minjun', 'gwancheol']) sv.aff[id] = 40; G.scene = 'results'; } ${steps(140)}`],
-  ['weekend', `window.game.press('Enter'); ${steps(60)}`],
+  ['payday', `window.game.press('Enter'); ${steps(200)}`], // 급여와 심사
+  ['weekend', `window.game.press('Enter'); ${steps(30)} if (__gb.G.scene === 'event') { ${vnSkip()} } ${steps(60)}`],
   ['weekend-date', `if (__gb.G.scene === 'weekend') { window.game.press('Digit1'); ${steps(50)} ${vnAdvance(2)} }`],
+  // ---- 3단계: 성장·사건·매점 (design/gdd/growth-screens.md). 저장을 손으로 맞춰 놓고 그 화면을 띄운다 ----
+  ['brief', `{ const G = __gb.G; if (G.scene === 'event') { ${vnSkip()} } const sv = G.state.save; sv.week = 2; sv.day = 3; sv.rank = 2; sv.wallet = 86000; sv.stamina = 3; sv.today = null; sv.workPts = 120; sv.workDays = 12;
+     sv.xp = { assemble: 420, grill: 180, fry: 320, drink: 90, cone: 130, service: 700, delivery: 60 }; sv.count.seongdo = 9; sv.count.minjun = 4; sv.rideCount.daeheon = 6; sv.pay = { base: 110000, grade: 24000, tips: 9600, extra: 0, days: 2 };
+     __gb.ensurePlan(); __gb.forceIncident(null); G.scene = 'brief'; } ${steps(80)}`],
+  ['brief-incident', `{ __gb.forceIncident('rain'); } ${steps(40)}`],
+  ['brief-choice', `${act('inc')} ${steps(40)}`],
+  ['me', `window.game.press('Escape'); ${steps(10)} ${act('me')} ${steps(80)}`],
+  ['me-mastery', `${act('tab1')} ${steps(80)}`],
+  ['me-perk', `${act('st0')} ${steps(40)}`],
+  ['me-crew', `window.game.press('Escape'); ${steps(6)} ${act('tab2')} ${steps(80)}`],
+  ['shop-snack', `${act('shop')} ${steps(80)}`],
+  ['shop-confirm', `${act('sn_lunchbox')} ${steps(40)}`],
+  ['shop-bought', `${act('buy')} ${steps(30)}`],
+  ['shop-gift', `${act('tab1')} ${steps(80)}`],
+  ['shop-gear', `${act('tab2')} ${steps(80)}`],
+  ['shop-deco', `${act('next')} ${steps(60)}`],
+  ['shop-goal', `${act('tab3')} ${steps(80)}`],
+  ['pick-absent', `{ const G = __gb.G; G.scene = 'brief'; __gb.forceIncident('absent'); } ${steps(10)} ${act('go')} ${steps(80)}`],
+  ['play-incident', `{ const G = __gb.G; G.scene = 'brief'; __gb.forceIncident('break_fry'); G.state.save.today.goal = G.state.save.today.goals[0] || null; } ${steps(6)} ${act('go')} ${steps(20)} ${act('p0')} ${steps(30)} ${vnSkip()} { let k = 0; while (__gb.G.scene === 'play' && !__gb.G.state.d.modal && k++ < 20000) window.game.step(1, false); } ${steps(40)}`],
+  ['play-repair', `window.game.press('Digit1'); ${steps(90)}`],
+  ['play-specialty', `window.game.press('KeyJ'); ${steps(40)}`],
+  ['play-group', `{ const G = __gb.G; const sv = G.state.save; sv.day = 4; sv.today = null; __gb.ensurePlan(); __gb.forceIncident('group_order'); sv.today.choice = 'accept'; const xp = __gb.beginShift('gwangsik'); __gb.startDay('gwangsik', xp); G.scene = 'play'; let k = 0; while (!G.state.d.orders.some(o => o && o.big) && k++ < 20000) window.game.step(1, false); } ${steps(60)}`],
+  ['play-solo', `{ const G = __gb.G; const sv = G.state.save; sv.today = null; __gb.ensurePlan(); __gb.forceIncident('absent'); sv.today.choice = 'solo'; const xp = __gb.beginShift(null); __gb.startDay(null, xp); G.scene = 'play'; } ${steps(60 * 25)}`],
+  ['after-hoesik', `{ const G = __gb.G; const sv = G.state.save; sv.today = null; __gb.ensurePlan(); __gb.forceIncident('hoesik'); const xp = __gb.beginShift('seongdo'); __gb.startDay('seongdo', xp); G.scene = 'play'; let k = 0; while (G.scene === 'play' && k++ < 40000) { if (G.state.d.modal) window.game.press('Digit1'); window.game.step(1, false); } } ${steps(200)} window.game.press('Enter'); ${steps(100)} window.game.press('Enter'); ${steps(60)} if (__gb.G.state.after && __gb.G.state.after.request) { ${act('no')} } ${steps(20)}`],
+  ['hoesik', `${act('hoesik')} ${steps(50)} ${vnAdvance(3)}`],
+  ['hoesik-seat', vnToChoice],
+  ['payday-promo', `{ const G = __gb.G; ${vnSkip(900)} const sv = G.state.save; sv.rank = 0; sv.workPts = 60; sv.grades = ['A', 'B', 'A', 'S', 'B']; sv.sales = 402000; sv.pay = { base: 262500, grade: 46000, tips: 21400, extra: 15000, days: 5 }; sv.day = __gb.tune.weekDays + 1; G.state.payday = null; G.scene = 'results'; } ${steps(60)} window.game.press('Enter'); ${steps(220)}`],
+  ['promotion', `window.game.press('Enter'); ${steps(50)} ${vnAdvance(1)}`],
+  // ---- 3단계 검증 뒤: 매장 재량 창, 회식 안내 카드, 메모 수첩·손목 타이머 표시, 본사 점검 결과가 있는 정산 2쪽 ----
+  ['brief-plan', `{ const G = __gb.G; if (G.scene === 'event') { ${vnSkip(900)} } const sv = G.state.save; sv.rank = 5; sv.day = 2; sv.today = null; __gb.ensurePlan(); __gb.forceIncident(null); G.scene = 'brief'; } ${steps(20)} ${act('plan')} ${steps(60)}`],
+  ['brief-hoesik', `window.game.press('Escape'); ${steps(10)} { __gb.forceIncident('hoesik'); } ${steps(60)}`],
+  ['play-notebook', `{ const G = __gb.G; const sv = G.state.save; sv.owned.notebook = 1; sv.owned.timer = 1; sv.today = null; __gb.ensurePlan(); __gb.forceIncident(null); const xp = __gb.beginShift('seongdo'); __gb.startDay('seongdo', xp); G.scene = 'play'; } ${steps(60 * 8)} window.game.press('KeyB'); ${steps(8)} window.game.press('KeyQ'); ${steps(8)} window.game.press('KeyX'); ${steps(30)}`],
+  ['play-timer', `window.game.press('KeyB'); ${steps(8)} window.game.press('KeyW'); ${steps(60 * 3)} { const d = __gb.G.state.d; d.grill = 0.05; d.drink = 0.05; } ${steps(20)}`], // 그릴·음료가 방금 다 된 순간
+  ['settle-inspect', `window.game.press('KeyX'); ${steps(6)} { const G = __gb.G; const sv = G.state.save; sv.today = null; __gb.ensurePlan(); __gb.forceIncident('hq_inspection'); const xp = __gb.beginShift('seongdo'); __gb.startDay('seongdo', xp); G.scene = 'play'; let k = 0; while (G.scene === 'play' && k++ < 40000) window.game.step(1, false); } ${steps(200)} window.game.press('Enter'); ${steps(8)} if (!__gb.G.state.sum.page) { window.game.press('Enter'); } ${steps(150)}`],
 ];
 
 for (const [tag, vw, vh] of SIZES) {

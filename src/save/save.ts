@@ -3,7 +3,10 @@
 import { tune } from '../config';
 import type { SaveData } from '../core/types';
 import { G } from '../core/globals';
-import { CREW_IDS } from '../relationship/rel';
+import { CREW_IDS, RIDERS } from '../relationship/rel';
+import { PROGRESSION } from '../game/data';
+import { blankGrowth } from '../game/progression';
+import { hash32 } from '../game/rng';
 import { SCHEMA_V, SLOT_COUNT, createSaveStore } from './store';
 import type { ExportResult, FailReason, ParseResult, SlotInfo, StorageLike, WriteResult } from './store';
 
@@ -12,11 +15,16 @@ export type { FailReason, SlotInfo, WriteResult };
 
 // ---- 저장 -------------------------------------------------------------------------------
 const SAVE_V = SCHEMA_V;
-/** 빈 저장을 만든다. */
-export function newSave(name: string): SaveData {
+/**
+ * 빈 저장을 만든다.
+ * @param seedBase 사건·목표용 시드의 바탕. 주지 않으면 이름에서 만든다(같은 이름이면 같은 값: 재생이 흔들리지 않는다).
+ */
+export function newSave(name: string, seedBase?: number): SaveData {
   const zero = () => Object.fromEntries(CREW_IDS.map(k => [k, 0]));
-  return { v: SAVE_V, name: name || '신입', week: 1, day: 1, aff: zero(), count: zero(), seen: zero(), dates: {}, flags: {}, grades: [], sales: 0, total: 0, stamina: tune.staminaStart,
-    daily: {}, before: {}, weekend: {} }; // daily, before, weekend = 그 장면을 본 횟수 (장면 id 별)
+  const who = name || '신입';
+  return { v: SAVE_V, name: who, week: 1, day: 1, aff: zero(), count: zero(), seen: zero(), dates: {}, flags: {}, grades: [], sales: 0, total: 0, stamina: tune.staminaStart,
+    daily: {}, before: {}, weekend: {}, // daily, before, weekend = 그 장면을 본 횟수 (장면 id 별)
+    ...blankGrowth(PROGRESSION, RIDERS, seedBase ?? hash32(who + ':new')) }; // v5: 직급, 숙련, 지갑, 사건의 기억 …
 }
 
 /** localStorage 를 꺼낸다. 사생활 보호 모드나 막힌 설정에서는 꺼내는 것부터 던진다: 그때는 null. */
@@ -24,7 +32,7 @@ function browserStorage(): StorageLike | null {
   try { const s = window.localStorage; s.getItem('golden-bun/meta'); return s; } catch (e) { return null; }
 }
 const storage = browserStorage();
-const store = createSaveStore({ storage, crewIds: CREW_IDS, blank: newSave, maxDay: () => tune.weekDays + 1 });
+const store = createSaveStore({ storage, crewIds: CREW_IDS, blank: newSave, maxDay: () => tune.weekDays + 1, weekDays: () => tune.weekDays, riders: RIDERS, progression: PROGRESSION });
 
 /** 화면에 띄울 안내. main.ts 가 띠 알림에 잇는다. */
 export interface SaveNotice { kind: 'fail' | 'recovered'; title: string; sub: string; reason?: FailReason }
@@ -102,6 +110,19 @@ export function persist(): WriteResult {
   if (r.ok) warned = false;
   else if (!warned) { warned = true; notify({ kind: 'fail', title: '저장하지 못했어요', sub: failText(r.reason) + '. 게임은 계속돼요', reason: r.reason }); }
   return r;
+}
+/**
+ * 저장된 판의 한 부분만 고쳐 쓴다 (설정의 난이도처럼, 영업 도중에도 바로 남겨야 하는 값).
+ * 지금 판(G.state.save)을 통째로 쓰지 않는다: 영업 도중의 상태가 저장에 섞이지 않는다. 저장된 판이 아직 없으면 아무것도 하지 않는다.
+ */
+export function patchSave(fix: (s: SaveData) => void): WriteResult | null {
+  if (!session) return null;
+  const r = store.read(session);
+  if (r.status !== 'ok' && r.status !== 'recovered') return null;
+  fix(r.data);
+  const w = store.write(session, r.data);
+  cache = null;
+  return w;
 }
 /**
  * 백그라운드 전환·종료 직전에 부른다: 실패했던 저장이 있으면 다시 쓴다.

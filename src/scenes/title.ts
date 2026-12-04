@@ -17,7 +17,11 @@ import { artKey, drawChar, enter, enterEnd, stagger, uiBtn } from '../render/wid
 import { reset, scenes } from './registry';
 import { boot } from '../core/boot';
 import { drawLoading } from '../render/loading';
-import { startIntro, startTutor } from './tutor';
+import { startTutor } from './tutor';
+import { openDiff } from './growth';
+import { goMorning } from '../narrative/vn';
+import { seedGiven } from '../hook';
+import { hash32 } from '../game/rng';
 import { openSettings } from './settings';
 import { FS, R } from '../render/tokens';
 // 바탕과 아래 판은 화면 전체(view 범위)에 그린다: 무대 밖 띠에서도 줄무늬와 판이 끊기지 않는다
@@ -37,13 +41,16 @@ let titleCrew: Loose = null; // 시작 화면에 서는 크루 한 명. 열 때�
 const flow: SlotFlow = {
   begin(slot: number) { // 그 슬롯을 비우고 새 게임
     useSlot(slot); wipeSave(slot); closeSlots(); reset();
-    G.state.save = newSave((nameInput.value || '').trim().slice(0, 8));
-    startIntro(); // 인트로 → 성도의 연습 제안 → (연습) → 파트너 선택 (js/scenes-tutor.js)
+    // 사건·목표 시드의 바탕: 새 게임마다 다르게 (같은 이름이어도 사건 순서가 달라진다). ?seed= 로 연 점검 실행만 이름에서 만들어 재생이 흔들리지 않게 한다.
+    // 정한 값은 저장에 남으므로 이어 할 때는 같은 순서가 이어진다.
+    const nm = (nameInput.value || '').trim().slice(0, 8), salt = seedGiven() ? null : (() => { try { return crypto.getRandomValues(new Uint32Array(1))[0]; } catch (e) { return Date.now(); } })();
+    G.state.save = newSave(nm, salt === null ? undefined : hash32((nm || '신입') + ':new:' + salt));
+    openDiff(); // 난이도 선택 → 인트로 → 성도의 연습 제안 → (연습) → 파트너 선택 (js/scenes-tutor.js)
   },
   resume(slot: number) {
     const s = loadSave(slot); if (!s) return false;
     useSlot(slot); closeSlots(); reset();
-    G.state.save = s; G.curSeason = seasonOf(s); G.scene = s.day > tune.weekDays ? 'results' : 'pick';
+    G.state.save = s; G.curSeason = seasonOf(s); if (s.day > tune.weekDays) G.scene = 'results'; else goMorning();
     return true;
   },
 };

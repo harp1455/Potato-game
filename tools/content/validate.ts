@@ -4,7 +4,12 @@
 //   node tools/content/check.mjs seongdo        한 크루만
 //   node tools/content/check.mjs --draft        작성 중: 개수 미달은 경고
 // tests/unit/content.test.ts 가 같은 검사를 단위 테스트로 돌린다 (CI 에서 막는다).
+//   node tools/content/check.mjs --final        사건·성장의 문장 키가 빠진 것도 오류 (아니면 '작성 대기'로 센다)
+// 3단계 데이터(data/progression.json, shop.json, incidents.json, difficulty.json, crew-skills.json)도 여기서 본다: validateGrowthData.
 // 새 장면은 src/content/ 의 목록(events, daily, before, weekend, dates, chats)에 넣기만 하면 여기서 자동으로 검사된다.
+import { EFFECT_KEYS, INCIDENT_KEYS, MOD_KEYS, NEED_KEYS, STATION_IDS, TIMINGS, UNLOCK_IDS, WHEN_KEYS } from '../../src/game/growth-types';
+import type { GrowthData } from '../../src/game/data';
+import { GOAL_STATS } from '../../src/game/goals';
 
 /** 대본의 한 줄: 지문(n), 대사(s + t), 선택(c) 가운데 하나. */
 export interface StoryNode {
@@ -38,6 +43,8 @@ export interface Report {
   warnings: string[];
   /** 경고 가운데 금칙어에 걸린 것 (warnings 에도 들어 있다). */
   banned: string[];
+  /** 아직 쓰지 않은 사건·성장의 문장 키 (작성 대기). --final 이면 errors 에도 들어간다. */
+  pending?: string[];
 }
 /** 검사 옵션. */
 export interface Options {
@@ -45,6 +52,10 @@ export interface Options {
   only?: string;
   /** 개수 미달도 오류로 본다 (아니면 경고). */
   final?: boolean;
+  /** 엔진이 세우는 표시 (사건·상점·승진이 세우는 것). 대본의 if / ifnot 가 읽어도 된다. */
+  engineFlags?: readonly string[];
+  /** 사건·성장의 문장 키가 없으면 오류로 본다 (아니면 '작성 대기'로 센다). */
+  linesFinal?: boolean;
 }
 
 /** 쓸 수 있는 표정. */
@@ -95,6 +106,7 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
   }
   allScenes(e => { scanFlags(e.nodes); scanFlags(e.bonus); });
   flagsSet.add('banmal_seongdo'); flagsSet.add('banmal_daeheon');
+  for (const f of opts.engineFlags || []) flagsSet.add(f);
   function checkText(where: string, s: unknown, max: number, isOld: boolean) {
     if (typeof s !== 'string' || !s.trim()) { errs.push(`${where}: 빈 문장`); return; }
     if (isOld) return;
@@ -187,8 +199,350 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
   return { summary, errors: errs, warnings: warns, banned };
 }
 
-/** 프로젝트의 대본(src/content)을 검사한다. */
+
+// ---- 3단계 데이터 검사 --------------------------------------------------------------------
+/** 데이터 안의 글자 수 한도: 이름, 설명. */
+export const MAX_NAME = 20, MAX_DESC = 64;
+/** 사건의 대사가 나오는 자리. say · handoff · done 은 파트너마다, rider 는 라이더마다 한 줄씩 있어야 한다. */
+export const REACTIONS = ['say', 'handoff', 'done', 'customer', 'boss', 'call', 'rider', 'scene'];
+/** 열리는 메뉴·규칙. */
+export const OPEN_KEYS = ['cone', 'double', 'custom', 'delivery'];
+const AFF_WHO = ['partner', 'rider', 'cast', 'all', 'today'];
+const PLACE = /^\{\w+\}$/;
+
+/** 데이터 검사가 더 받는 것. */
+export interface GrowthCheck {
+  /** 크루 (대본의 crew). */
+  crew: Record<string, { rider?: boolean }>;
+  /** 약속의 종류 (대본의 dateTypes). */
+  dateTypes: { id: string }[];
+  /** data/config.json 의 키 (주문 가중치, 등급 문턱이 실제로 있는지 본다). */
+  configKeys: readonly string[];
+  /** 한 주의 영업일. */
+  weekDays: number;
+  /** 사건의 문장 (STORY.incidents). 아직 없으면 undefined. */
+  incidentLines?: unknown;
+  /** 성장의 문장 (STORY.growth). 아직 없으면 undefined. */
+  growthLines?: unknown;
+  linesFinal?: boolean;
+}
+
+/** 자리({station}, {pick} …)를 채워 넣을 수 있는 값들로 표시 이름을 펼친다. */
+function expandFlag(f: string, crew: readonly string[]): string[] {
+  const m = f.match(/\{(\w+)\}/);
+  if (!m) return [f];
+  const vals = m[1] === 'station' ? ['grill', 'fry', 'drink', 'cone'] : crew;
+  return vals.flatMap(v => expandFlag(f.replace(m[0], v), crew));
+}
+
+/** 엔진이 세우는 표시: 사건(inc_<id>, inc_<id>_<선택>, 결과의 flag 들), 상점, 선물, 약속, 승진. 대본의 if / ifnot 가 읽을 수 있다. */
+export function engineFlags(data: GrowthData, crewIds: readonly string[]): string[] {
+  const out = new Set<string>(['promo_party', 'v5_hello']);
+  const add = (f: string) => { for (const x of expandFlag(f, crewIds)) out.add(x); };
+  for (const d of data.incidents.incidents) {
+    add(`inc_${d.id}`);
+    if (d.skip) add(d.skip.flag);
+    for (const m of [...d.mods, ...(d.fromStart || [])]) if (m.type === 'inspection') add(m.flagPass);
+    const effects = [...d.choices.flatMap(c => c.effects), ...(d.auto || [])] as Record<string, unknown>[];
+    for (const c of d.choices) add(`inc_${d.id}_${c.id}`);
+    for (const e of effects) {
+      if (typeof e.flag === 'string') add(e.flag);
+      if (typeof e.flagCount === 'string') add(e.flagCount);
+      if (typeof e.flagParam === 'string') add(e.flagParam);
+      const st = e.flagStep as { first?: string; then?: string } | undefined;
+      if (st) { if (st.first) add(st.first); if (st.then) add(st.then); }
+    }
+  }
+  add(data.shop.treat.flag); add(data.shop.nestEgg.flagCount);
+  for (const sv of data.shop.savings) add(sv.flag);
+  for (const c of crewIds) { add(`gift_fav_${c}`); add(`treated_by_${c}`); }
+  return [...out];
+}
+
+function at(root: unknown, path: string): unknown {
+  let x = root;
+  for (const k of path.split('.')) { if (typeof x !== 'object' || x === null) return undefined; x = (x as Record<string, unknown>)[k]; }
+  return x;
+}
+
+/** 사건·성장에 있어야 하는 문장 키 (design/gdd/incident-lines.md). 'inc.' 은 STORY.incidents, 'growth.' 은 STORY.growth 아래. */
+export function requiredLineKeys(data: GrowthData, crew: Record<string, { rider?: boolean }>): string[] {
+  const ids = Object.keys(crew), partners = ids.filter(c => !crew[c].rider), riders = ids.filter(c => crew[c].rider), keys: string[] = [];
+  for (const d of data.incidents.incidents) {
+    keys.push(`inc.${d.id}.title`);
+    for (const c of d.choices) keys.push(`inc.${d.id}.choices.${c.id}.label`);
+    for (const r of d.reactions) {
+      if (r === 'say' || r === 'handoff' || r === 'done') for (const p of partners) keys.push(`inc.${d.id}.${r}.${p}`);
+      else if (r === 'rider') for (const p of d.when.rider || riders) keys.push(`inc.${d.id}.rider.${p}`);
+      else keys.push(`inc.${d.id}.${r}`);
+    }
+  }
+  const ranks = data.progression.ranks.slice(1).map(r => r.id);
+  for (const r of ranks) { keys.push(`growth.promote.boss.${r}`); for (const c of ids) keys.push(`growth.promote.cheer.${c}.${r}`); }
+  keys.push('growth.review.fail', 'growth.review.relief', 'growth.v5hello', 'growth.gift.give');
+  for (const p of partners) keys.push(`growth.specialty.${p}`);
+  for (const c of ids) {
+    for (const lv of [1, 2, 3]) keys.push(`growth.teamwork.${c}.${lv}`);
+    for (const k of ['favorite', 'liked', 'plain', 'again']) keys.push(`growth.gift.${c}.${k}`);
+    keys.push(`growth.date.treated.${c}`, `growth.treat.${c}`);
+  }
+  return keys;
+}
+
+/** 3단계 데이터를 검사한다: 참조(크루, 구역, 재량, 사건 이어짐), 모르는 키, 범위, 글자, 문장 키. */
+export function validateGrowthData(data: GrowthData, c: GrowthCheck): Report {
+  const errs: string[] = [], warns: string[] = [], banned: string[] = [], pending: string[] = [];
+  const P = data.progression, SH = data.shop, I = data.incidents, D = data.difficulty, C = data.crew;
+  const crewIds = Object.keys(c.crew), partners = crewIds.filter(id => !c.crew[id].rider), riders = crewIds.filter(id => c.crew[id].rider);
+  const stations: readonly string[] = STATION_IDS, unlockIds: readonly string[] = UNLOCK_IDS;
+  const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+  const inRange = (w: string, x: unknown, lo: number, hi: number, int = false) => { if (!num(x) || x < lo || x > hi || (int && !Number.isInteger(x))) errs.push(`${w}: ${String(x)} (${lo}~${hi}${int ? ' 정수' : ''})`); };
+  const text = (w: string, s: unknown, max: number) => {
+    if (typeof s !== 'string' || !s.trim()) { errs.push(`${w}: 빈 글자`); return; }
+    if (s.length > max) errs.push(`${w}: ${s.length}자 (최대 ${max}자) "${s.slice(0, 20)}…"`);
+    for (const [re, why] of BAN) { const m = s.match(re); if (m) { const msg = `${w}: ${why} "${m[0]}" → "${s.slice(0, 40)}"`; warns.push(msg); banned.push(msg); } }
+  };
+  const named = (w: string, x: { name?: unknown; desc?: unknown }) => { text(`${w}.name`, x.name, MAX_NAME); if (x.desc !== undefined) text(`${w}.desc`, x.desc, MAX_DESC); };
+  const unique = (w: string, ids: string[]) => { const seen = new Set<string>(); for (const id of ids) { if (seen.has(id)) errs.push(`${w}: id 중복 ${id}`); seen.add(id); } };
+
+  // -- 직급, 숙련, 급여, 목표 --
+  if (P.stations.map(s => s.id).join() !== stations.join()) errs.push(`progression.stations: 구역은 ${stations.join(', ')} 순서여야 함`);
+  P.stations.forEach(s => named(`progression.stations.${s.id}`, s));
+  if (!P.ranks.length || P.ranks[0].need !== null) errs.push('progression.ranks[0]: 첫 직급은 need 가 null 이어야 함');
+  unique('progression.ranks', P.ranks.map(r => r.id));
+  P.ranks.forEach((r, i) => {
+    const w = `progression.ranks.${r.id}`, prev = P.ranks[i - 1];
+    named(w, r); inRange(`${w}.wage`, r.wage, 1, 100000);
+    if (prev && r.wage <= prev.wage) errs.push(`${w}: 시급이 앞 직급보다 높아야 함`);
+    for (const u of r.unlock) if (!unlockIds.includes(u)) errs.push(`${w}: 모르는 재량 ${u}`);
+    if (i > 0) {
+      if (!r.need) { errs.push(`${w}: need 없음`); return; }
+      inRange(`${w}.need.workPts`, r.need.workPts, 1, 100000); inRange(`${w}.need.gradeAvg`, r.need.gradeAvg, 0, 4); inRange(`${w}.need.mastery`, r.need.mastery, 0, P.mastery.maxLevel * stations.length);
+      if (prev && prev.need && (r.need.workPts <= prev.need.workPts || r.need.mastery < prev.need.mastery)) errs.push(`${w}: 근무·숙련 조건이 앞 직급보다 낮음`);
+    }
+  });
+  for (const u of unlockIds) {
+    if (P.ranks.filter(r => (r.unlock as string[]).includes(u)).length !== 1) errs.push(`progression.ranks: 재량 ${u} 는 한 직급에서만 열려야 함`);
+    const def = (P.unlocks as Record<string, { name: string; desc: string }>)[u];
+    if (!def) errs.push(`progression.unlocks: ${u} 없음`); else named(`progression.unlocks.${u}`, def);
+  }
+  if (P.promotionBonus.length !== P.ranks.length) errs.push('progression.promotionBonus: 직급 수와 같아야 함');
+  for (const g of ['D', 'C', 'B', 'A', 'S']) { if (!num(P.gradePoints[g])) errs.push(`progression.gradePoints: ${g} 없음`); if (!num(P.pay.gradeBonus[g])) errs.push(`progression.pay.gradeBonus: ${g} 없음`); }
+  inRange('progression.pay.tipShare', P.pay.tipShare, 0, 1); inRange('progression.pay.startWallet', P.pay.startWallet, 0, 1e7); inRange('progression.pay.overflowXpPer', P.pay.overflowXpPer, 1, 1e6);
+  for (const k of ['normal', 'short'] as const) { const L = P.shift[k]; if (!L) { errs.push(`progression.shift: ${k} 없음`); continue; } named(`progression.shift.${k}`, L); inRange(`progression.shift.${k}.lenMul`, L.lenMul, 0.3, 1); inRange(`progression.shift.${k}.hours`, L.hours, 1, 12); inRange(`progression.shift.${k}.workPts`, L.workPts, 1, 100); if (L.xpMul !== undefined) inRange(`progression.shift.${k}.xpMul`, L.xpMul, 0.5, 2); }
+  if (P.shift.normal && P.shift.normal.lenMul !== 1) errs.push('progression.shift.normal.lenMul: 보통 근무는 1 이어야 함 (기존 영업 시간 그대로)');
+  for (const [k, f] of Object.entries(P.weekFocus)) { named(`progression.weekFocus.${k}`, f); for (const cat of Object.keys(f.incidentWeightMul || {})) if (!(cat in I.categories)) errs.push(`progression.weekFocus.${k}: 모르는 사건 범주 ${cat}`); }
+  const M = P.mastery;
+  if (M.levelXp.length !== M.maxLevel || M.levelXp.some((x, i) => !num(x) || x <= (i ? M.levelXp[i - 1] : 0))) errs.push('progression.mastery.levelXp: maxLevel 개의 커지는 수여야 함');
+  inRange('progression.mastery.watchRate', M.watchRate, 0, 1); inRange('progression.mastery.synergyMul', M.synergyMul, 1, 3);
+  for (const k of [...Object.keys(M.xp), ...Object.keys(M.perks)]) if (!stations.includes(k)) errs.push(`progression.mastery: 모르는 구역 ${k}`);
+  for (const s of STATION_IDS) {
+    if (!M.xp[s] || !Object.keys(M.xp[s]).length) errs.push(`progression.mastery.xp.${s}: 경험치가 쌓이는 행동이 없음`);
+    else for (const [a, n] of Object.entries(M.xp[s])) inRange(`progression.mastery.xp.${s}.${a}`, n, 0, 100);
+    const perks = M.perks[s] || [];
+    unique(`progression.mastery.perks.${s}`, perks.map(p => p.id));
+    for (const p of perks) { named(`progression.mastery.perks.${s}.${p.id}`, p); inRange(`progression.mastery.perks.${s}.${p.id}.level`, p.level, 1, M.maxLevel, true); }
+  }
+  unique('progression.goals', P.goals.list.map(g => g.id));
+  inRange('progression.goals.offer', P.goals.offer, 1, 5, true);
+  for (const g of P.goals.list) {
+    const w = `progression.goals.${g.id}`;
+    text(`${w}.name`, g.name, MAX_NAME);
+    if (!GOAL_STATS.includes(g.stat) && !g.stat.startsWith('sold.')) errs.push(`${w}: 모르는 집계 ${g.stat}`);
+    if (g.n === undefined && g.max === undefined && g.base === undefined) errs.push(`${w}: 기준(n, max, base) 없음`);
+    const kinds = Object.keys(g.reward || {});
+    if (kinds.length !== 1 || !['wallet', 'xp', 'aff'].includes(kinds[0])) errs.push(`${w}: 보상은 wallet / xp / aff 중 하나`);
+    if (g.reward.xp && !stations.includes(g.reward.xp.station)) errs.push(`${w}: 모르는 구역 ${g.reward.xp.station}`);
+    if (g.when && g.when.unlock && !unlockIds.includes(g.when.unlock)) errs.push(`${w}: 모르는 재량 ${g.when.unlock}`);
+    if (g.when && g.when.open && !OPEN_KEYS.includes(g.when.open)) errs.push(`${w}: 모르는 메뉴 ${g.when.open}`);
+  }
+
+  // -- 난이도 --
+  if (!D.order.includes(D.default)) errs.push('difficulty.default: order 에 없음');
+  for (const id of D.order) {
+    const L = D.levels[id];
+    if (!L) { errs.push(`difficulty.levels: ${id} 없음`); continue; }
+    named(`difficulty.levels.${id}`, L);
+    for (const k of ['spawnMul', 'patienceMul'] as const) inRange(`difficulty.levels.${id}.${k}`, L[k], 0.7, 1);
+    for (const k of ['complexMul', 'deliveryMul', 'customMul', 'coneSpeedMul', 'wageMul', 'xpMul'] as const) inRange(`difficulty.levels.${id}.${k}`, L[k], 1, 2);
+    inRange(`difficulty.levels.${id}.gradeShift`, L.gradeShift, 0, 6);
+  }
+  const N = D.levels[D.default];
+  if (N && (['spawnMul', 'patienceMul', 'complexMul', 'deliveryMul', 'customMul', 'coneSpeedMul', 'wageMul', 'xpMul'] as const).some(k => N[k] !== 1) || (N && N.gradeShift !== 0)) errs.push('difficulty: 기본 난이도는 모든 배율이 1, 문턱 변화가 0 이어야 함 (지금의 영업 그대로)');
+  for (const k of [...D.complexKeys, ...Object.keys(D.gradeCap), ...Object.keys(D.chanceCap)]) if (!c.configKeys.includes(k)) errs.push(`difficulty: data/config.json 에 없는 키 ${k}`);
+
+  // -- 크루 --
+  for (const id of Object.keys(C.partners)) if (!partners.includes(id)) errs.push(`crew-skills.partners: 없는 크루 id ${id}`);
+  for (const id of Object.keys(C.riders)) if (!riders.includes(id)) errs.push(`crew-skills.riders: 없는 라이더 id ${id}`);
+  for (const id of partners) {
+    const p = C.partners[id];
+    if (!p) { errs.push(`crew-skills.partners: ${id} 없음`); continue; }
+    named(`crew-skills.partners.${id}.specialty`, p.specialty); named(`crew-skills.partners.${id}.weakness`, p.weakness);
+    for (const s of p.synergy) if (!stations.includes(s)) errs.push(`crew-skills.partners.${id}: 모르는 구역 ${s}`);
+    const t = p.weakness.teamworkAt;
+    if (t && (t.length !== C.teamwork.partnerAt.length || t.some((x, i) => i > 0 && x <= t[i - 1]))) errs.push(`crew-skills.partners.${id}.weakness.teamworkAt: 호흡 문턱 수가 다르거나 커지지 않음`);
+    if (p.specialty.dur !== undefined) inRange(`crew-skills.partners.${id}.specialty.dur`, p.specialty.dur, 5, 30);
+  }
+  for (const id of riders) {
+    const r = C.riders[id];
+    if (!r) { errs.push(`crew-skills.riders: ${id} 없음`); continue; }
+    named(`crew-skills.riders.${id}.style`, r.style);
+    for (const s of r.synergy) if (!stations.includes(s)) errs.push(`crew-skills.riders.${id}: 모르는 구역 ${s}`);
+  }
+  for (const k of ['partnerAt', 'riderAt'] as const) if (C.teamwork[k].some((x, i) => i > 0 && x <= C.teamwork[k][i - 1])) errs.push(`crew-skills.teamwork.${k}: 커지는 수여야 함`);
+  [...C.teamwork.partnerBonus, ...C.teamwork.riderBonus].forEach((b, i) => text(`crew-skills.teamwork.bonus[${i}].desc`, b.desc, MAX_DESC));
+
+  // -- 상점 --
+  const gearIds = SH.gear.map(g => g.id), giftIds = SH.gifts.items.map(g => g.id), tags = new Set(SH.gifts.items.flatMap(g => g.tags));
+  const priced: { id: string; name: string; price: number; desc?: string }[] = [...SH.snacks.items, SH.treat, ...SH.gifts.items, ...SH.gear, ...SH.cosmetics.tag, ...SH.cosmetics.phrase, ...SH.cosmetics.magnet, ...SH.savings, SH.nestEgg];
+  unique('shop', priced.map(x => x.id));
+  for (const x of priced) { named(`shop.${x.id}`, x); inRange(`shop.${x.id}.price`, x.price, 0, 1e7, true); }
+  for (const g of SH.gear) inRange(`shop.${g.id}.needRank`, g.needRank, 0, P.ranks.length - 1, true);
+  for (const s of [...SH.snacks.items, SH.treat]) if (s.aff && !AFF_WHO.includes(s.aff.who) && !crewIds.includes(s.aff.who)) errs.push(`shop.${s.id}: 모르는 대상 ${s.aff.who}`);
+  for (const id of Object.keys(SH.gifts.taste)) if (!crewIds.includes(id)) errs.push(`shop.gifts.taste: 없는 크루 id ${id}`);
+  for (const id of crewIds) {
+    const t = SH.gifts.taste[id];
+    if (!t) { errs.push(`shop.gifts.taste: ${id} 없음`); continue; }
+    if (!giftIds.includes(t.favorite)) errs.push(`shop.gifts.taste.${id}: 없는 선물 ${t.favorite}`);
+    for (const l of t.likes) if (!tags.has(l)) errs.push(`shop.gifts.taste.${id}: 어느 선물에도 없는 성격 ${l}`);
+  }
+  for (const k of Object.keys(SH.dateCost)) if (k !== 'invitedShare' && !c.dateTypes.some(t => t.id === k)) errs.push(`shop.dateCost: 없는 약속 종류 ${k}`);
+  for (const t of c.dateTypes) if (!num(SH.dateCost[t.id])) errs.push(`shop.dateCost: 약속 '${t.id}' 의 값이 없음`);
+  for (const sv of SH.savings) text(`shop.${sv.id}.title`, sv.title, MAX_NAME);
+
+  // -- 사건 --
+  const R = I.rules, defs = I.incidents, ids = defs.map(d => d.id);
+  inRange('incidents.rules.baseChance', R.baseChance, 0, 1); inRange('incidents.rules.afterIncidentChance', R.afterIncidentChance, 0, 1);
+  inRange('incidents.rules.startDay', R.startDay, 1, 30, true); inRange('incidents.rules.maxStreakDays', R.maxStreakDays, 1, 10, true); inRange('incidents.rules.pityDays', R.pityDays, 1, 30, true); inRange('incidents.rules.sameCategoryGapDays', R.sameCategoryGapDays, 0, 30, true);
+  for (const k of ['selfSec', 'partnerSec', 'techSec'] as const) inRange(`incidents.repair.${k}`, I.repair[k], 1, 60);
+  const span = (w: string, x: unknown) => { if (!Array.isArray(x) || x.length !== 2 || !num(x[0]) || !num(x[1]) || x[0] < 0 || x[1] > 1 || x[0] > x[1]) errs.push(`${w}: [시작, 끝] 은 0~1 이고 시작 ≤ 끝`); };
+  span('incidents.rules.shortShiftAt', R.shortShiftAt);
+  unique('incidents', ids);
+  const chained = new Set(defs.flatMap(d => (d.chain || []).map(x => x.id)));
+  const checkMod = (w: string, m: Record<string, unknown>) => {
+    const type = m.type as string, allowed = (MOD_KEYS as Record<string, readonly string[]>)[type];
+    if (!allowed) { errs.push(`${w}: 모르는 수정자 ${type}`); return; }
+    for (const k of Object.keys(m)) if (k !== 'type' && !allowed.includes(k)) errs.push(`${w}: ${type} 에 모르는 키 ${k}`);
+    if (type === 'stationDown' && !['grill', 'fry', 'drink', 'cone'].includes(m.station as string)) errs.push(`${w}: 고장 날 수 없는 구역 ${String(m.station)}`);
+    if (type === 'orderWeight') for (const k of (m.keys as string[]) || []) if (!c.configKeys.includes(k)) errs.push(`${w}: data/config.json 에 없는 가중치 ${k}`);
+    if (type === 'absent' && m.who !== 'rollPartner' && !partners.includes(m.who as string)) errs.push(`${w}: 없는 크루 id ${String(m.who)}`);
+    if ('mul' in m) inRange(`${w}.mul`, m.mul, 0.2, 4);
+  };
+  const checkEffect = (w: string, e: Record<string, unknown>, auto: boolean) => {
+    const keys = Object.keys(e).filter(k => !(auto && k === 'ifChoice'));
+    if (keys.length !== 1 || !(EFFECT_KEYS as readonly string[]).includes(keys[0])) { errs.push(`${w}: 모르는 효과 키 (${Object.keys(e).join(', ')})`); return; }
+    const aff = e.aff as { who?: string; n?: number } | undefined, xp = e.xp as { station?: string; n?: number } | undefined;
+    if (aff) { if (typeof aff.who !== 'string' || !(AFF_WHO.includes(aff.who) || crewIds.includes(aff.who) || PLACE.test(aff.who))) errs.push(`${w}: 없는 크루 id ${String(aff.who)}`); inRange(`${w}.aff.n`, aff.n, 1, 4, true); }
+    if (xp) { if (!stations.includes(xp.station as string)) errs.push(`${w}: 모르는 구역 ${String(xp.station)}`); inRange(`${w}.xp.n`, xp.n, 1, 100, true); }
+    if (e.mod) checkMod(`${w}.mod`, e.mod as Record<string, unknown>);
+    if (e.repair !== undefined && !['self', 'partner', 'tech'].includes(e.repair as string)) errs.push(`${w}: 모르는 수리 ${String(e.repair)}`);
+    if (e.stamina !== undefined) inRange(`${w}.stamina`, e.stamina, -2, 2, true);
+    if (auto && e.ifChoice) for (const id of Object.keys(e.ifChoice as object)) { const d = defs.find(x => x.id === id); if (!d) errs.push(`${w}: 없는 사건 ${id}`); else if (!d.choices.some(x => x.id === (e.ifChoice as Record<string, string>)[id])) errs.push(`${w}: ${id} 에 없는 선택지`); }
+  };
+  for (const d of defs) {
+    const w = `incidents.${d.id}`;
+    for (const k of Object.keys(d)) if (!(INCIDENT_KEYS as readonly string[]).includes(k)) errs.push(`${w}: 모르는 키 ${k}`);
+    if (!(d.category in I.categories)) errs.push(`${w}: 모르는 범주 ${d.category}`);
+    if (!TIMINGS.includes(d.timing)) errs.push(`${w}: 모르는 자리 timing=${d.timing}`);
+    inRange(`${w}.weight`, d.weight, 0, 20); inRange(`${w}.cooldownDays`, d.cooldownDays, 0, 60, true);
+    if (d.weight === 0 && !chained.has(d.id)) errs.push(`${w}: 가중치가 0 인데 어느 사건도 이어 주지 않음`);
+    const wh = (d.when || {}) as Record<string, unknown>;
+    for (const k of Object.keys(wh)) if (!(WHEN_KEYS as readonly string[]).includes(k)) errs.push(`${w}.when: 모르는 조건 키 ${k}`);
+    for (const r of d.when.rider || []) if (!riders.includes(r)) errs.push(`${w}.when.rider: 없는 라이더 id ${r}`);
+    for (const o of d.when.open || []) if (!OPEN_KEYS.includes(o)) errs.push(`${w}.when.open: 모르는 메뉴 ${o}`);
+    for (const x of d.when.weekdays || []) inRange(`${w}.when.weekdays`, x, 1, c.weekDays, true);
+    if (d.when.minRank !== undefined) inRange(`${w}.when.minRank`, d.when.minRank, 0, P.ranks.length - 1, true);
+    for (const ref of [d.when.after, d.when.count]) if (ref && !ids.includes(ref.id)) errs.push(`${w}.when: 없는 사건 ${ref.id}`);
+    if (d.timing === 'shift') span(`${w}.shiftAt`, d.shiftAt); else if (d.shiftAt) errs.push(`${w}: 영업 중 사건이 아닌데 shiftAt 이 있음`);
+    if (d.first) { inRange(`${w}.first.day`, d.first.day, 1, c.weekDays, true); inRange(`${w}.first.week`, d.first.week, 1, 99, true); }
+    [...d.mods, ...(d.fromStart || [])].forEach((m, i) => checkMod(`${w}.mods[${i}]`, m as unknown as Record<string, unknown>));
+    if (!Array.isArray(d.choices) || d.choices.length === 1 || d.choices.length > 4) errs.push(`${w}: 선택지는 2~4개 (자동 사건은 0개)`);
+    if (!d.choices.length && !(d.auto && d.auto.length)) errs.push(`${w}: 선택지도 자동 결과도 없음`);
+    unique(`${w}.choices`, d.choices.map(x => x.id));
+    if (d.choices.length && !d.choices.some(x => !x.need)) warns.push(`${w}: 조건 없는 선택지가 하나는 있어야 늘 고를 것이 있음`);
+    for (const ch of d.choices) {
+      const cw = `${w}.choices.${ch.id}`;
+      for (const k of Object.keys(ch)) if (!['id', 'need', 'pick', 'effects'].includes(k)) errs.push(`${cw}: 모르는 키 ${k}`);
+      for (const k of Object.keys(ch.need || {})) if (!(NEED_KEYS as readonly string[]).includes(k)) errs.push(`${cw}.need: 모르는 키 ${k}`);
+      const n = ch.need || {};
+      for (const u of [n.unlock, n.noUnlock]) if (u && !unlockIds.includes(u)) errs.push(`${cw}.need: 모르는 재량 ${u}`);
+      if (n.gear && !gearIds.includes(n.gear)) errs.push(`${cw}.need: 없는 장비 ${n.gear}`);
+      if (n.open && !OPEN_KEYS.includes(n.open)) errs.push(`${cw}.need: 모르는 메뉴 ${n.open}`);
+      if (ch.pick && !d.cast) errs.push(`${cw}: pick 이 있는데 참석자(cast)가 없음`);
+      if (!Array.isArray(ch.effects)) errs.push(`${cw}: effects 없음`); else ch.effects.forEach((e, i) => checkEffect(`${cw}.effects[${i}]`, e as Record<string, unknown>, false));
+    }
+    (d.auto || []).forEach((e, i) => checkEffect(`${w}.auto[${i}]`, e as Record<string, unknown>, true));
+    for (const ch of d.chain || []) {
+      if (!ids.includes(ch.id)) errs.push(`${w}.chain: 없는 사건 ${ch.id}`);
+      if (!Array.isArray(ch.inDays) || ch.inDays[0] < 1 || ch.inDays[0] > ch.inDays[1]) errs.push(`${w}.chain.${ch.id}: inDays 는 [1 이상, 그 이상]`);
+    }
+    for (const f of d.cast ? d.cast.fixed : []) if (!['partner', 'rider'].includes(f) && !crewIds.includes(f)) errs.push(`${w}.cast: 없는 크루 id ${f}`);
+    if (!Array.isArray(d.reactions) || !d.reactions.length) errs.push(`${w}: reactions 없음`);
+    else for (const r of d.reactions) if (!REACTIONS.includes(r)) errs.push(`${w}: 없는 대사 키 ${r}`);
+  }
+  // 범주마다 쓰이는 사건이 있는가, 뽑히는 사건의 가중치 합
+  for (const cat of Object.keys(I.categories)) if (!defs.some(d => d.category === cat)) warns.push(`incidents.categories: 쓰이지 않는 범주 ${cat}`);
+
+  // -- 문장 키 --
+  const need = requiredLineKeys(data, c.crew);
+  const polite = /(요|죠|니다|니까|세요|네요|군요|래요|까요|어요|아요|예요|에요)[.!?…~♪\s]*$/;
+  let have = 0;
+  const walk = (w: string, x: unknown, work: boolean) => {
+    if (typeof x === 'string') { text(w, x, MAX_T); if (work && !polite.test(x.split(/(?<=[.!?…])\s+/).pop() || x)) warns.push(`${w}: 근무 중 대사는 존댓말 → "${x.slice(0, 30)}"`); }
+    else if (Array.isArray(x)) x.forEach((v, i) => walk(`${w}[${i}]`, v, work));
+  };
+  for (const key of need) {
+    const [root, ...rest] = key.split('.'), v = at(root === 'inc' ? c.incidentLines : c.growthLines, rest.join('.'));
+    if (v === undefined || v === null || v === '') { pending.push(key); continue; }
+    have++;
+    const work = /\.(say|handoff|done)\.\w+$/.test(key) || key.startsWith('growth.specialty.');
+    walk(key, v, work);
+  }
+  if (c.linesFinal) for (const k of pending) errs.push(`${k}: 문장 없음 (src/content/incidents.ts)`);
+  const summary = {
+    data: `직급 ${P.ranks.length} · 구역 ${P.stations.length} · 편의 ${STATION_IDS.reduce((a, s) => a + (M.perks[s] || []).length, 0)} · 목표 ${P.goals.list.length} · 사건 ${defs.length} · 살 것 ${priced.length}`,
+    lines: `사건·성장 문장 키 ${need.length}개 중 ${have}개 작성, 작성 대기 ${pending.length}개`,
+  };
+  return { summary, errors: errs, warnings: warns, banned, pending };
+}
+
+/**
+ * 화면에 연결되지 않은 문장 키 (설계: 3단계 검증 지적 '대사 연결'). 일부러 남겨 둔 것과 그 까닭.
+ * 키는 'inc.<사건>.<키>' 또는 'growth.<키>[.<키>]'. 여기 있는 키를 코드가 읽기 시작하면 오류로 알려 목록에서 빼게 한다.
+ */
+export const UNWIRED_LINE_KEYS: Record<string, string> = {
+  'growth.ui': 'src/content/growth-ui.ts 의 화면 글자와 같은 내용의 초안이다. 화면은 growth-ui.ts 를 읽는다.',
+};
+/** 사건·성장 문장의 키 가운데 코드(src/content 밖)가 읽지 않는 것. code 는 src 의 코드 글자 전부(src/content 제외). */
+export function unreadLineKeys(incLines: unknown, growthLines: unknown, code: string): { unread: string[]; staleAllow: string[] } {
+  const reads = (k: string) => new RegExp('[\'"`.]' + k + '\\b').test(code); // 'key' · .key 로 읽는 곳이 있는가 (객체 글자의 key: 는 세지 않는다)
+  const keys: string[] = [];
+  if (incLines && typeof incLines === 'object') for (const [id, v] of Object.entries(incLines as Record<string, unknown>)) if (v && typeof v === 'object') for (const k of Object.keys(v)) keys.push(`inc.${id}.${k}`);
+  const NESTED = ['rider.style', 'date.treated', 'review.fail', 'review.relief', 'difficulty.note', 'specialty.rest', 'gift.give'];
+  if (growthLines && typeof growthLines === 'object') { for (const k of Object.keys(growthLines)) keys.push(`growth.${k}`); for (const n of NESTED) if (at(growthLines, n) !== undefined) keys.push(`growth.${n}`); }
+  const unread = keys.filter(key => !(key in UNWIRED_LINE_KEYS) && !reads(key.split('.').pop() as string));
+  const staleAllow = Object.keys(UNWIRED_LINE_KEYS).filter(key => keys.includes(key) && key !== 'growth.ui' && reads(key.split('.').pop() as string));
+  return { unread, staleAllow };
+}
+
+/** 프로젝트의 대본(src/content)과 3단계 데이터(data/*.json)를 검사한다. */
 export async function validateProject(opts: Options = {}): Promise<Report> {
   const { STORY } = await import('../../src/content/index');
-  return validateStory(STORY as StoryData, opts);
+  const { GROWTH } = await import('../../src/game/data');
+  const config = (await import('../../data/config.json')).default as Record<string, unknown>;
+  const story = STORY as StoryData & { incidents?: unknown; growth?: unknown };
+  const a = validateStory(story, { ...opts, engineFlags: engineFlags(GROWTH, Object.keys(story.crew)) });
+  const weekDays = (config.weekDays as { value: number }).value;
+  const b = validateGrowthData(GROWTH, { crew: story.crew, dateTypes: story.dateTypes, configKeys: Object.keys(config), weekDays, incidentLines: story.incidents, growthLines: story.growth, linesFinal: opts.linesFinal });
+  // 코드가 읽지 않는 문장 키: 작성은 됐는데 화면에 안 나오는 대사 (check:content 가 키의 존재만 보던 빈틈)
+  const { readFileSync, readdirSync, statSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const root = new URL('../../src/', import.meta.url).pathname, files: string[] = [];
+  const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) { if (f !== 'content') walk(p); } else if (/\.ts$/.test(f)) files.push(p); } };
+  walk(root);
+  const code = files.map(f => readFileSync(f, 'utf8')).join('\n');
+  const u = unreadLineKeys(story.incidents, story.growth, code);
+  const wireErrs = [...u.unread.map(k => `${k}: 작성된 문장인데 코드가 읽지 않음 (화면에 안 나옴). 연결하거나 UNWIRED_LINE_KEYS 에 까닭과 함께 적기`), ...u.staleAllow.map(k => `${k}: 코드가 읽는데 UNWIRED_LINE_KEYS 에 남아 있음`)];
+  const summary2 = { wiring: `코드가 읽지 않는 문장 키 ${u.unread.length}개 · 일부러 남긴 것 ${Object.keys(UNWIRED_LINE_KEYS).length}개` };
+  return { summary: { ...a.summary, ...b.summary, ...summary2 }, errors: [...a.errors, ...b.errors, ...wireErrs], warnings: [...a.warnings, ...b.warnings], banned: [...a.banned, ...b.banned], pending: b.pending };
 }

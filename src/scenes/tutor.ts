@@ -11,7 +11,7 @@ import { burst } from '../render/fx';
 import { persist } from '../save/save';
 import { fill } from '../narrative/text';
 import { recOf, startDay, updateDay } from '../shop/day';
-import { startVN } from '../narrative/vn';
+import { goMorning, startVN } from '../narrative/vn';
 import { drawPortrait, popScale, uiBtn } from '../render/widgets';
 import { reset, scenes } from './registry';
 import { drawPlay, drawToast } from './play';
@@ -50,7 +50,7 @@ function tutLeave(played: Loose) { // 연습을 끝냈거나(played) 건너뛰�
   const fl = G.state.save.flags;
   fl.tut_done = true; if (played) fl.tut_played = true; // tut_played 가 있으면 첫날의 '여기!' 손 안내를 끈다 (day.js startDay)
   startDay(STORY.tutorial.coach); // 연습 상태를 지운다
-  persist(); G.scene = 'pick';
+  persist(); goMorning();
 }
 
 // ---- 단계 규칙 --------------------------------------------------------------------------------

@@ -18,6 +18,80 @@ import { btn, drawChar, drawPortrait, enter, enterEnd, header, popScale, relLabe
 import { scenes } from './registry';
 import { menuNum, menuTop, relLine } from './day';
 import { FS, LW, MOTION, R } from '../render/tokens';
+import { uiBar } from '../render/art';
+import { GU, PROGRESSION, fmt, incInfo, pp, stationName } from '../shop/growth';
+import { openPayday } from './growth';
+import { levelProgress } from '../game/progression';
+import { STATION_IDS } from '../game/growth-types';
+import type { GoalDef } from '../game/growth-types';
+import { goalTarget, rewardKind } from '../game/goals';
+const wonK = (n: number) => Math.round(n).toLocaleString('en-US') + '원';
+/** 정산 2쪽 '오늘의 성장': 일급(주급에 쌓인다), 구역별 경험치, 새로 익힌 것, 오늘의 목표와 사건. */
+function drawGrowth() {
+  const s = G.state.sum, g = s.growth, T = GU().settle, t = s.t2 || 0, M = PROGRESSION.mastery;
+  clear(UI.paper);
+  header(`${s.week}주차 ${s.day}일 정산`, T.sub);
+  // 일급
+  enter(easeOut(t / tune.uiIn));
+  uiCard(24, 160, 672, 220);
+  const rows: [string, number][] = [[fmt(T.base, { wage: s.wage.toLocaleString('en-US'), h: s.hours }), g.pay.base], [fmt(T.grade, { g: s.grade }), g.pay.grade], [T.tips, g.pay.tips]];
+  if (g.pay.extra) rows.push([T.extra, g.pay.extra]);
+  rows.forEach((r, i) => { text(r[0], 56, 196 + i * 34, FS.sm, UI.ink, 'left'); uiNum(wonK(r[1]), 664, 196 + i * 34, FS.sm, UI.ink, 'right'); });
+  fillRect(56, 330, 608, 1.5, UI.line);
+  text(T.sum, 56, 356, FS.sm, UI.ink2, 'left'); uiNum(wonK(g.pay.total * easeOut(t / MOTION.count)), 664, 356, FS.lg, UI.ink, 'right');
+  enterEnd();
+  // 숙련
+  enter(easeOut((t - 0.1) / tune.uiIn));
+  uiCard(24, 396, 672, 400);
+  STATION_IDS.forEach((st, i) => {
+    const y = 440 + i * 50, before = (s.xp0 && s.xp0[st]) || 0, gain = g.xp[st] || 0, up = g.levelUps.some((u: Loose) => u.station === st);
+    const lp = levelProgress(before + gain, M.levelXp), k = easeOut((t - 0.3 - i * 0.06) / MOTION.count);
+    const was = up ? 0 : lp.need > 0 ? Math.max(0, lp.into - gain) / lp.need : 1, nowF = lp.need > 0 ? lp.into / lp.need : 1;
+    text(stationName(st), 56, y + 1, FS.sm, gain ? UI.ink : UI.ink2, 'left', !!gain);
+    at(214, y, up ? popScale(t - 0.9 - i * 0.06) : 1, () => uiTag(0, 0, fmt(T.lv, { n: lp.level }), up ? UI.brand : UI.paper2, UI.ink, { align: 'center' }));
+    uiBar(270, y - 6, 310, 12, was + (nowF - was) * k, UI.brand); uiBar(270, y - 6, 310, 12, was, UI.mint, { back: 'rgba(0,0,0,0)' });
+    if (gain) uiNum('+' + Math.round(gain * k), 664, y + 1, FS.sm, UI.ink, 'right'); else text('-', 664, y + 1, FS.sm, UI.ink3, 'right');
+  });
+  enterEnd();
+  // 새로 익힌 것
+  const perks = g.levelUps.filter((u: Loose) => u.perk);
+  if (g.levelUps.length) {
+    const u = perks.length ? perks[Math.floor(t / 2) % perks.length] : null;
+    enter(easeOut((t - 0.6) / tune.uiIn));
+    uiCard(24, 812, 672, 84, { fill: UI.paper2, shadow: false });
+    uiIcon('bolt', 62, 854, 28, UI.brandD);
+    if (u) { text(fmt(T.newPerk, { name: u.perk.name }), 92, 840, FS.md, UI.ink, 'left', true); text(wrap(u.perk.desc, 480, FS.xs)[0], 92, 872, FS.xs, UI.ink2, 'left'); }
+    else text(g.levelUps.map((x: Loose) => `${stationName(x.station)} ${fmt(T.lv, { n: x.level })}`).join(' · '), 92, 855, FS.md, UI.ink, 'left', true);
+    if (g.walletIn.level) uiTag(676, 854, fmt(T.levelBonus, { won: wonK(g.walletIn.level) }), UI.mintL, UI.mintD, { align: 'right' });
+    enterEnd();
+  }
+  // 목표와 사건
+  const twUp = Object.keys(g.teamworkUp || {})[0], nLines = 1 + (s.incident ? 1 : 0) + (twUp ? 1 : 0), gy = g.levelUps.length ? 912 : 812, oy = gy - 912;
+  enter(easeOut((t - 0.8) / tune.uiIn));
+  ctx.save(); ctx.translate(0, oy);
+  uiCard(24, 912, 672, 26 + nLines * 44);
+  const gd = g.goal ? PROGRESSION.goals.list.find((x: GoalDef) => x.id === g.goal.id) : null;
+  if (g.goal && gd) {
+    const nm = fmt((STORY.growth && STORY.growth.goals && STORY.growth.goals[gd.id]) || gd.name, { n: g.goal.need, won: wonK(goalTarget(gd, { week: s.week, len: s.len })) });
+    if (g.goal.done) {
+      uiIcon('check', 64, 946, 26, UI.mint); text(fmt(T.goalDone, { name: nm }), 90, 947, FS.sm, UI.ink, 'left', true);
+      const k = rewardKind(gd), R2 = GU().brief.reward, r = gd.reward;
+      uiTag(676, 946, k === 'wallet' ? fmt(R2.wallet, { won: wonK(r.wallet || 0) }) : k === 'xp' && r.xp ? fmt(R2.xp, { station: stationName(r.xp.station), n: r.xp.n }) : fmt(R2.aff, { n: r.aff ? r.aff.n : 0 }), k === 'aff' ? UI.pinkL : UI.mintL, k === 'aff' ? UI.pinkD : UI.mintD, { align: 'right' });
+    } else text(fmt(T.goalMiss, { name: nm }), 56, 947, FS.sm, UI.ink3, 'left');
+  } else text(T.goalNone, 56, 947, FS.sm, UI.ink3, 'left');
+  if (s.inspect) wrap(s.inspect, 608, FS.xs).slice(0, 2).forEach((l, j, a) => text(l, 56, 990 + (j - (a.length - 1) / 2) * 22, FS.xs, UI.ink2, 'left')); // 본사 점검의 결과 (점장의 말)
+  else if (s.incident) text(fmt(T.incident, { name: incInfo(s.incident).title }), 56, 990, FS.sm, UI.ink2, 'left');
+  const tw = twUp;
+  if (tw) { // 호흡이 오른 날: 그 크루의 한마디 (근무 직후, 존댓말)
+    const ty = s.incident ? 1030 : 990, label = fmt(T.teamwork, { name: pp(STORY.crew[tw].name, '과', '와'), n: g.teamworkUp[tw] });
+    text(label, 56, ty, FS.sm, UI.mintD, 'left', true); setFont(FS.sm, true); const lw = ctx.measureText(label).width;
+    const q = STORY.growth && STORY.growth.teamwork && STORY.growth.teamwork[tw] && STORY.growth.teamwork[tw][g.teamworkUp[tw]];
+    if (q) wrap(`"${q}"`, 600 - lw, FS.xs).slice(0, 2).forEach((l, j, a) => text(l, 76 + lw, ty + (j - (a.length - 1) / 2) * 22, FS.xs, UI.ink2, 'left'));
+  }
+  ctx.restore();
+  enterEnd();
+  uiBtn('next', 150, 1096, 420, 100, T.done, 'primary', { size: FS.xl });
+}
 // 장면: 하루 정산, 주간 평가, 주말
 // gradeStamp(g, x, y, r, p): 등급 도장. p = 0~1 내려찍히는 진행값 (2배에서 줄어들며 또렷해진다)
 function gradeStamp(g: Loose, x: number, y: number, r: Loose, p: Loose) {
@@ -28,21 +102,27 @@ function gradeStamp(g: Loose, x: number, y: number, r: Loose, p: Loose) {
 }
 scenes.settle = {
   keys: { Enter: 'next' },
-  act(id: string) { if (id !== 'next') return; if (G.state.sum.t < 2.2) G.state.sum.t = 2.2; else openAfter(); },
+  act(id: string) {
+    if (id !== 'next') return; const s = G.state.sum;
+    if (s.page === 1) { openAfter(); return; }
+    if (s.t < 2.2) s.t = 2.2; else if (s.growth) { s.page = 1; s.t2 = 0; sfx.tap(); } else openAfter(); // 2쪽 '오늘의 성장' (연습에는 없다)
+  },
   update(dt: number) {
     G.state.t += dt; const s = G.state.sum; s.t += dt;
+    if (s.page === 1) { s.t2 = (s.t2 || 0) + dt; return; }
     if (!s.stamped && s.t > 0.35 + tune.settleStamp) { // 도장이 찍히는 순간: 고리가 퍼지고 화면이 살짝 흔들린다
       s.stamped = true; sfx.stamp(); shake(4, 0.15);
       if (GRADES.indexOf(s.grade) >= 3) burst('star', 148, 278, 8, { sp: 420 });
       if (s.grade === 'S') burst('confetti', 360, 250, 36);
     }
-    if (!s.hearted && s.t > 1.9) { // 호감도: 하트가 파트너에게서 관계 표시로 날아간다 (보이기만 한다)
+    if (!s.hearted && s.t > 1.9 && s.partner) { // 호감도: 하트가 파트너에게서 관계 표시로 날아간다 (보이기만 한다)
       s.hearted = true;
       for (let i = 0; i < Math.min(5, Math.max(1, s.gain)); i++) flyTo('heart', 170, 960, 478, 946, { delay: i * 0.07, done: () => { s.relPop = fxClock; } });
     }
   },
   draw() {
-    const d = G.state.d, s = G.state.sum, cr = STORY.crew[s.partner], R = STORY.rel, t = s.t, gi = GRADES.indexOf(s.grade);
+    const d = G.state.d, s = G.state.sum, cr = STORY.crew[s.partner] || null, R = STORY.rel, t = s.t, gi = GRADES.indexOf(s.grade);
+    if (s.page === 1 && s.growth) { drawGrowth(); return; }
     clear(UI.paper);
     header(`${s.week}주차 ${s.day}일 정산`);
     // 근무 평가
@@ -64,7 +144,7 @@ scenes.settle = {
     ITEMS.forEach(id => { if (d.sold[id]) rows.push([`${itemName(id)} × ${d.sold[id]}`, won(priceOf(id) * d.sold[id]), UI.ink]); });
     if (d.discount) rows.push(['세트 할인', '-' + won(d.discount), UI.ink2]);
     if (d.fee) rows.push(['배달비', '+' + won(d.fee), UI.mintD]);
-    if (d.bonus) rows.push([`${cr.name}의 계산 솜씨`, '+' + won(d.bonus), UI.mintD]);
+    if (d.bonus && cr) rows.push([`${cr.name}의 계산 솜씨`, '+' + won(d.bonus), UI.mintD]);
     if (d.tips) rows.push(['팁', '+' + won(d.tips), UI.mintD]);
     if (s.wasteCost) rows.push(['폐기', '-' + won(s.wasteCost), UI.cherryD]);
     const lh = Math.min(38, 270 / Math.max(1, rows.length));
@@ -81,6 +161,10 @@ scenes.settle = {
       const p = easeOut((t - 1.5) / tune.uiIn), rise = 1 - easeOut((t - 1.55) / MOTION.pop);
       enter(p);
       uiCard(24, 858, 672, 200);
+      if (!cr) { // 혼자 근무한 날: 파트너 칸 대신 안내와 라이더
+        text(GU().play.solo, 360, 920, FS.lg, UI.ink, 'center', true);
+        text(`${STORY.crew[s.rider].name} 호감도 +${s.riderGain} · 배달 ${s.riderPts}건`, 360, 980, FS.sm, UI.ink2);
+      } else {
       ctx.save(); ctx.beginPath(); ctx.roundRect(24, 858, 300, 200, UI.rCard); ctx.clip();
       drawChar(s.partner, gi >= 3 ? 'happy' : gi <= 0 ? 'flustered' : 'smile', 164, 1126 + rise * 40, 280);
       ctx.restore();
@@ -92,16 +176,17 @@ scenes.settle = {
       text(gi >= 3 ? '평가 A 이상! 추가 장면이 열려요' : '평가 A 이상이면 추가 장면이 열려요', 478, 986, FS.xs, gi >= 3 ? UI.cherryD : UI.ink2);
       fillRect(318, 1008, 340, 1.5, UI.line);
       text(`${STORY.crew[s.rider].name} 호감도 +${s.riderGain} · 배달 ${s.riderPts}건`, 478, 1032, FS.xs, UI.ink2);
+      }
       enterEnd();
     }
-    if (t > 2.0) { enter(easeOut((t - 2.0) / tune.uiIn)); uiBtn('next', 150, 1096, 420, 100, '퇴근하기', 'primary', { size: FS.xl }); enterEnd(); }
+    if (t > 2.0) { enter(easeOut((t - 2.0) / tune.uiIn)); uiBtn('next', 150, 1096, 420, 100, s.growth ? GU().settle.next : '퇴근하기', 'primary', { size: FS.xl }); enterEnd(); }
     else zone('next', 0, 0, W, H);
   },
 };
 
 scenes.results = { // 주간 평가: 한 주가 끝날 때마다 나오고, 다음 주로 이어진다
   keys: { Enter: 'next' },
-  act(id: string) { if (id === 'next') { sfx.choice(); if (weekendCrew().length) G.scene = 'weekend'; else nextWeek(); } },
+  act(id: string) { if (id === 'next') { sfx.choice(); openPayday(); } }, // 급여와 심사로 (그 뒤에 주말이나 다음 주)
   update(dt: number) { G.state.t += dt; },
   draw() {
     const sv = G.state.save, t = G.state.sceneT;
@@ -133,7 +218,7 @@ scenes.results = { // 주간 평가: 한 주가 끝날 때마다 나오고, 다�
       lines.forEach((l, j) => text(l, 178, 918 + (j - (lines.length - 1) / 2) * 34, FS.md, UI.ink, 'left'));
     } else text('이번 주에는 같이 근무한 크루가 없어요', 360, 917, FS.sm, UI.ink2);
     enterEnd();
-    enter(stagger(9)); uiBtn('next', 110, 1022, 500, 100, '다음 주 출근하기', 'primary', { size: FS.xl }); enterEnd();
+    enter(stagger(9)); uiBtn('next', 110, 1022, 500, 100, GU().results.next, 'primary', { size: FS.xl }); enterEnd();
     const nx = STORY.seasons[(sv.week + 1 - tune.seasonWeek + STORY.seasons.length * 99) % STORY.seasons.length];
     if (sv.week + 1 >= tune.seasonWeek) { uiTag(360, 1178, `다음 주 시즌 메뉴 · ${nx.name}`, UI.cherryL, UI.cherryD, { align: 'center', size: FS.sm }); text('주말 동안 체력이 모두 회복돼요', 360, 1226, FS.xs, UI.ink2); }
     else text('주말 동안 체력이 모두 회복돼요', 360, 1196, FS.xs, UI.ink2);

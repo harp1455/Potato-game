@@ -1,9 +1,11 @@
+import type { GrowthSave } from '../game/growth-types';
+
 // 이관 단계의 느슨한 타입. 필드를 그때그때 붙이는 객체(하루 상태, 주문, 대화 상태, 입자)는 아직 모양을 적지 않았다.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Loose = any;
 
-/** 저장 데이터 (save/save.ts 의 newSave 가 만든다). */
-export interface SaveData {
+/** 저장 데이터 (save/save.ts 의 newSave 가 만든다). v5 에서 더해진 성장 필드는 game/growth-types.ts 의 GrowthSave. */
+export interface SaveData extends GrowthSave {
   v: number;
   name: string;
   week: number;
