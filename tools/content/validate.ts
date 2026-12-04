@@ -52,6 +52,8 @@ export interface Report {
   banned: string[];
   /** 아직 쓰지 않은 사건·성장의 문장 키 (작성 대기). --final 이면 errors 에도 들어간다. */
   pending?: string[];
+  /** 대본 검사: 듣는 사람 표시 to 를 쓴 대사 수 (script-format.md 4장). */
+  toUses?: number;
 }
 /** 검사 옵션. */
 export interface Options {
@@ -70,8 +72,8 @@ export interface Options {
 }
 
 // ---- 4단계 검사 (design/gdd/relationships.md 부록 C) ----------------------------------------------
-/** 노드에 더할 수 있는 4단계 키. */
-export const NODE_KEYS_V4 = ['when', 'alt', 'vary'];
+/** 노드에 더할 수 있는 4단계 키. to·onShift 는 검사기만 읽는 표시(C-9 듣는 사람, 근무 중 줄): 엔진은 모르는 키를 그대로 지나친다 (script-format.md 4장). */
+export const NODE_KEYS_V4 = ['when', 'alt', 'vary', 'to', 'onShift'];
 /** 선택지에 더할 수 있는 4단계 키. */
 export const OPT_KEYS_V4 = ['when', 'ax', 'axTo', 'pairTo', 'promise', 'route', 'memo', 'go'];
 /** 연애 길·다인 장면의 자리. */
@@ -89,6 +91,8 @@ export const REACT_ON = ['dating', 'dating-hi', 'dating-lo', 'held', 'friend', '
 export const MAX_CARD = 30;
 /** 대헌 말투 금칙 (voice-guide.md 4절, C-10): 대헌 화자 줄. 옛 줄은 경고, 새 장면은 오류. */
 export const DAEHEON_BAN = /됐거든|됐냐|뭐요\?|뭘 봐|귀찮|주제에|짜증 나|아 왜 나까지|타기나 해/;
+/** 대헌 → 태범 호칭은 "형님" (voice-guide.md 1장, 2026-12-04). 낱말 첫머리의 "형" 뒤에 "님"이 없으면 걸린다. 광식이·관철이·성도 형은 그대로라 뺀다. */
+export const DAEHEON_HYUNG = /(?<![가-힣])(?<!(?:광식이?|관철이?|성도) )형(?![님광편식제태사])/;
 /** 연애 길 수위 (C-14): BAN 의 수위 항목에 더한다. 새 장면은 오류. */
 export const ARC_BAN = /키스|입을 맞|입술|안아 들|허리를 감|혀를|벗기|벗었|알몸|침대에 눕|신음|섹스|성관계|잠자리를/;
 /** 태범 🔒 단서 (C-14): 4단계 장면(arc·ens·react)의 모든 화자와 지문. 오류. */
@@ -106,7 +110,56 @@ export function endsPolite(t: string): boolean {
 /** 반말로 끝나는가 (C-9, 확실한 것만). */
 export function endsBanmal(t: string): boolean {
   const s = t.replace(/[\s.…!?~,"'”“)(ㅋㅎ]+$/u, '');
-  return !endsPolite(t) && /(야|어|아|지|해|냐|니|래|자|거든|잖아|했어|있어|없어|할게|줄게|볼게|갈게|이야|거야|구나|더라|네)$/.test(s);
+  if (endsPolite(t) || /까지$/.test(s)) return false; // "~때까지!" 같은 조사 꼬리말은 어미가 아니다
+  if (/(야|어|아|지|해|냐|니|래|자|거든|잖아|했어|있어|없어|할게|줄게|볼게|갈게|이야|거야|구나|더라|네|와|봐|줘|워|돼|마|는데|인데)$/.test(s)) return true; // "이리 와" "가 봐" "고마워" "하지 마" "꺼 놨는데"
+  const c = s.charCodeAt(s.length - 2) - 0xac00;
+  return /게$/.test(s) && c >= 0 && c < 11172 && c % 28 === 8; // ㄹ받침 + 게: "맞힐게" "올게"
+}
+/** 문장마다 나눈다 (C-9: 마지막 문장, 갈래의 모든 문장을 볼 때). */
+export function sentences(t: string): string[] {
+  return t.split(/(?<=[.!?…~])\s+/).map(x => x.trim()).filter(Boolean);
+}
+/** 모든 문장이 존댓말로 끝나지 않는가 (반말 갈래 tb·alt 확인: "오, 진짜? 그럼 나 공깃밥 추가!" 같은 명사 끝도 받는다). */
+export function noPoliteSentence(t: string): boolean {
+  return sentences(t).every(x => !endsPolite(x));
+}
+/** 태범의 혼잣말 같은 "~네." 끝맺음 (voice-guide.md 2.1 말끝 열: "~요." "~네." "~죠?"). 주인공에게 해도 반말로 치지 않는다. */
+export function endsNe(t: string): boolean {
+  return /네$/.test(t.replace(/[\s.…!?~,"'”“)(ㅋㅎ]+$/u, ''));
+}
+/** 주인공을 가리키는 2인칭 표시 (C-9): 너·네가·니가·널·{name}·신입 (부르는 문장부호 없이도). 주고받기의 대답 줄에 있으면 주인공에게 하는 말로 보고, 태범의 "~네" 예외를 쓰지 않는다. "너무"는 빼려고 "너" 뒤에는 조사·띄어쓰기·문장부호만 받는다. */
+export const ME_MARK = /(?<![가-힣])(?:너(?=[는가를랑도한의희]|[\s,.!?…~]|$)|네가|니가|널(?![가-힣])|\{name\}|신입)/;
+/** 부르는 말 (C-9 듣는 사람 판별): 이름 + 호격 조사(아·야), 또는 이름·호칭 바로 뒤에 문장부호. 'me' 는 주인공. "성도 씨는"처럼 조사가 붙으면 부르는 말로 보지 않는다 (그런 줄은 노드에 to 를 적는다). 부르는 자리여야 한다 (addressAt). */
+export const VOCATIVE: Record<string, RegExp> = {
+  me: /\{name\}(?: 씨)?(?=[,.!?…~])|신입(?=[,.!?…~])/g,
+  seongdo: /성도야|(?:성도 씨|한 선생|성도 형)(?=[,.!?…~])/g,
+  minjun: /민준아|(?:하민준|민준 씨|민준이)(?=[,.!?…~])/g,
+  gwangsik: /(?:광식 씨|광식이 형|광식 형)(?=[,.!?…~])/g,
+  gwancheol: /(?:관철 씨|관철이 형|관철 형)(?=[,.!?…~])/g,
+  daeheon: /대헌아|(?:대헌 씨|대헌이)(?=[,.!?…~])/g,
+  taebeom: /(?:태범 씨|태범이? 형님|태범 형|형님)(?=[,.!?…~])/g,
+};
+/** 문장 첫머리 앞에 와도 되는 감탄사·이음말 ("아, 형님" "그리고 형님"). */
+const LEAD = '(?:…+|아|어|야|에이|자|그리고|그럼|근데|아니|잠깐만요?|저기요?)[,\\s]\\s*';
+const AT_START = new RegExp(`(?:^|[.!?…~]\\s*)(?:${LEAD})*$`);
+/** 부르는 자리인가: 줄이나 문장의 첫머리(감탄사 뒤 포함), 또는 쉼표 뒤에서 문장을 끝맺는 자리("고마워요, 형님."). 줄 가운데 인용한 이름("어제 대헌아 하고")은 부르는 말이 아니다. */
+export function addressAt(t: string, i: number, len: number): boolean {
+  const pre = t.slice(0, i), post = t.slice(i + len);
+  return AT_START.test(pre) || (/,\s*$/.test(pre) && /^[.!?…~]+(?:\s|$)/.test(post));
+}
+/** 대헌이 문장부호 없이 부르는 "형님": 문장 첫머리이고, 바로 뒤에 조사가 붙지 않고("형님이·형님한테·형님 탓"은 가리키는 말), 다음 어절이 조사로 끝나지 않을 때("형님 바이크는" 은 가리키는 말). "형님은요?"처럼 되묻는 짧은 문장은 부르는 말이다. */
+const DH_HYUNGNIM_BARE = /형님(?:(?=\s+(?!(?:제가|내가|저는|나는|저도|나도|이건|그건|이거|그거)(?![가-힣]))[가-힣]*[^은는이가을를의도에와과랑\s,.!?…~](?:[\s,.!?…~]|$))|은요?(?=\?))/g;
+/** 대사 안에서 부르는 말 전부 (부르는 자리에 있는 것만, 앞에서부터). 대헌의 "형님"은 태범에게만 쓰는 호칭이라 문장 첫머리면 문장부호 없이도 태범을 부르는 말이다 ("태범이 형님"은 주인공에게 태범을 가리키는 말이라 뺀다). */
+export function vocativesOf(speaker: string, t: string): { i: number; who: string }[] {
+  const out: { i: number; who: string }[] = [];
+  const scan = (re: RegExp, who: string) => { re.lastIndex = 0; for (let m = re.exec(t); m; m = re.exec(t)) { if (addressAt(t, m.index, m[0].length) && !out.some(o => o.i === m!.index)) out.push({ i: m.index, who }); if (!m[0].length) re.lastIndex++; } };
+  for (const [who, re] of Object.entries(VOCATIVE)) if (who !== speaker) scan(re, who);
+  if (speaker === 'daeheon') scan(DH_HYUNGNIM_BARE, 'taebeom');
+  return out.sort((a, b) => a.i - b.i);
+}
+/** 대사 안에서 처음 부르는 사람 (없으면 null). */
+export function vocativeOf(speaker: string, t: string): string | null {
+  return vocativesOf(speaker, t)[0]?.who ?? null;
 }
 
 /** 쓸 수 있는 표정. */
@@ -156,6 +209,8 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
       }
     }
   }
+  /** 태범이 cast 에 있거나 화자로 나오는 장면인가 (대헌 → 태범 호칭 검사용). */
+  const hasTaebeom = (e: StoryScene) => (Array.isArray(e.cast) && (e.cast as string[]).includes('taebeom')) || /"s":"taebeom"/.test(JSON.stringify(e));
   function allScenes(fn: (e: StoryScene, c: string, kind: Kind, i: number | string) => void) {
     for (const c of CREW) {
       (S.events[c] || []).forEach((e, i) => fn(e, c, 'events', i));
@@ -180,7 +235,13 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
   allScenes(e => { if (e.id) sceneIds.add(e.id); });
   for (const [, , list] of arcLists) for (const e of list) if (e.id) sceneIds.add(e.id);
   const sceneRefs: [string, string][] = [], softFlags: [string, string][] = [];
-  let cur: { id: string; kind: string; crew: string; pending: boolean; conds: string[]; cast: string[] | null; newer: boolean; slot?: string; onShift?: boolean } = { id: '', kind: '', crew: '', pending: false, conds: [], cast: null, newer: false };
+  let cur: { id: string; kind: string; crew: string; pending: boolean; conds: string[]; cast: string[] | null; newer: boolean; slot?: string; onShift?: boolean; tb?: boolean; present?: string[] } = { id: '', kind: '', crew: '', pending: false, conds: [], cast: null, newer: false };
+  /** 지금 주고받는 두 크루 (C-9 듣는 사람 판별). 한쪽이 다른 쪽을 부르면 생기고, 지문·선택지·주인공을 부르는 줄에서 끊긴다. */
+  let talk: { from: string; to: string } | null = null;
+  /** to 표시를 쓴 대사 수 (check:content 요약에 보인다: 늘면 판별 규칙을 손볼 때다). */
+  let toUses = 0;
+  /** 장면에 나오는 크루 (to 가 가리킬 수 있는 사람): cast, 장면 주인, 어딘가의 화자, 대사·지문에 이름이 나오는 크루. */
+  const presentIn = (e: unknown, owner: string, cast: string[] | null): string[] => { const j = JSON.stringify(e); return CREW.filter(c => c === owner || cast?.includes(c) || j.includes(`"s":"${c}"`) || ((S.crew[c] as { name?: string }).name && j.includes((S.crew[c] as { name?: string }).name as string))); };
   /** when 조건 하나를 읽는다 (C-1), 읽는 표시·장면을 모은다 (C-2, C-3), 기호로 모순인지 본다 (C-4). */
   function checkWhen(where: string, src: unknown, soft = false): Term[] {
     if (typeof src !== 'string') { errs.push(`${where}: when 은 문자열`); return []; }
@@ -218,10 +279,18 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
   function checkNodes(where: string, nodes: StoryNode[] | undefined, isOld: boolean, depth = 0) {
     let choices = 0, count = 0;
     if (!Array.isArray(nodes) || !nodes.length) { errs.push(`${where}: nodes 가 비었음`); return { choices, count }; }
+    talk = null; // 장면(또는 선택지 갈래)의 처음: 주고받기 없음
     nodes.forEach((n, i) => {
       const w = `${where}[${i}]`, kinds = ['n', 's', 'c'].filter(k => n[k] !== undefined);
       if (kinds.length !== 1) { errs.push(`${w}: n / s+t / c 중 하나만 있어야 함 (${Object.keys(n).join(',')})`); return; }
       for (const k of Object.keys(n)) if (!['n', 's', 't', 'tb', 'f', 'c', 'if', 'ifnot', 'set', ...NODE_KEYS_V4].includes(k)) errs.push(`${w}: 모르는 키 ${k}`);
+      if (n.to !== undefined && (n.s === undefined || !(n.to === 'me' || (CREW.includes(n.to as string) && n.to !== n.s)))) errs.push(`${w}: to 는 대사 노드에만, 다른 크루 id 또는 'me' (script-format.md 4장)`);
+      else if (n.to !== undefined) {
+        toUses++;
+        if (n.to !== 'me' && cur.present && !cur.present.includes(n.to as string)) errs.push(`${w}: to '${n.to}' 는 장면에 없는 크루 (cast·화자·대사·지문 어디에도 없음, script-format.md 4장)`);
+        if (n.to !== 'me' && typeof n.t === 'string' && vocativesOf(n.s as string, n.t).some(v => v.who === 'me')) errs.push(`${w}: to '${n.to}' 인데 줄 안에 주인공을 부르는 말이 있음 (script-format.md 4장)`);
+      }
+      if (n.onShift !== undefined && (n.s === undefined || typeof n.onShift !== 'boolean' || (n.onShift === false && !cur.onShift))) errs.push(`${w}: onShift 는 대사 노드에만, true (근무 중 줄) 또는 장면이 onShift 일 때만 false (근무가 끝난 뒤 줄) (script-format.md 4장)`);
       if (n.if) flagsUsed.push([w, n.if]); if (n.ifnot) flagsUsed.push([w, n.ifnot]);
       const pushed = n.when !== undefined;
       if (pushed) { checkWhen(w + '.when', n.when); cur.conds.push(String(n.when)); }
@@ -269,6 +338,7 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
           if (!Array.isArray(o.then) || !o.then.length) errs.push(`${ow}: then 이 비었음`); else checkNodes(ow + '.then', o.then, isOld, depth + 1);
           if (o.when !== undefined) cur.conds.pop();
         });
+        talk = null; // 선택지는 주인공의 말: 크루끼리 주고받기가 끊긴다
         const visible = (n.c || []).filter(o => o.when === undefined).length;
         if (Array.isArray(n.c) && n.c.length >= 2 && visible < 1) warns.push(`${w}: 모든 선택지에 when 이 있음: 조건에 따라 선택지가 2개 미만이 될 수 있음`);
       }
@@ -323,14 +393,46 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
   function voice(w: string, n: StoryNode) {
     const texts = [n.t, n.tb, n.n].filter((x): x is string => typeof x === 'string');
     if (cur.newer) for (const t of texts) { if (ARC_BAN.test(t)) errs.push(`${w}: 연애 길 수위 (C-14) "${t.slice(0, 30)}"`); if (TAEBEOM_BAN.test(t)) errs.push(`${w}: 태범 정체 단서 (C-14) "${t.slice(0, 30)}"`); }
-    if (!n.s) return;
+    if (!n.s) { talk = null; return; } // 지문·선택지: 주고받기가 끊긴다
     if (cur.cast && !cur.cast.includes(n.s)) errs.push(`${w}: 화자 ${n.s} 가 cast 에 없음 (C-8)`);
     if (n.s === 'daeheon' && typeof n.t === 'string' && DAEHEON_BAN.test(n.t)) (cur.newer ? errs : warns).push(`${w}: 대헌 말투 금칙 (C-10) "${n.t.slice(0, 40)}"`);
+    if (n.s === 'daeheon' && cur.tb) { // 태범이 나오는 장면: 대헌이 태범을 "형"으로 부르면 경고 ("형님"으로). "형님"을 부르는 줄은 태범에게 하는 말이라 아래 C-9 에서 듣는 사람이 태범이 된다 (vocativeOf)
+      const more = [...(Array.isArray(n.alt) ? n.alt : []), ...(Array.isArray(n.vary) ? n.vary : [])] as Record<string, unknown>[];
+      for (const t of [n.t, n.tb, ...more.flatMap(a => [a.t, a.tb])]) if (typeof t === 'string' && DAEHEON_HYUNG.test(t)) warns.push(`${w}: 대헌 → 태범은 "형님" "${t.slice(0, 40)}"`);
+    }
+    // 듣는 사람 (C-9): 노드의 to > 대사 안에서 부르는 말(부르는 자리마다 그 뒤 몫의 듣는 사람이 바뀐다) > 바로 앞 줄이 부른 사람의 대답 한 줄 > 주인공
+    const t0 = typeof n.t === 'string' ? n.t : '';
+    const vocs = typeof n.to === 'string' ? [] : vocativesOf(n.s, t0);
+    let lead: string; // 부르는 말이 없는 줄의 듣는 사람
+    if (typeof n.to === 'string') lead = n.to;
+    else if (talk && talk.to === n.s && !ME_MARK.test(t0)) lead = talk.from; // 대답은 한 줄만. 주인공 표시(너·{name}·신입)가 있으면 주인공에게
+    else lead = 'me';
+    const segs: { to: string; t: string }[] = vocs.length ? vocs.map((v, k) => ({ to: v.who, t: t0.slice(k ? v.i : 0, vocs[k + 1]?.i ?? t0.length) })) : [{ to: lead, t: t0 }];
+    const last = segs[segs.length - 1].to;
+    talk = (typeof n.to === 'string' || vocs.length) && last !== 'me' && last !== n.s ? { from: n.s, to: last } : null; // 부른 줄(또는 to 를 적은 줄)만 대답 한 줄을 연다
     if (!cur.newer || typeof n.t !== 'string') return; // 말끝 규칙은 4단계 장면만 본다 (옛 장면은 목록이 너무 길어 작가 확인 몫: voice-guide.md 3.3)
-    const t = n.t, offShift = cur.kind !== 'work' && !cur.onShift; // onShift: 근무 중에 벌어지는 연애 길 장면 (모두 주인공에게 존댓말)
-    if (offShift && ['minjun', 'gwangsik'].includes(n.s) && endsPolite(t) && !cur.cast) warns.push(`${w}: ${n.s} 는 근무 밖에 반말 (C-9) "${t.slice(0, 30)}"`);
-    if (['gwancheol', 'taebeom'].includes(n.s) && endsBanmal(t) && !cur.cast) warns.push(`${w}: ${n.s} 는 주인공에게 존댓말 (C-9) "${t.slice(0, 30)}"`);
-    if (offShift && cur.kind === 'arc' && ['seongdo', 'daeheon'].includes(n.s) && endsPolite(t) && cur.slot !== 'before') warns.push(`${w}: 연애 길 장면의 ${n.s} 는 반말 (C-9) "${t.slice(0, 30)}"`);
+    const onShift = n.onShift === false ? false : cur.kind === 'work' || !!cur.onShift || n.onShift === true; // 근무 중에 벌어지는 장면·줄: 모두 주인공에게 존댓말. 줄의 onShift:false 는 근무 장면에서 근무가 끝난 뒤의 줄
+    segs.forEach(({ to, t }, k) => rule(w, n, to, t.trim(), onShift, k === segs.length - 1));
+  }
+  /** 한 몫(부르는 말 하나가 맡는 부분)의 말끝 규칙. whole: 줄 끝을 맡는 몫 (tb·alt 갈래 규칙은 줄 끝에만 건다). */
+  function rule(w: string, n: StoryNode, to: string, t: string, onShift: boolean, whole: boolean) {
+    const s = n.s as string;
+    t = t.replace(/\s*["“][^"“”]*["”][.!?…~]*$/u, '').trim() || t; // 줄 끝의 따옴표 인용("다음엔 그분이랑 같이 와.")은 화자의 말끝이 아니다
+    if (!t) return;
+    if (s === 'daeheon' && to === 'taebeom' && endsBanmal(t)) warns.push(`${w}: 대헌 → 태범은 "형님" + 해요체 (C-9) "${t.slice(0, 30)}"`);
+    if (to !== 'me') return; // 크루끼리 하는 말: 주인공에게 하는 말씨 규칙은 걸지 않는다 (voice-guide.md 1장 크루끼리 표)
+    const ne = s === 'taebeom' && endsNe(t) && !ME_MARK.test(sentences(t).pop() || ''); // 태범의 혼잣말 같은 "~네" (그 문장에 주인공을 가리키는 말이 있으면 예외 아님)
+    if (onShift) { if (endsBanmal(t) && !ne) warns.push(`${w}: ${s} 근무 중 대사는 존댓말 (C-9) "${t.slice(0, 30)}"`); return; }
+    if (['minjun', 'gwangsik'].includes(s) && endsPolite(t) && !cur.cast) warns.push(`${w}: ${s} 는 근무 밖에 반말 (C-9) "${t.slice(0, 30)}"`);
+    if (['gwancheol', 'taebeom'].includes(s) && endsBanmal(t) && !ne && !cur.cast) warns.push(`${w}: ${s} 는 주인공에게 존댓말 (C-9) "${t.slice(0, 30)}"`);
+    if (cur.kind === 'arc' && ['seongdo', 'daeheon'].includes(s) && endsPolite(t) && cur.slot !== 'before') {
+      // 자기 연애 길에서는 t 자체가 반말. 남의 연애 길에서는 banmal_<화자> 전일 수 있어 존댓말 t 가 되지만, 뒤를 위한 반말 갈래(tb 또는 alt 의 긍정 조건 flag:banmal_<화자>)가 있어야 한다
+      const flag = 'banmal_' + s, alts = Array.isArray(n.alt) ? n.alt as Record<string, unknown>[] : [];
+      const afterFlag = (src: unknown) => { if (typeof src !== 'string') return false; const p = parseCond(src, NAMES); return p.ok && p.terms.some(x => x.k === 'flag' && !x.not && x.name === flag); };
+      const later = (typeof n.tb === 'string' && noPoliteSentence(n.tb)) || alts.some(a => afterFlag(a.when) && typeof a.t === 'string' && noPoliteSentence(a.t));
+      if (cur.crew === s) warns.push(`${w}: 연애 길 장면의 ${s} 는 반말 (C-9) "${t.slice(0, 30)}"`);
+      else if (whole && !later) warns.push(`${w}: ${s} 의 존댓말 줄에 banmal_${s} 뒤 반말 갈래(tb 또는 alt 'flag:${flag}')가 없음 (C-9) "${t.slice(0, 30)}"`);
+    }
   }
   const goEdges: [string, string][] = [];
   const blank = () => ({ events: [], daily: [], before: [], weekend: [], dates: [] } as Record<Kind, Stat[]>);
@@ -338,7 +440,7 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
   allScenes((e, c, kind, i) => {
     if (only && c !== only) return;
     const w = `${c}.${kind}.${e.id || i}`, isOld = OLD(e.id || '');
-    cur = { id: e.id || '', kind: 'old', crew: c, pending: false, conds: e.when ? [String(e.when)] : [], cast: null, newer: false };
+    cur = { id: e.id || '', kind: 'old', crew: c, pending: false, conds: e.when ? [String(e.when)] : [], cast: null, newer: false, tb: hasTaebeom(e) }; cur.present = presentIn(e, c, null);
     if (e.when !== undefined) checkWhen(w + '.when', e.when); // 옛 장면에도 when 을 붙일 수 있다 (거절한 크루의 연애 기색 장면: route!=friend)
     if (!e.id) errs.push(`${w}: id 없음`); else if (ids.has(e.id)) errs.push(`${w}: id 중복`); else ids.add(e.id);
     if (!LOCS.includes(e.loc as string)) errs.push(`${w}: 모르는 장소 loc=${e.loc}`);
@@ -362,7 +464,7 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
     if (!Array.isArray(list)) { errs.push(`${kind}.${c}: 목록이 아님`); continue; }
     for (const [i, e] of list.entries()) {
       const w = `${kind}${c ? '.' + c : ''}.${e.id || i}`, isPending = e.pending !== undefined;
-      cur = { id: e.id || '', kind, crew: c, pending: isPending, conds: e.when ? [String(e.when)] : [], cast: kind === 'ens' && Array.isArray(e.cast) ? (e.cast as string[]) : kind === 'ens' ? CREW : null, newer: true, slot: e.slot as string, onShift: e.onShift === true };
+      cur = { id: e.id || '', kind, crew: c, pending: isPending, conds: e.when ? [String(e.when)] : [], cast: kind === 'ens' && Array.isArray(e.cast) ? (e.cast as string[]) : kind === 'ens' ? CREW : null, newer: true, slot: e.slot as string, onShift: e.onShift === true, tb: hasTaebeom(e) }; cur.present = presentIn(e, c, cur.cast === CREW ? null : cur.cast);
       if (!e.id) errs.push(`${w}: id 없음`); else if (ids.has(e.id)) errs.push(`${w}: id 중복`); else ids.add(e.id);
       const st = arcStat[c || 'ensemble'] = arcStat[c || 'ensemble'] || { written: 0, pending: 0 };
       const allowed = ['id', 'slot', 'gate', 'when', 'once', 'gapDays', 'onShift', 'memo', 'card', 'cast', 'castRule', 'owner', 'pending', 'loc', 'place', 'nodes', 'bonus', 'rel', 'max', 'on', 'about', 'tail'];
@@ -406,7 +508,7 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
   // 5단계: v5 저장을 처음 이어 할 때 한 번 나오는 안내 장면 (STORY.arcUi.v6hello, E-01). 비어 있으면 장면 없이 넘어가 안내가 빠진다
   if (!only) {
     const hello = (S as { arcUi?: { v6hello?: StoryNode[] } }).arcUi?.v6hello;
-    cur = { id: 'v6_hello', kind: 'arc', crew: 'seongdo', pending: false, conds: [], cast: null, newer: true, onShift: true }; // 출근 직후 크루룸: 근무 중 말투
+    cur = { id: 'v6_hello', kind: 'arc', crew: 'seongdo', pending: false, conds: [], cast: null, newer: true, onShift: true }; cur.present = presentIn(hello, 'seongdo', null); // 출근 직후 크루룸: 근무 중 말투
     checkNodes('arcUi.v6hello', hello, false);
   }
   /** 답 장면 규칙 (C-6): 받기·보류·거절, 다시 열린 답은 받기·거절, 친구판은 friend 둘. */
@@ -501,7 +603,7 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
   }
   const arcText = (c: string) => (arcStat[c] ? ` · 연애 길 작성 ${arcStat[c].written} · 대기 ${arcStat[c].pending}` : '');
   const summary = Object.fromEntries(Object.entries(stat).map(([c, s]) => [c, `이야기 ${s.events.length} · 일상 ${s.daily.length} · 출근 전 ${s.before.length} · 주말 ${s.weekend.length} · 약속 ${s.dates.length} · 잡담 ${(S.chats[c] || []).length}` + arcText(c)]));
-  return { summary, errors: errs, warnings: warns, banned, pending };
+  return { summary, errors: errs, warnings: warns, banned, pending, toUses };
 }
 
 
@@ -800,7 +902,7 @@ export function validateGrowthData(data: GrowthData, c: GrowthCheck): Report {
     const [root, ...rest] = key.split('.'), v = at(root === 'inc' ? c.incidentLines : c.growthLines, rest.join('.'));
     if (v === undefined || v === null || v === '') { pending.push(key); continue; }
     have++;
-    const work = /\.(say|handoff|done)\.\w+$/.test(key) || key.startsWith('growth.specialty.');
+    const work = /^inc\.[^.]+\.(say|handoff|done)\.[^.]+$/.test(key) || key.startsWith('growth.specialty.'); // inc.<사건>.choices.<id>.label 은 선택지 이름(주인공의 행동 서술)이라 대사가 아니다: 선택지 id 가 handoff 여도 뺀다
     walk(key, v, work);
   }
   if (c.linesFinal) for (const k of pending) errs.push(`${k}: 문장 없음 (src/content/incidents.ts)`);
@@ -849,6 +951,6 @@ export async function validateProject(opts: Options = {}): Promise<Report> {
   const code = files.map(f => readFileSync(f, 'utf8')).join('\n');
   const u = unreadLineKeys(story.incidents, story.growth, code);
   const wireErrs = [...u.unread.map(k => `${k}: 작성된 문장인데 코드가 읽지 않음 (화면에 안 나옴). 연결하거나 UNWIRED_LINE_KEYS 에 까닭과 함께 적기`), ...u.staleAllow.map(k => `${k}: 코드가 읽는데 UNWIRED_LINE_KEYS 에 남아 있음`)];
-  const summary2 = { wiring: `코드가 읽지 않는 문장 키 ${u.unread.length}개 · 일부러 남긴 것 ${Object.keys(UNWIRED_LINE_KEYS).length}개` };
+  const summary2 = { wiring: `코드가 읽지 않는 문장 키 ${u.unread.length}개 · 일부러 남긴 것 ${Object.keys(UNWIRED_LINE_KEYS).length}개`, voiceTo: `듣는 사람 표시 to ${a.toUses ?? 0}줄 (C-9, script-format.md 4장)` };
   return { summary: { ...a.summary, ...b.summary, ...summary2 }, errors: [...a.errors, ...b.errors, ...wireErrs], warnings: [...a.warnings, ...b.warnings], banned: [...a.banned, ...b.banned], pending: [...(a.pending || []), ...(b.pending || [])] };
 }

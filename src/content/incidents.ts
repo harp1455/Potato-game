@@ -66,7 +66,7 @@ const HOESIK_GOGI: Loose = {
     ],
     daeheon_taebeom: [
       { s: 'taebeom', t: '대헌아, 너 사이다로 건배하니까 초등학교 운동회 같다.', f: 'smile' },
-      { s: 'daeheon', t: '형, 저 내일 첫 콜이 일곱 시예요! 한 병 마시면 제가 어떻게 되는지 알잖아요.', f: 'flustered' },
+      { s: 'daeheon', t: '형님, 저 내일 첫 콜이 일곱 시예요! 한 병 마시면 제가 어떻게 되는지 알잖아요.', f: 'flustered' },
       { s: 'taebeom', t: '알지. 그래서 권하는 건데.', f: 'smile' },
       { s: 'daeheon', t: '안 넘어가요. …반 잔만. 진짜 반 잔만이에요!', f: 'shy' },
     ],
@@ -137,7 +137,7 @@ const HOESIK_HOF: Loose = {
       { s: 'taebeom', t: '대헌아, 다리 하나 남았는데 누구 줄 거야? 아까부터 접시를 지키고 있네.', f: 'smile' },
       { s: 'daeheon', t: '지킨 거 아니에요! 그냥 제 앞에 있는 거예요!', f: 'flustered' },
       { s: 'taebeom', t: '그래? 그럼 내가 먹는다.', f: 'smile' },
-      { s: 'daeheon', t: '아, 형! …그건 줄 사람 있다고요.', f: 'shy' },
+      { s: 'daeheon', t: '아, 형님! …그건 줄 사람 있다고요.', f: 'shy' },
     ],
     seongdo_minjun: [
       { s: 'seongdo', t: '민준 씨, 치킨 무는 왜 한쪽에 쌓고 있어요?', f: 'neutral' },
@@ -200,7 +200,7 @@ const HOESIK_GUKBAP: Loose = {
       { s: 'daeheon', t: '역시 친구밖에 없다! 다음 팁 나오면 내가 음료수 쏜다!', f: 'happy' },
     ],
     daeheon_taebeom: [
-      { s: 'daeheon', t: '형, 아까 새벽 콜 제가 두 건 더 탔어요! 오늘은 제가 이겼어요!', f: 'happy' },
+      { s: 'daeheon', t: '형님, 아까 새벽 콜 제가 두 건 더 탔어요! 오늘은 제가 이겼어요!', f: 'happy' },
       { s: 'taebeom', t: '잘했네. 근데 대헌아, 나는 한 건에 팁을 두 배로 받았어.', f: 'smile' },
       { s: 'daeheon', t: '…어떻게요? 뭘 했는데요?', f: 'surprised' },
       { s: 'taebeom', t: '웃었지. 너도 해 봐. 인상 펴고.', f: 'smile' },

@@ -128,7 +128,7 @@ STORY.arc.minjun.push(
     { s: 'gwangsik', t: '민준아.', f: 'neutral' },
     { s: 'minjun', t: '네, 광식 씨.', f: 'neutral' },
     { s: 'gwangsik', t: '그 패티 한 장, 내 계산엔 없는 패티야. 직원 식사는 한 장씩이고.', f: 'neutral' },
-    { s: 'minjun', t: '제 몫에서 뺐어요. 제 건 빵만 있어요.', f: 'neutral' },
+    { s: 'minjun', t: '제 몫에서 뺐어요. 제 건 빵만 있어요.', f: 'neutral', to: 'gwangsik' },
     { n: '민준의 버거를 열어 보니 정말 번 두 장 사이에 양상추뿐이다.' },
     { s: 'gwangsik', t: '…손익은 맞네. 이상하게.', f: 'neutral' },
     { s: 'gwangsik', t: '근데 민준아, 네가 빵만 먹는 거 처음 본다.', f: 'neutral' },
@@ -318,11 +318,11 @@ STORY.arc.minjun.push(
     { s: 'daeheon', t: '이상하지! 너 요즘 나한테 연락을 안 해! 원래 하루에 한 통은 하잖아, "응" 이라도!', f: 'happy' },
     { s: 'minjun', t: '…기다리는 중이야. 책에 그렇게 써 있어. 티 내지 말라고.', f: 'neutral' },
     { n: '대헌이 민준을 본다. {name을} 본다. 다시 민준을 본다. 헬멧을 바이크 위에 툭 내려놓는다.' },
-    { s: 'daeheon', t: '와, 잠깐. 둘이 뭐 있어요? 아냐, 말하지 마요! 내가 맞힐게요!', f: 'surprised', alt: [
+    { s: 'daeheon', t: '와, 잠깐. 둘이 뭐 있어요? 아냐, 말하지 마요! 제가 맞힐게요!', f: 'surprised', alt: [
       { when: 'flag:banmal_daeheon', t: '와, 잠깐. 둘이 뭐 있어? 아냐, 말하지 마! 내가 맞힐게!' } ] },
     { c: [
       { t: '별일 아니에요. 대헌 씨 퇴근해요.', aff: 1, ax: { close: 1 }, axTo: { daeheon: { close: 1 } }, then: [
-        { s: 'daeheon', t: '별일 아닌 얼굴이 아닌데요! …알았어요. 나 입 무거워요, 진짜로!', f: 'happy', alt: [
+        { s: 'daeheon', t: '별일 아닌 얼굴이 아닌데요! …알았어요. 저 입 무거워요, 진짜로!', f: 'happy', alt: [
           { when: 'flag:banmal_daeheon', t: '별일 아닌 얼굴이 아닌데! …알았어. 나 입 무거워, 진짜로!' } ] } ] },
       { t: '민준 씨, 기다려 줘서 고마워요.', aff: 2, ax: { trust: 2 }, then: [
         { s: 'minjun', t: '…말하면 티 나는데.', f: 'shy' },

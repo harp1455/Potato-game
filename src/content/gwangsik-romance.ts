@@ -148,7 +148,7 @@ STORY.arc.gwangsik.push(
   { id: 'gwangsik_rd2', slot: 'after', when: 'route=dating,since>=3', once: true, onShift: true, cast: ['gwangsik', 'gwancheol'], loc: 'grill', place: '마감 그릴 앞', nodes: [
     { n: '마감 직후. 윤정태 매니저가 스케줄표를 든 채 계산대 앞에 선다. "신광식 크루, 오늘 그릴 마감 부탁해요."' },
     { n: '광식의 손이 계산대 위에서 멈춘다. 옆에 선 {name을} 한 번, 정태를 한 번 본다.' },
-    { s: 'gwangsik', t: '그릴 마감은 원래 주방 쪽 일인데.', f: 'neutral' },
+    { s: 'gwangsik', t: '그릴 마감은 원래 주방 쪽 일인데요.', f: 'neutral' },
     { n: '정태는 표정이 없다. "교차 교육 끝나셨잖아요. 오늘 주방 인원이 하나 비어요."' },
     { s: 'gwancheol', t: '광식 씨, 저 옆에서 감자 마감해요. 모르는 건 물어봐요.', f: 'smile' },
     { n: '광식이 입을 연다. 반박하려던 입 모양이다. 그러다 {name과} 눈이 마주친다.' },
@@ -165,7 +165,7 @@ STORY.arc.gwangsik.push(
         { s: 'gwangsik', t: '반씩 하죠. 이것도 반반이네요.', f: 'smile' } ] },
       { t: '관철 씨, 웃지 마요.', aff: 1, ax: { close: 1 }, then: [
         { s: 'gwancheol', t: '안 웃었어요. 이건 기침이에요.', f: 'smile' },
-        { s: 'gwangsik', t: '기침을 삼 분째 하네.', f: 'neutral' } ] },
+        { s: 'gwangsik', t: '기침을 삼 분째 하네.', f: 'neutral', to: 'gwancheol' } ] },
     ] },
     { n: '그릴 위로 철솔 소리가 오간다. 기름때가 벗겨질 때마다 광식의 팔에 힘이 들어간다.' },
     { s: 'gwangsik', t: '못 한다고 말하는 게 실력이라면서요. 이제 할 줄은 알아요. 그러니까 하겠다고 한 거고요.', f: 'neutral', if: 'gs_cant' },
@@ -182,10 +182,10 @@ STORY.arc.gwangsik.push(
         { s: 'gwangsik', t: '…같이 하자는 거면 받을게요.', f: 'shy' } ] },
     ] },
     { n: '마감이 끝난다. 광식이 식은 철판을 손등으로 한 번 쓸어 본다. 반짝인다.' },
-    { s: 'gwangsik', t: '정태한테는 말하지 마. 내가 이거 좀 뿌듯해한다는 거.', f: 'smile' },
+    { s: 'gwangsik', t: '정태한테는 말하지 마. 내가 이거 좀 뿌듯해한다는 거.', f: 'smile', onShift: false },
   ], bonus: [
-    { s: 'gwangsik', t: '평가 A래. 그릴 마감 점수도 들어갔대.', f: 'neutral' },
-    { s: 'gwangsik', t: '…내일 정태한테 자랑 좀 해 줘. 내가 하면 이상하잖아.', f: 'shy' },
+    { s: 'gwangsik', t: '평가 A래. 그릴 마감 점수도 들어갔대.', f: 'neutral', onShift: false },
+    { s: 'gwangsik', t: '…내일 정태한테 자랑 좀 해 줘. 내가 하면 이상하잖아.', f: 'shy', onShift: false },
   ] },
 
   // 갈등: 묻지도 않고 스케줄을 자기 조로 바꿔 놓았다. 좋은 뜻이고, 통제다.

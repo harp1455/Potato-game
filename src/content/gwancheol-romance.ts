@@ -190,7 +190,7 @@ STORY.arc.gwancheol.push(
     { s: 'gwancheol', t: '괜찮아요. 젊을 땐 이틀도 안 잤어요.', f: 'smile' },
     { c: [
       { t: '지금 집에 가요. 당장요.', aff: 2, ax: { trust: 2, strain: 1 }, then: [
-        { s: 'gwancheol', t: '그럼 야간은요. 사람이 없다는데….', f: 'surprised' },
+        { s: 'gwancheol', t: '그럼 야간은요. 사람이 없다는데요….', f: 'surprised' },
         { s: 'gwancheol', t: '…{name} 씨 그런 얼굴 처음 봐요. 좀 무섭네요.', f: 'shy' } ] },
       { t: '야간은 제가 할게요.', aff: 2, ax: { close: 2 }, then: [
         { s: 'gwancheol', t: '안 돼요. {name} 씨 내일 오픈이잖아요.', f: 'surprised' },

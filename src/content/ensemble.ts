@@ -94,29 +94,29 @@ STORY.ensemble.push(
   // E04 경쟁: 라이더 둘의 콜 수 내기
   { id: 'ens_rider_bet', slot: 'card', cast: ['daeheon', 'taebeom'], when: 'rival(daeheon,taebeom)>=2,week>=2', once: true, card: { label: '라이더 둘의 콜 수 내기' }, loc: 'alley', place: '뒷문 골목', nodes: [
     { n: '마감 후 뒷문. 라이더 둘이 폰 화면을 맞대고 있다. 오늘 콜 수 내기의 결산이다.' },
-    { s: 'daeheon', t: '저 스물아홉 콜이요! 신호 한 번도 안 놓쳤어요. 형은요?', f: 'happy' },
+    { s: 'daeheon', t: '저 스물아홉 콜이요! 신호 한 번도 안 놓쳤어요. 형님은요?', f: 'happy' },
     { s: 'taebeom', t: '서른하나.', f: 'smile' },
-    { s: 'daeheon', t: '말이 돼요? 형 아까 뒷문에서 쉬고 있었잖아요! 제가 봤어요!', f: 'surprised' },
+    { s: 'daeheon', t: '말이 돼요? 아까 뒷문에서 쉬고 있었잖아요! 제가 봤어요!', f: 'surprised' },
     { s: 'taebeom', t: '그동안 주문이 쌓였지. 같은 아파트 세 건을 한 번에 들고 갔어. 묶음이라고 해.', f: 'smile' },
-    { s: 'daeheon', t: '형, 그거 반칙이에요! 아니, 반칙은 아닌데… 반칙 같아요!', f: 'flustered' },
-    { s: 'daeheon', t: '…근데 형, 묶음 그거 저도 알려 줘요. 콜 하나라도 더 타야 돼서요.', f: 'neutral' },
+    { s: 'daeheon', t: '그거 반칙이에요! 아니, 반칙은 아닌데… 반칙 같아요!', f: 'flustered' },
+    { s: 'daeheon', t: '…근데 형님, 묶음 그거 저도 알려 줘요. 콜 하나라도 더 타야 돼서요.', f: 'neutral' },
     { n: '대헌이 헬멧을 바닥에 내려놓고 크게 웃는다. 웃음소리가 골목 끝까지 간다.' },
     { s: 'taebeom', t: '진 사람이 이긴 사람 바이크 세차. 약속은 약속이다?', f: 'smile' },
-    { s: 'daeheon', t: '알아요, 알아요! 광 나게 해 드릴게요. 형 얼굴 비칠 때까지!', f: 'happy' },
+    { s: 'daeheon', t: '알아요, 알아요! 광 나게 해 드릴게요. 형님 얼굴 비칠 때까지!', f: 'happy' },
     { s: 'taebeom', t: '신입은 누구 편이었어요? 아까부터 계속 웃고 있던데.', f: 'smile' },
     { c: [
       { t: '대헌 씨가 제일 열심히 뛰었어요', aff: 0, axTo: { daeheon: { close: 1 } }, then: [
-        { s: 'daeheon', t: '들었죠, 형? 열심히는 제가 일등이에요!', f: 'happy' },
+        { s: 'daeheon', t: '들었죠? 열심히는 제가 일등이에요!', f: 'happy' },
         { s: 'taebeom', t: '열심히는 상이 없어, 대헌아.', f: 'smile' } ] },
       { t: '태범 씨 머리가 이겼네요', aff: 0, axTo: { taebeom: { close: 1 } }, then: [
         { s: 'taebeom', t: '봐요, 머리 쓰는 사람은 이렇게 알아봐 줘요.', f: 'smile' },
-        { s: 'daeheon', t: '형, 다음 주에 두고 봐요! 저는 묶음을 두 배로 들고 갈 거예요!', f: 'happy' } ] },
+        { s: 'daeheon', t: '다음 주에 두고 봐요! 저는 묶음을 두 배로 들고 갈 거예요!', f: 'happy' } ] },
       { t: '세차는 셋이 같이 해요', aff: 0, pairTo: { 'daeheon|taebeom': { bond: 1 } }, then: [
         { s: 'daeheon', t: '오, 좋다! 셋이 하면 금방이죠!', f: 'happy' },
         { s: 'taebeom', t: '그럼 물은 내가 받아 올게. 진 사람이 둘로 늘어난 기분인데.', f: 'smile' } ] },
     ] },
     { n: '대헌이 벌써 호스를 끌고 온다. 첫 물줄기가 태범의 신발 위로 정확히 떨어진다.' },
-    { s: 'daeheon', t: '아, 미안해요 형! 진짜 실수예요! …하하, 근데 물 진짜 시원하다!', f: 'flustered' },
+    { s: 'daeheon', t: '아, 미안해요 형님! 진짜 실수예요! …하하, 근데 물 진짜 시원하다!', f: 'flustered' },
     { s: 'taebeom', t: '대헌아. 다음 내기는 이거다. 누가 덜 젖나.', f: 'smile' },
   ] },
 
@@ -260,8 +260,8 @@ STORY.ensemble.push(
   { id: 'ens_rumor', slot: 'card', castRule: 'partner+2', when: 'partner!=none,since>=5', once: true, card: { label: '크루룸이 시끄럽다' }, loc: 'crewroom', place: '크루룸', nodes: [
     { n: '마감 후 크루룸. 문을 여는 순간 안에서 하던 말이 뚝 끊긴다.' },
     { s: 'taebeom', when: 'partner!=taebeom', t: '왔네요, 주인공. 요즘 크루룸에 소문이 하나 돌아요. 우리 신입이 누구랑 사귄다던데.', f: 'smile' },
-    { s: 'daeheon', when: 'partner=taebeom', t: '{name} 씨! 지금 크루룸에 소문 돌아요. 태범이 형이랑 사귄대요!', f: 'surprised', alt: [
-      { when: BM_DH, t: '{name}! 지금 크루룸에 소문 돌아. 너 태범이 형이랑 사귄대!' } ] },
+    { s: 'daeheon', when: 'partner=taebeom', t: '{name} 씨! 지금 크루룸에 소문 돌아요. 태범이 형님이랑 사귄대요!', f: 'surprised', alt: [
+      { when: BM_DH, t: '{name}! 지금 크루룸에 소문 돌아. 너 태범이 형님이랑 사귄대!' } ] },
     { s: 'daeheon', when: 'partner=daeheon', t: '누, 누가 사귀어! 아니야! 우리는 그냥… 라면을 매일 같이 먹는 사이야!', f: 'flustered' },
     { n: '대헌의 귀가 헬멧 색만큼 빨갛다. 아무도 안 믿는다.', when: 'partner=daeheon' },
     { s: 'seongdo', when: 'partner=seongdo', t: '에이, 소문은 소문이죠! …근데 처음 말한 사람 누구예요? 자세 교정해 드리게.', f: 'smile' },
@@ -352,8 +352,8 @@ STORY.ensemble.push(
           { when: BM_SD, t: '좋아! 손목 말고 어깨로 쳐. …와, 첫 서브 들어갔다!' } ] },
         { n: '셔틀콕이 고양이 쪽으로 날아간다. 민준이 한 손으로 받아 든다.' } ] },
       { t: '바이크 짐 정리 도울게요', aff: 0, axTo: { daeheon: { close: 1 }, taebeom: { close: 1 } }, then: [
-        { s: 'daeheon', t: '역시! 끈은 이렇게 감는 거예요. 태범이 형한테 배운 거!', f: 'happy', alt: [
-          { when: BM_DH, t: '역시! 끈은 이렇게 감는 거야. 태범이 형한테 배운 거!' } ] },
+        { s: 'daeheon', t: '역시! 끈은 이렇게 감는 거예요. 태범이 형님한테 배운 거!', f: 'happy', alt: [
+          { when: BM_DH, t: '역시! 끈은 이렇게 감는 거야. 태범이 형님한테 배운 거!' } ] },
         { s: 'taebeom', t: '셋이 하니까 금방이네요. 이제 앉아서 먹어요.', f: 'smile' } ] },
     ] },
     { n: '해가 기울 무렵, 돗자리 위에 일곱 명이 나란히 눕는다. 누가 먼저랄 것 없이 조용하다.' },

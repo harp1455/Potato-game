@@ -1,8 +1,10 @@
 // 대본 자동 검사 (tools/content/validate.ts): 실제 대본이 통과하는지, 그리고 검사기가 어긋난 대본을 잡는지.
 import { describe, expect, it } from 'vitest';
-import { MAX_OPT, MAX_T, STORY_COUNT, engineFlags, validateStory, type StoryData } from '../../tools/content/validate';
+import { MAX_OPT, MAX_T, STORY_COUNT, endsBanmal, engineFlags, validateGrowthData, validateStory, type StoryData } from '../../tools/content/validate';
 import { STORY } from '../../src/content/index';
 import { BONDS, GROWTH } from '../../src/game/data';
+import CONFIG_JSON from '../../data/config.json';
+const CONFIG = CONFIG_JSON as Record<string, unknown>;
 
 const story = STORY as StoryData;
 /** check:content(validateProject) 와 같은 엔진 정보: 데이터·엔진이 세우는 표시, 직급, 관계 문. 없으면 inc_* 같은 표시를 '세우지 않는 표시' 로 본다. */
@@ -198,5 +200,126 @@ describe('대본 검사: 4단계 장면 (부록 C)', () => {
   it('{name} 뒤에 조사를 고정하면 경고', () => {
     const r = broken(s => { const n = s.ensemble!.find(x => x.id === 'ens_kube_night')!.nodes!.find(n => n.s === 'daeheon')!; n.t = '{name}을 불렀어요!'; });
     expect(r.warnings.some(w => w.includes('조사를 고정'))).toBe(true);
+  });
+});
+
+// ---- C-9 말씨: 누구에게 하는 말인가 (voice-guide.md 1장 표, script-format.md 4장 `to`·`onShift`) ----
+type Node = Scene['nodes'][number];
+/** <크루>_dl1 연애 길 조각을 주어진 노드로 바꾼 사본을 검사하고, 그 장면의 C-9 경고만 돌려준다. */
+function c9(crew: string, nodes: Node[]) {
+  const id = `${crew}_dl1`;
+  const r = broken(s => {
+    const list = s.arc![crew], i = list.findIndex(e => e.id === id);
+    list[i] = { id, slot: 'daily', when: 'route=dating', loc: 'crewroom', place: '휴게실', nodes: [...nodes, { n: '검사용 자리 문장 하나.' }, { n: '검사용 자리 문장 둘.' }] };
+  }, false);
+  return { warns: r.warnings.filter(w => w.startsWith(`arc.${crew}.${id}[`) && /C-9|해요체/.test(w)), errors: r.errors.filter(e => e.includes(id)) };
+}
+const tb = (t: string, x: Partial<Node> = {}): Node => ({ s: 'taebeom', f: 'smile', t, ...x });
+const dh = (t: string, x: Partial<Node> = {}): Node => ({ s: 'daeheon', f: 'smile', t, ...x });
+const CHOICE = (then: Node[]): Node => ({ c: [{ t: '고른다', aff: 1, ax: { close: 1 }, then }, { t: '안 고른다', aff: 1, ax: { close: 1 }, then: [{ n: '검사용 자리 문장 셋.' }] }] });
+
+describe('대본 검사: C-9 말씨는 듣는 사람을 보고 판정한다', () => {
+  it('실제 대본에 C-9 말씨 경고가 없다', () => expect(check(story, {}).warnings.filter(w => w.includes('C-9'))).toEqual([]));
+  it('태범이 주인공에게 반말하면 여전히 경고한다', () => expect(c9('taebeom', [tb('오늘 일 잘했잖아.')]).warns.length).toBe(1));
+  it('태범이 "대헌아" 하고 부른 줄은 대헌에게 하는 말이라 경고하지 않는다', () => expect(c9('taebeom', [tb('대헌아, 손 치워. 기름 묻잖아.')]).warns).toEqual([]));
+  it('대헌이 "형님" 하고 물은 바로 다음 태범 줄은 대헌에게 하는 대답이다', () => expect(c9('taebeom', [dh('형님, 어디 아파요?'), tb('놀릴 게 없었어.')]).warns).toEqual([]));
+  it('지문이 끼면 주고받기가 끊겨 다시 주인공에게 하는 말로 본다', () => expect(c9('taebeom', [dh('형님, 어디 아파요?'), { n: '대헌이 나간다.' }, tb('놀릴 게 없었어.')]).warns.length).toBe(1));
+  it('선택지(주인공의 말)가 끼면 주고받기가 끊긴다', () => expect(c9('taebeom', [dh('형님, 어디 아파요?'), CHOICE([tb('놀릴 게 없었어.')])]).warns.length).toBe(1));
+  it('주인공을 부르면("신입,") 크루끼리 주고받기 중이어도 주인공에게 하는 말이다', () => expect(c9('taebeom', [dh('형님, 어디 아파요?'), tb('신입, 오늘 일 잘했잖아.')]).warns.length).toBe(1));
+  it('to 로 듣는 사람을 적으면 그대로 따른다', () => {
+    expect(c9('taebeom', [tb('둘이 짜고 치네. 오늘은 속아 줄게.', { to: 'daeheon' })]).warns).toEqual([]);
+    expect(c9('taebeom', [tb('대헌아, 오늘은 속아 줄게.', { to: 'me' })]).warns.length).toBe(1);
+  });
+  it('to 에 모르는 사람을 적으면 오류', () => expect(c9('taebeom', [tb('오늘은 속아 줄게요.', { to: 'boss' })]).errors.some(e => e.includes('to 는 대사 노드에만'))).toBe(true));
+  it('태범의 "~네" 끝맺음(voice-guide 2.1)은 존댓말 규칙에 걸리지 않는다', () => expect(c9('taebeom', [tb('신입이요? 그건 생각 못 했네.')]).warns).toEqual([]));
+  it('대헌은 자기 연애 길에서 주인공에게 존댓말을 쓰면 경고', () => expect(c9('daeheon', [dh('오늘 같이 가요.')]).warns.length).toBe(1));
+  it('줄에 onShift 를 적으면 근무 중 말이라 존댓말이 맞다', () => expect(c9('daeheon', [dh('오늘 같이 가요.', { onShift: true })]).warns).toEqual([]));
+  it('대헌이 남의 연애 길에서 존댓말을 쓰면 banmal_daeheon 반말 갈래(alt)가 있어야 한다', () => {
+    expect(c9('taebeom', [dh('오늘 같이 가요.')]).warns.length).toBe(1);
+    expect(c9('taebeom', [dh('오늘 같이 가요.', { alt: [{ when: 'flag:banmal_daeheon', t: '오늘 같이 가자.' }] })]).warns).toEqual([]);
+  });
+  it('"~까지"(조사)로 끝나는 꼬리말은 반말 어미 "~지"로 치지 않는다', () => {
+    expect(endsBanmal('광 나게 해 드릴게요. 형님 얼굴 비칠 때까지!')).toBe(false);
+    expect(endsBanmal('그건 아니지.')).toBe(true);
+  });
+  it('대헌이 태범에게 반말 어미를 쓰면 경고 (형님 + 해요체)', () => {
+    expect(c9('taebeom', [dh('형님, 그거 내가 할게!')]).warns.length).toBe(1);
+    expect(c9('taebeom', [dh('형님, 그거 제가 할게요!')]).warns).toEqual([]);
+  });
+  it('민준이 성도를 부르며 하는 존댓말은 근무 밖이어도 괜찮고, 주인공에게 하는 존댓말은 경고', () => {
+    expect(c9('seongdo', [{ s: 'minjun', f: 'neutral', t: '성도 씨, 그건 티 나요.' }]).warns).toEqual([]);
+    expect(c9('seongdo', [{ s: 'minjun', f: 'neutral', t: '그건 티 나요.' }]).warns.length).toBe(1);
+  });
+});
+
+describe('대본 검사: C-9 예외를 악용한 줄은 여전히 잡는다 (2026-12-04 독립 검증 지적)', () => {
+  it('주고받기는 부른 줄 바로 다음 대답 한 줄만: 같은 사람이 또 말하면 주인공에게 하는 말이다', () => {
+    expect(c9('taebeom', [dh('형님, 어디 아파요?'), tb('응. 괜찮아.'), tb('너도 오늘 고생했어.')]).warns.length).toBeGreaterThanOrEqual(1);
+    expect(c9('taebeom', [dh('형님!'), tb('왜.'), dh('아니에요.'), tb('오늘 일 진짜 잘했잖아.')]).warns.some(w => w.includes('taebeom 는 주인공에게 존댓말'))).toBe(true);
+  });
+  it('대답 줄에 주인공 표시(너·{name}·신입)가 있으면 주인공에게 하는 말이다', () => {
+    expect(c9('taebeom', [dh('형님, 어디 아파요?'), tb('너 오늘 일 잘했잖아.')]).warns.length).toBe(1);
+  });
+  it('대헌이 줄 가운데서 "형님이·형님한테"로 태범을 가리키면 부르는 말이 아니다', () => {
+    expect(c9('daeheon', [dh('형님이 그러는데 오늘 쉬는 날이래요?')]).warns.length).toBe(1);
+    expect(c9('daeheon', [dh('형님한테는 비밀이에요. 우리 둘만 알아요.')]).warns.length).toBe(1);
+    expect(c9('daeheon', [dh('오늘 코스는 형님이 추천해 줬어요.')]).warns.length).toBe(1);
+    expect(c9('daeheon', [dh('형님 바이크는 시트가 딱딱해요.')]).warns.length).toBe(1);
+  });
+  it('대헌이 줄 첫머리나 문장 끝에서 "형님" 하고 부르면 여전히 태범에게 하는 말이다', () => {
+    expect(c9('daeheon', [dh('형님, 그거 제가 할게요.')]).warns).toEqual([]);
+    expect(c9('daeheon', [dh('그거 제가 할게요, 형님.')]).warns).toEqual([]);
+    expect(c9('daeheon', [dh('…형님 진짜 너무해요.')]).warns).toEqual([]);
+  });
+  it('근무 중(onShift) 줄도 주인공에게 반말이면 경고한다', () => {
+    expect(c9('daeheon', [dh('야, 주문 확인해. 빨리 해.', { onShift: true })]).warns.some(w => w.includes('근무 중'))).toBe(true);
+    expect(c9('daeheon', [{ s: 'minjun', f: 'neutral', t: '주문 확인해 줘. 빨리 해.', onShift: true }]).warns.some(w => w.includes('근무 중'))).toBe(true);
+  });
+  it('크루를 먼저 부르고 주인공을 부른 줄은 주인공 몫을 따로 본다', () => {
+    expect(c9('taebeom', [tb('대헌아, 비켜. {name} 씨, 이거 먹어.')]).warns.length).toBe(1);
+    expect(c9('taebeom', [tb('대헌아 저리 가 봐. 신입, 너 이리 와.')]).warns.length).toBe(1);
+    expect(c9('taebeom', [tb('대헌아, 비켜. {name} 씨, 이거 드세요.')]).warns).toEqual([]);
+  });
+  it('줄 가운데 인용한 "대헌아"는 부르는 말이 아니다', () => {
+    expect(c9('taebeom', [tb('어제 대헌아 하고 불렀더니 도망갔어.')]).warns.length).toBe(1);
+  });
+  it('장면에 없는 크루를 to 로 적으면 오류', () => {
+    expect(c9('taebeom', [tb('오늘 일 잘했잖아.', { to: 'gwangsik' })]).errors.some(e => e.includes('장면에 없는'))).toBe(true);
+    expect(c9('taebeom', [dh('형님, 왔어요?'), tb('응. 오늘 일 잘했잖아.', { to: 'daeheon' })]).errors).toEqual([]);
+  });
+  it('to 가 줄 안의 주인공 부르는 말과 어긋나면 오류', () => {
+    expect(c9('taebeom', [dh('형님, 왔어요?'), tb('신입, 오늘 잘했잖아.', { to: 'daeheon' })]).errors.some(e => e.includes('주인공을 부르는'))).toBe(true);
+  });
+  it('to 를 쓴 수를 센다', () => expect(check(story).toUses).toBeGreaterThanOrEqual(0));
+  it('남의 연애 길 반말 갈래는 긍정 조건 flag:banmal_<화자> 이고 반말이어야 한다', () => {
+    expect(c9('taebeom', [dh('오늘 같이 가요.', { alt: [{ when: '!flag:banmal_daeheon', t: '오늘 같이 가.' }] })]).warns.length).toBe(1);
+    expect(c9('taebeom', [dh('오늘 같이 가요.', { alt: [{ when: 'flag:banmal_daeheon', t: '알았어요. 오늘 같이 가.' }] })]).warns.length).toBe(1);
+  });
+  it('줄 끝의 따옴표 인용은 화자의 말끝으로 보지 않는다 (인용 앞 말끝은 본다)', () => {
+    expect(c9('taebeom', [{ s: 'gwancheol', f: 'smile', t: '아들이 그러더라고요. "다음엔 같이 와."' }]).warns).toEqual([]);
+    expect(c9('taebeom', [{ s: 'gwancheol', f: 'smile', t: '아들이 그러더라. "다음엔 같이 와요."' }]).warns.length).toBe(1);
+  });
+  it('근무 장면(onShift)에서 줄에 onShift:false 를 적으면 근무 밖 규칙으로 본다, 근무 장면이 아니면 오류', () => {
+    expect(c9('gwangsik', [{ s: 'gwangsik', f: 'smile', t: '정태한테는 말하지 마.', onShift: false }]).errors.some(e => e.includes('onShift'))).toBe(true);
+  });
+  it('태범의 "~네" 예외는 주인공을 가리키는 말(너·{name}·신입)이 있으면 쓰지 않는다', () => {
+    expect(c9('taebeom', [tb('너 오늘 진짜 잘했네.')]).warns.length).toBe(1);
+    expect(c9('taebeom', [tb('생각 못 했네.')]).warns).toEqual([]);
+  });
+});
+
+describe('문장 키 검사: 근무 중 존댓말은 대사에만 건다', () => {
+  const base = () => ({ crew: story.crew, dateTypes: story.dateTypes, configKeys: Object.keys(CONFIG), weekDays: (CONFIG.weekDays as { value: number }).value, growthLines: (story as unknown as Record<string, unknown>).growth });
+  const inc = () => structuredClone((story as unknown as Record<string, unknown>).incidents) as Record<string, Record<string, unknown>>;
+  const jin = () => GROWTH.incidents.incidents.find(d => d.choices.some(c => c.id === 'handoff') && d.reactions.includes('handoff'))!;
+  it('선택지 이름(choices.handoff.label)은 행동 서술이라 존댓말 경고를 하지 않는다', () => {
+    const r = validateGrowthData(GROWTH, { ...base(), incidentLines: inc() });
+    expect(r.warnings.filter(w => w.includes('.choices.') && w.includes('존댓말'))).toEqual([]);
+  });
+  it('넘겨받은 크루의 대사(handoff.<크루>)가 반말이면 여전히 경고한다', () => {
+    const lines = inc(), d = jin(), p = Object.keys(story.crew).find(c => !story.crew[c].rider)!;
+    (lines[d.id].handoff as Record<string, unknown>)[p] = '내가 할게. 비켜 봐.';
+    const r = validateGrowthData(GROWTH, { ...base(), incidentLines: lines });
+    expect(r.warnings.some(w => w.startsWith(`inc.${d.id}.handoff.${p}`) && w.includes('존댓말'))).toBe(true);
   });
 });

@@ -759,7 +759,7 @@ export const STORY: Loose = {
           ] },
           { n: '골목 끝에서 느긋한 목소리가 넘어온다. 태범이다.' },
           { s: 'taebeom', t: '대헌아. 너 귀 빨간 거 여기서도 보인다.', f: 'smile' },
-          { s: 'daeheon', t: '아 형! 추워서 그래요, 추워서!', f: 'surprised' },
+          { s: 'daeheon', t: '아 형님! 추워서 그래요, 추워서!', f: 'surprised' },
           { s: 'taebeom', t: '오늘 이십 도야.', f: 'smile' },
         ],
         bonus: [
@@ -881,7 +881,7 @@ export const STORY: Loose = {
               { s: 'taebeom', t: '들켰네. 근데 신입한테는 좀 열심히 하는 편이에요.', f: 'smile' } ] },
           ] },
           { n: '계단 아래에서 대헌이 헬멧을 쓴 채 올려다본다.' },
-          { s: 'daeheon', t: '형! 또 신입 붙잡고 있어요? 일하는 사람 웃기면 반칙이에요!', f: 'neutral' },
+          { s: 'daeheon', t: '형님! 또 신입 붙잡고 있어요? 일하는 사람 웃기면 반칙이에요!', f: 'neutral' },
           { s: 'taebeom', t: '수작 아니고 식사야. 넌 콜이나 받아. 귀 빨개지기 전에.', f: 'smile' },
         ],
         bonus: [
