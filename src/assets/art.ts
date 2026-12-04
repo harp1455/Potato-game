@@ -1,10 +1,12 @@
 // 그림 목록: assets/ (저장소에 있는 것)와 assets-private/ (받은 일러스트: 저장소에 없다)를 빌드할 때 읽는다.
-// assets-private/ 가 없으면 코드로 그린 임시 그림과 assets/bg 의 기본 배경으로 돈다. 그림이 있고 없고는 게임 상태에 닿지 않는다.
+// assets-private/ 가 없거나 공개 빌드면 코드로 그린 임시 그림과 assets/bg 의 기본 배경으로 돈다. 그림이 있고 없고는 게임 상태에 닿지 않는다.
 import type { Loose } from '../core/types';
 
 const publicBg = import.meta.glob('../../assets/bg/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const privateFiles = import.meta.glob('../../assets-private/{crew,chibi,bg}/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const privateList = import.meta.glob('../../assets-private/art.json', { eager: true, import: 'default' }) as Record<string, Loose>;
+// 공개 빌드(npm run build:public, 또는 GB_PUBLIC=1)에서는 __GB_PRIVATE__ 가 false 라 아래 두 목록이 빈 객체가 되고, 받은 그림은 번들에 들어가지 않는다.
+// 여기서 정해지는 것은 주소뿐이다 (eager 는 주소 문자열만 만든다). 그림을 받아 푸는 것은 assets/images.ts 가 필요할 때 한다.
+const privateFiles = __GB_PRIVATE__ ? import.meta.glob('../../assets-private/{crew,chibi,bg}/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string> : {};
+const privateList = __GB_PRIVATE__ ? import.meta.glob('../../assets-private/art.json', { eager: true, import: 'default' }) as Record<string, Loose> : {};
 const list: Loose = Object.values(privateList)[0] || {};
 const PRIVATE = '../../assets-private/';
 /** art.json 의 경로('crew/x.webp')를 빌드된 주소로. 파일이 없으면 뺀다. */

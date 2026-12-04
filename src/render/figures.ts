@@ -2,7 +2,8 @@ import { params } from '../hook';
 import type { Loose } from '../core/types';
 import { G } from '../core/globals';
 import { W } from '../core/env';
-import { canvas, ctx } from '../core/screen';
+import { canvas, ctx, frame } from '../core/screen';
+import { tune } from '../config';
 import { C, CREW_LOOK, CUSTOMER_NAMES, ITEM_IMG, PEOPLE, SPECIAL_IMG, at, drawPic, ell, line, luma, pic, shade } from './art';
 // 코드 그림: 음식과 재료, 손님 10종, 매장 벽, 버니와 작은 아이콘. art.js 의 같은 이름 함수를 덮어쓴다 (art.js 바로 다음에 불러온다).
 
@@ -29,7 +30,7 @@ const FIG = {
 
 // ---- 그리기 도우미 ---------------------------------------------------------------------------
 export let fg = ctx; // 지금 그리는 곳: 화면, 또는 그림 캐시를 만드는 동안의 화면 밖 캔버스
-const figLw = (w: number) => Math.max(w, 1.15 / G.figS);
+const figLw = (w: number) => Math.max(w, 1.15 / G.figS) * tune.figLine; // tune.figLine: 코드로 그린 그림의 선 굵기 배율 (받은 치비의 굵은 선과 맞출 때 올린다)
 const figDark = (c: Loose, k = 0.14) => shade(c, -k);
 const figLight = (c: Loose, k = 0.2) => shade(c, k);
 const figEdge = (c: Loose) => shade(c, luma(c) > 0.9 ? -0.2 : -0.3);
@@ -57,32 +58,58 @@ function figAlpha(a: Loose, draw: Loose) { const g = fg.globalAlpha; fg.globalAl
 function figUnion(build: Loose, fill: Loose, edge: Loose) { figPath(build, null, edge, 4); figPath(build, fill); } // 겹친 도형 여럿을 한 덩어리로: 바깥 테두리만 남는다
 const figCircles = (list: Loose) => (k: Loose) => list.forEach(([x, y, r]: number[]) => { k.moveTo(x + r, y); k.arc(x, y, r, 0, Math.PI * 2); });
 
-// 그림 캐시: 같은 그림을 프레임마다 새로 그리지 않는다. 같은 크기로 두 번째 그릴 때 화면 밖 캔버스에 한 번 그려 두고, 그 뒤로는 그것을 화면 픽셀에 맞춰 붙인다.
-// 크기가 계속 바뀌는 연출 중이거나 돌려서 그릴 때는 그대로 그린다. ?figcache=0 으로 열면 캐시를 쓰지 않는다.
+// 그림 캐시: 같은 그림을 프레임마다 새로 그리지 않는다. 화면 밖 캔버스에 한 번 구워 두고 화면 픽셀에 맞춰 붙인다.
+//   - 크기가 그대로인 그림(직전 프레임에도 같은 크기였다): 그 크기 그대로 굽는다. 붙인 결과는 직접 그린 것과 같은 해상도다.
+//   - 크기가 움직이는 그림(등장 · 눌림 · 튐 연출): 프레임마다 굽지 않고, 약 19% 간격의 굵은 단계(2^(1/4)) 가운데 바로 위 크기로 한 번 구워 줄여 붙인다.
+//     같은 연출이 다시 나오면 구워 둔 것을 그대로 쓴다.
+//   - 구운 캔버스는 tune.figCacheMax 장까지. 넘으면 오래 안 쓴 것부터 4분의 1을 버린다 (전부 비우고 다시 굽지 않는다).
+// 돌려서 그릴 때는 그대로 그린다. ?figcache=0 으로 열면 캐시를 쓰지 않는다.
 // figCached(key, box, x, y, s, draw): draw 는 원점 기준으로 그린다. box = 그림이 차지하는 범위 [x0, y0, x1, y1] (그림 좌표)
-const figSprites = new Map(), figSeen = new Map(), FIG_NOCACHE = params.get('figcache') === '0' || !ctx.getTransform;
+interface FigSprite { cv: HTMLCanvasElement; ox: number; oy: number; used: number }
+const figSprites = new Map<string, FigSprite>(), figSeen = new Map<string, number>(), FIG_NOCACHE = params.get('figcache') === '0' || !ctx.getTransform;
 let figCanvasW = 0;
+function figBake(id: string, box: Loose, k: number, draw: Loose): FigSprite {
+  if (figSprites.size >= tune.figCacheMax) { // 오래 안 쓴 것부터 4분의 1
+    const old = [...figSprites.entries()].sort((a, b) => a[1].used - b[1].used);
+    for (let i = 0; i < old.length / 4; i++) { old[i][1].cv.width = 0; figSprites.delete(old[i][0]); }
+  }
+  const pad = 2, ox = Math.ceil(-box[0] * k) + pad, oy = Math.ceil(-box[1] * k) + pad, cv = document.createElement('canvas');
+  cv.width = Math.max(1, ox + Math.ceil(box[2] * k) + pad); cv.height = Math.max(1, oy + Math.ceil(box[3] * k) + pad);
+  const prev = fg; fg = cv.getContext('2d')!; fg.setTransform(k, 0, 0, k, ox, oy);
+  try { draw(); } finally { fg = prev; }
+  const sp = { cv, ox, oy, used: frame.n }; figSprites.set(id, sp);
+  return sp;
+}
 function figCached(key: Loose, box: Loose, x: number, y: number, s: Loose, draw: Loose) {
   if (FIG_NOCACHE) { figAt(x, y, s, draw); return; }
   const m = fg.getTransform(), k = m.a * s;
   if (m.b || m.c || Math.abs(m.a - m.d) > 1e-6 || !(k > 0.05 && k < 8)) { figAt(x, y, s, draw); return; }
   if (canvas.width !== figCanvasW) { figCanvasW = canvas.width; figSprites.clear(); figSeen.clear(); } // 화면 크기가 바뀌면 새로 만든다
-  const id = key + '|' + Math.round(k * 256);
-  let sp = figSprites.get(id);
+  const n = frame.n, id = key + '|' + Math.round(k * 256);
+  let sp = figSprites.get(id), f = 1;
   if (!sp) {
-    if (!figSeen.has(id)) { if (figSeen.size > 600) figSeen.clear(); figSeen.set(id, 1); figAt(x, y, s, draw); return; } // 처음 보는 크기: 그대로 그린다
-    figSeen.delete(id);
-    if (figSprites.size > 200) figSprites.clear();
-    const pad = 2, ox = Math.ceil(-box[0] * k) + pad, oy = Math.ceil(-box[1] * k) + pad, cv = document.createElement('canvas');
-    cv.width = Math.max(1, ox + Math.ceil(box[2] * k) + pad); cv.height = Math.max(1, oy + Math.ceil(box[3] * k) + pad);
-    const prev = fg; fg = cv.getContext('2d')!; fg.setTransform(k, 0, 0, k, ox, oy);
-    try { draw(); } finally { fg = prev; }
-    sp = { cv, ox, oy }; figSprites.set(id, sp);
+    const seen = figSeen.get(id);
+    if (figSeen.size > 600) figSeen.clear();
+    figSeen.set(id, n);
+    if (seen === n - 1 || seen === n) sp = figBake(id, box, k, draw); // 직전 프레임(또는 이번 프레임의 다른 자리)에도 이 크기였다: 그대로 굽는다
+    else { // 크기가 움직이는 중이거나 처음 보는 그림: 굵은 단계의 것을 줄여 붙인다
+      const step = Math.ceil(Math.log2(k) * 4 - 1e-6), kq = Math.pow(2, step / 4), cid = key + '~' + step;
+      sp = figSprites.get(cid);
+      if (!sp) {
+        if (!figSeen.has(cid)) { figSeen.set(cid, n); figAt(x, y, s, draw); return; } // 이 단계가 처음: 그대로 그린다 (가만히 있는 그림은 다음 프레임에 제 크기로 굽는다)
+        sp = figBake(cid, box, kq, draw);
+      }
+      f = k / kq;
+    }
   }
+  sp.used = n;
   fg.save(); fg.setTransform(1, 0, 0, 1, 0, 0);
-  fg.drawImage(sp.cv, Math.round(m.e + x * m.a) - sp.ox, Math.round(m.f + y * m.d) - sp.oy);
+  if (f === 1) fg.drawImage(sp.cv, Math.round(m.e + x * m.a) - sp.ox, Math.round(m.f + y * m.d) - sp.oy);
+  else fg.drawImage(sp.cv, m.e + x * m.a - sp.ox * f, m.f + y * m.d - sp.oy * f, sp.cv.width * f, sp.cv.height * f);
   fg.restore();
 }
+/** 점검용: 구워 둔 그림 캔버스의 수. */
+export function figCacheSize(): number { return figSprites.size; }
 
 // ---- 음식과 재료 ------------------------------------------------------------------------------
 function figBunTop(y: number, w: number, h: number) { // 윗번: 바닥이 y, 반폭 w, 높이 h
@@ -499,13 +526,10 @@ const FIG_SKY: Record<string, Loose> = {
 const FIG_FAR = [[18, 58, 70], [84, 40, 96], [132, 72, 58], [226, 46, 104], [280, 62, 76], [352, 44, 62], [404, 54, 88]];                                                                  // 먼 건물: x, 폭, 높이
 const FIG_NEAR = [[-6, 62, 46], [60, 70, 70], [136, 44, 52], [188, 82, 84], [274, 54, 44], [334, 72, 64], [412, 50, 92], [468, 68, 50], [542, 82, 74], [630, 58, 56], [692, 60, 68]]; // 가까운 건물
 function figCloud(x: number, y: number, k: Loose, c: Loose) { figEll(x, y, 30 * k, 9 * k, c); figEll(x - 10 * k, y - 6 * k, 13 * k, 9 * k, c); figEll(x + 8 * k, y - 9 * k, 15 * k, 11 * k, c); }
-function figMenuCol(x: number, y: number, id: string, lw: number) { // 메뉴판의 한 칸: 작은 음식 그림과 가는 글줄
-  const prev = G.figS; G.figS = 0.52; figAt(x + 32, y + 42 + (id === 'cone' ? 2 : 0), 0.52, FIG_ITEMS[id]); G.figS = prev;
-  figRR(x + 64, y + 18, lw * 0.72, 7, 3.5, '#f3e6c8'); figRR(x + 64, y + 35, lw, 4, 2, '#5f6e88'); figRR(x + 64, y + 46, lw * 0.8, 4, 2, '#5f6e88');
-  figRR(x + 64, y + 59, 40, 10, 5, FIG.brand);
-}
-function figMenuBoards(y0: number) { // 메뉴판: 주문표가 걸리는 네 자리 뒤에 한 장씩 (주문표보다 조금 작아서 주문이 들어오면 가려진다). 조명 줄은 판 사이로 내려온다
-  ['burger', 'fries', 'drink', 'cone'].forEach((id, i) => { const bx = 20 + i * 176, by = y0 + 18; figRR(bx, by, 152, 74, 10, '#253349'); figRR(bx + 5, by + 5, 142, 64, 6, null, '#3b4c68', 1.5); figMenuCol(bx, by - 5, id, 72); });
+function figMenuBoards(y0: number) { // 메뉴판: 창 위에 길게 한 장만 건다. 음식 그림 넷뿐이고 글줄 장식은 없다 (주문이 들어오면 주문표가 그 앞에 걸린다)
+  const by = y0 + 18, prev = G.figS;
+  figRR(20, by, 680, 74, 10, '#253349');
+  G.figS = 0.56; ['burger', 'fries', 'drink', 'cone'].forEach((id, i) => figAt(96 + i * 176, by + 38 + (id === 'cone' ? 2 : 0), 0.56, FIG_ITEMS[id])); G.figS = prev;
 }
 function figStoreStill(key: Loose, y0: number, y1: number) { // 매장 벽에서 움직이지 않는 것 전부. 창의 하늘 자리는 비워 둔다 (하늘과 구름은 drawStore 가 먼저 그린다)
   const S = FIG_SKY[key], wx = 28, ww = W - 56, wy = y0 + 108, wh = 152, base = wy + wh, sy = base + 18;
@@ -580,12 +604,10 @@ export function drawBunny(x: number, y: number, s: Loose, rot = 0) { // 번 모�
   if (rot) figAt(x, y, s, draw, rot); else figCached('bunny', [-44, -64, 44, 32], x, y, s, draw);
   G.figS = prev;
 }
-export function drawStar(x: number, y: number, r: Loose, fill = C.sun, rot = 0) { // 모서리가 둥근 별: 아래쪽이 한 톤 어둡고 왼쪽 위에 작은 윤
+export function drawStar(x: number, y: number, r: Loose, fill = C.sun, rot = 0) { // 모서리가 둥근 별: 한 가지 색의 납작한 면 (그늘, 윤, 테두리 없음)
   const p = (k: Loose) => { for (let i = 0; i < 10; i++) { const a = rot - Math.PI / 2 + i * Math.PI / 5, q = (i % 2 ? 0.5 : 0.94) * r; k[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); } k.closePath(); };
-  const prev = G.figS, d = figDark(fill, 0.3), e = Math.max(1.2, r * 0.05); G.figS = 1;
-  figPath(p, d, d, r * 0.18 + e * 2); figPath(p, fill, fill, r * 0.18);
-  if (r >= 16) figIn(p, () => { figRect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4, figDark(fill, 0.12)); figEll(x - r * 0.1, y - r * 0.42, r * 1.35, r * 0.78, fill); }); // 흩날리는 작은 별은 그늘을 뺀다
-  figAlpha(0.75, () => figEll(x - r * 0.26, y - r * 0.2, r * 0.15, r * 0.07, '#ffffff', null, -0.6));
+  const prev = G.figS; G.figS = 1;
+  figPath(p, fill, fill, r * 0.18);
   G.figS = prev;
 }
 export function drawBolt(x: number, y: number, s: Loose, on: Loose) { // 체력 한 칸
@@ -593,8 +615,7 @@ export function drawBolt(x: number, y: number, s: Loose, on: Loose) { // 체력 
   const pts = [4, -16, -10, 2, -1, 2, -5, 16, 10, -3, 1, -3], prev = G.figS; G.figS = s;
   figAt(x, y, s, () => {
     if (!on) { figAlpha(0.5, () => figPoly(pts, '#a6afbf')); return; } // 쓴 칸: 흐린 회색 (밝은 바탕과 어두운 바탕 어디서나)
-    figPoly(pts, '#c98a00', '#c98a00', 4.6); figPoly(pts, FIG.brand, FIG.brand, 2.2);
-    figPoly([1, -3, 10, -3, -5, 16, -1, 2], FIG.brandD); figLine([2.4, -12, -5.4, -1.6], '#fff3c0', 1.6);
+    figPoly(pts, FIG.brand, FIG.brand, 2.2); // 켜진 칸: 브랜드색 한 가지 (광택과 외곽선 없음)
   });
   G.figS = prev;
 }
@@ -613,12 +634,7 @@ export function drawHeart(x: number, y: number, s: Loose, c = C.pink) {
   const prev = G.figS; G.figS = s;
   figAt(x, y, s, () => {
     const p = (k: Loose) => { k.moveTo(0, 12.5); k.bezierCurveTo(-23, -4, -12.5, -20.5, 0, -8.5); k.bezierCurveTo(12.5, -20.5, 23, -4, 0, 12.5); k.closePath(); };
-    if (luma(c) > 0.88) { fg.beginPath(); p(fg); fg.fillStyle = fg.strokeStyle = c; fg.lineWidth = 2; fg.lineJoin = 'round'; fg.fill(); fg.stroke(); return; } // 흰 하트: 한 가지 색
-    const d = figDark(c, 0.2);
-    fg.beginPath(); p(fg); fg.fillStyle = fg.strokeStyle = d; fg.lineWidth = 2.4; fg.lineJoin = 'round'; fg.fill(); fg.stroke();
-    if (s >= 0.8) figIn(p, () => { fg.translate(-1.8, -2.4); figPath(p, c); }); // 큰 하트만 오른쪽 아래에 그늘
-    else { fg.save(); fg.translate(-0.8, -1.2); fg.scale(0.9, 0.9); figPath(p, c); fg.restore(); }
-    figAlpha(0.85, () => figEll(-6.6, -6.4, 3.4, 2, '#ffffff', null, -0.6));
+    fg.beginPath(); p(fg); fg.fillStyle = fg.strokeStyle = c; fg.lineWidth = 2; fg.lineJoin = 'round'; fg.fill(); fg.stroke(); // 한 가지 색의 납작한 하트 (그늘과 윤 없음: uiIcon 의 하트와 같은 모양새)
   });
   G.figS = prev;
 }

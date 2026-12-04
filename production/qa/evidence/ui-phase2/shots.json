@@ -1,0 +1,54 @@
+{
+ "540x960": {
+  "seen": [
+   "title:title",
+   "slots:title",
+   "settings:settings",
+   "intro:event",
+   "tutor:tutor",
+   "pick:pick",
+   "before:event",
+   "play:play",
+   "play-burger:play",
+   "play-cone:play",
+   "play-peak:play",
+   "pause:pause",
+   "settle:settle",
+   "after:after",
+   "after-invite:after",
+   "date:event",
+   "event:event",
+   "choice:event",
+   "results:results",
+   "weekend:weekend",
+   "weekend-date:event"
+  ],
+  "errs": []
+ },
+ "432x960": {
+  "seen": [
+   "title:title",
+   "slots:title",
+   "settings:settings",
+   "intro:event",
+   "tutor:tutor",
+   "pick:pick",
+   "before:event",
+   "play:play",
+   "play-burger:play",
+   "play-cone:play",
+   "play-peak:play",
+   "pause:pause",
+   "settle:settle",
+   "after:after",
+   "after-invite:after",
+   "date:event",
+   "event:event",
+   "choice:event",
+   "results:results",
+   "weekend:weekend",
+   "weekend-date:event"
+  ],
+  "errs": []
+ }
+}

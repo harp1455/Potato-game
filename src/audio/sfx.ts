@@ -1,35 +1,58 @@
-// 효과음: 오실레이터로 내는 짧은 소리
+// 효과음: 장면 코드가 부르는 창구. 소리의 내용은 sounds.ts, 버스와 재생은 engine.ts, 진동은 haptic.ts.
 import { tune } from '../config';
-import { audioContext } from '../hook';
-import type { Loose } from '../core/types';
+import { getSettings, setSettings, onSettings } from '../settings/index';
+import { audio, canPlay, startAudio, voice } from './engine';
+import { haptic } from './haptic';
+import { SOUNDS, allowAt, blipNotes, dropNotes } from './sounds';
+import type { Note, SoundName } from './sounds';
+import './bgm';
+import './debug';
 
-// ---- Audio --------------------------------------------------------------------------------
-export let audio: Loose = null, muted = false;
-export function startAudio() {
-  if (!audio) {
-    const ac = audioContext();
-    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
-    out.connect(ac.destination); audio = { ac, out };
-  }
-  if (audio.ac.state === 'suspended') audio.ac.resume();
+export { audio, startAudio };
+
+/** 음소거 상태 (설정의 muted 와 같다). */
+export let muted = getSettings().muted;
+onSettings(s => { muted = s.muted; });
+/** 음소거를 켜고 끈다. 설정에 남는다. */
+export function setMuted(m: boolean) { setSettings({ muted: !!m }); }
+
+const lastAt: Record<string, number> = {};
+// 같은 소리는 gap 초 안에 한 번만: 한 프레임에 여러 번 불려도 겹쳐 터지지 않는다
+function play(key: string, notes: Note[], gap = tune.sfxGap) {
+  if (!audio || !canPlay()) return;
+  const now = audio.ac.currentTime;
+  if (!allowAt(lastAt[key], now, gap)) return;
+  lastAt[key] = now;
+  voice(notes);
 }
-export function setMuted(m: Loose) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
-addEventListener('tune', () => setMuted(muted));
-function tone(freq: Loose, dur: Loose, type = 'square', vol = 0.3, delay = 0) {
-  if (!audio || muted) return;
-  const t = audio.ac.currentTime + delay, o = audio.ac.createOscillator(), g = audio.ac.createGain();
-  o.type = type; o.frequency.value = freq;
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
-}
+const named = (name: SoundName) => play(name, SOUNDS[name]);
+
+/** 효과음. 이름은 쓰이는 곳의 뜻이다: 소리를 바꿀 때는 sounds.ts 만 고친다. */
 export const sfx = {
-  tap: () => tone(520, 0.05, 'triangle', 0.2),
-  drop: (k: Loose) => tone(300 + k * 60, 0.07, 'triangle', 0.25),
-  ready: () => { tone(700, 0.08, 'triangle', 0.25); tone(1050, 0.1, 'triangle', 0.2, 0.06); },
-  serve: () => { tone(880, 0.1, 'triangle', 0.3); tone(1320, 0.16, 'triangle', 0.3, 0.08); },
-  bad: () => tone(150, 0.22, 'sawtooth', 0.2),
-  peak: () => { tone(660, 0.15, 'square', 0.2); tone(990, 0.25, 'square', 0.2, 0.15); },
-  blip: (who: Loose) => tone(({ minjun: 190, gwangsik: 150, gwancheol: 220, daeheon: 300, taebeom: 170, seongdo: 330 } as Record<string, number>)[who] || 260, 0.03, 'square', 0.08),
-  choice: () => { tone(600, 0.08, 'triangle', 0.25); tone(900, 0.12, 'triangle', 0.25, 0.07); },
-  stamp: () => { tone(220, 0.2, 'triangle', 0.35); tone(880, 0.3, 'triangle', 0.25, 0.1); },
+  /** 탭: 버튼, 기계 조작. */
+  tap: () => named('tap'),
+  /** 재료를 쌓는다 (k = 쌓인 수: 높을수록 높은 소리). */
+  drop: (k: number) => play('drop', dropNotes(k)),
+  /** 조리 완료. */
+  ready: () => named('ready'),
+  /** 제공 성공. */
+  serve: () => { named('serve'); haptic('ok'); },
+  /** 제공 실패, 폐기, 손님이 떠남. */
+  bad: () => { named('bad'); haptic('bad'); },
+  /** 피크 시작. */
+  peak: () => named('peak'),
+  /** 대사 글자가 나올 때: 아주 작게 (tune.blipVol 이 0 이면 없음). */
+  blip: (who: string) => play('blip', blipNotes(who, tune.blipVol), tune.blipGap),
+  /** 고르기 (선택지, 파트너, 다음으로). */
+  choice: () => { named('confirm'); haptic('tap'); },
+  /** 확인: choice 와 같은 소리. */
+  confirm: () => { named('confirm'); haptic('tap'); },
+  /** 취소: 뒤로, 닫기. */
+  cancel: () => named('cancel'),
+  /** 호감도 오름. */
+  love: () => named('love'),
+  /** 정산 도장. */
+  stamp: () => { named('stamp'); haptic('ok'); },
+  /** 슬라이더를 움직였다. */
+  slide: () => play('slide', SOUNDS.slide, tune.setRepeatGap),
 };

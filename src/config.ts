@@ -7,4 +7,6 @@ import type { Loose } from './core/types';
 export const CONFIG: Loose = data;
 /** 지금 값: tune.speed 는 CONFIG.speed.value. */
 export const tune: Record<string, Loose> = new Proxy({}, { get: (_, k: string) => CONFIG[k].value });
-if (import.meta.env.DEV) await import('./dev/tune');
+// 조정 패널은 기다리지 않고 부른다 (최상위 await 를 쓰면 이 모듈을 가져오는 모든 모듈이 비동기가 된다).
+// 패널이 이 브라우저에 저장된 값을 되살린 뒤 'tune' 을 한 번 알려서, 값을 한 번만 읽는 곳(화면 맞춤, 음량)이 다시 읽게 한다.
+if (import.meta.env.DEV) void import('./dev/tune').then(() => dispatchEvent(new CustomEvent('tune', { detail: { key: '*' } })));

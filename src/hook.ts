@@ -55,9 +55,12 @@ export function seedFrom(fallback: number): number {
   return Number(params.get('seed')) || fallback;
 }
 
-/** An AudioContext a check injected, else a new one. */
+/** An AudioContext a check injected, else a new one (webkitAudioContext on an old Safari or WebView). Throws where there is neither. */
 export function audioContext(): AudioContext {
-  return window.GAME_AUDIO ?? new AudioContext();
+  if (window.GAME_AUDIO) return window.GAME_AUDIO;
+  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AC) throw new Error('AudioContext is not supported');
+  return new AC();
 }
 
 /** Puts the hook on window.game. */

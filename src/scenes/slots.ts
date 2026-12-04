@@ -5,11 +5,12 @@ import { tune } from '../config';
 import { G } from '../core/globals';
 import { H, W } from '../core/env';
 import { ctx } from '../core/screen';
-import { UI, clamp, clear, easeOut, text, uiCard, uiIcon, uiScrim, uiTag, wrap } from '../render/art';
+import { UI, clamp, clear, easeOut, text, uiCard, uiIcon, uiTag, wrap } from '../render/art';
 import { zone } from '../input/input';
-import { uiBtn } from '../render/widgets';
+import { uiBtn, uiDialog } from '../render/widgets';
 import { checkImport, exportSave, failText, importSave, slotList, storageReady, wasRecovered, wipeSave } from '../save/save';
 import type { SlotInfo } from '../save/save';
+import { FS, MOTION } from '../render/tokens';
 
 type DlgKind = 'new' | 'delete' | 'importOver' | 'export' | 'import';
 interface Dlg { kind: DlgKind; slot: number; text?: string; at: number }
@@ -128,21 +129,21 @@ function closest(s: SlotInfo): string { // 호감도가 가장 높은 크루의 
 function drawSlot(s: SlotInfo, y: number, on: boolean) {
   const x = 32, w = W - 64, h = 190;
   uiCard(x, y, w, h, on ? { stroke: UI.brandD, lw: 4 } : {});
-  uiTag(x + 24, y + 38, `슬롯 ${s.slot}`, on ? UI.navy : UI.paper2, on ? '#ffffff' : UI.ink2, { size: 20, h: 36 });
+  uiTag(x + 24, y + 38, `슬롯 ${s.slot}`, on ? UI.navy : UI.paper2, on ? UI.white : UI.ink2, { size: FS.xs, h: 36 });
   if (filled(s)) {
-    text(when(s.savedAt || 0) + ' 저장', x + w - 28, y + 38, 20, UI.ink2, 'right');
-    text(s.name, x + 28, y + 96, 40, UI.ink, 'left', true);
-    text(progress(s), x + w - 28, y + 98, 28, UI.ink, 'right', true);
+    text(when(s.savedAt || 0) + ' 저장', x + w - 28, y + 38, FS.xs, UI.ink2, 'right');
+    text(s.name, x + 28, y + 96, FS.xl, UI.ink, 'left', true);
+    text(progress(s), x + w - 28, y + 98, FS.lg, UI.ink, 'right', true);
     const who = closest(s);
-    if (who) uiTag(x + 24, y + 150, `가장 가까운 크루 ${who}`, UI.pinkL, UI.pinkD, { size: 20, h: 36, icon: 'heart' });
-    else text('아직 가까워진 크루가 없어요', x + 28, y + 150, 20, UI.ink2, 'left');
-    if (wasRecovered(s.slot)) uiTag(x + w - 24, y + 150, '직전 저장으로 복구됨', UI.cherryL, UI.cherryD, { size: 18, h: 34, align: 'right' });
+    if (who) uiTag(x + 24, y + 150, `가장 가까운 크루 ${who}`, UI.pinkL, UI.pinkD, { size: FS.xs, h: 36, icon: 'heart' });
+    else text('아직 가까워진 크루가 없어요', x + 28, y + 150, FS.xs, UI.ink2, 'left');
+    if (wasRecovered(s.slot)) uiTag(x + w - 24, y + 150, '직전 저장으로 복구됨', UI.cherryL, UI.cherryD, { size: FS.xs, h: 34, align: 'right' });
   } else if (s.state === 'corrupt') {
-    text('불러올 수 없는 저장이에요', x + w / 2, y + 100, 30, UI.cherryD, 'center', true);
-    text(s.reason === 'newer' ? '더 새로운 버전에서 만든 저장이에요. 게임을 업데이트해 주세요' : '저장이 손상됐어요. 새 게임을 시작하거나 저장을 가져올 수 있어요', x + w / 2, y + 146, 20, UI.ink2);
+    text('불러올 수 없는 저장이에요', x + w / 2, y + 100, FS.lg, UI.cherryD, 'center', true);
+    text(s.reason === 'newer' ? '더 새로운 버전에서 만든 저장이에요. 게임을 업데이트해 주세요' : '저장이 손상됐어요. 새 게임을 시작하거나 저장을 가져올 수 있어요', x + w / 2, y + 146, FS.xs, UI.ink2);
   } else {
-    text('비어 있음', x + w / 2, y + 100, 32, UI.ink3, 'center', true);
-    text('새 게임을 시작하거나 저장을 가져올 수 있어요', x + w / 2, y + 146, 20, UI.ink2);
+    text('비어 있음', x + w / 2, y + 100, FS.xl, UI.ink3, 'center', true);
+    text('새 게임을 시작하거나 저장을 가져올 수 있어요', x + w / 2, y + 146, FS.xs, UI.ink2);
   }
   if (on) { ctx.fillStyle = UI.brand; ctx.beginPath(); ctx.arc(x + w - 4, y + 4, 18, 0, Math.PI * 2); ctx.fill(); uiIcon('check', x + w - 4, y + 4, 22, UI.ink); }
   zone('slot_' + s.slot, x, y, w, h);
@@ -155,45 +156,40 @@ const DLG: Record<DlgKind, { title: string; body: string; a?: string; b?: string
   import: { title: '저장 가져오기', body: '복사해 둔 저장 코드를 붙여 넣거나 저장 파일을 골라 주세요.', a: '붙여넣기', b: '파일 선택' },
 };
 function drawDlg(d: Dlg) {
-  const K = DLG[d.kind], s = infoOf(d.slot), p = easeOut((G.state.t - d.at) / 0.18);
-  uiScrim(p);
-  zone('dlg_bg', 0, 0, W, H); // 창 밖을 눌러도 아래 버튼이 눌리지 않게 막는다
-  const two = !!K.ok, x = 60, w = 600, h = two ? 400 : 490, y = (H - h) / 2 + (1 - p) * 24;
-  ctx.save(); ctx.globalAlpha *= clamp(p * 1.5, 0, 1);
-  uiCard(x, y, w, h);
-  text(K.title, 360, y + 62, 36, UI.ink, 'center', true);
-  uiTag(360, y + 116, filled(s) ? `슬롯 ${d.slot} · ${s.name} · ${progress(s)}` : `슬롯 ${d.slot}`, UI.paper2, UI.ink2, { size: 20, h: 38, align: 'center' });
-  const lines = wrap(K.body, w - 96, 26);
-  lines.forEach((l: string, i: number) => text(l, 360, y + 186 + i * 38 - (lines.length - 1) * 19 + (two ? 0 : 19), 26, UI.ink));
-  if (two) {
-    uiBtn('dlg_cancel', x + 30, y + h - 122, 260, 88, '취소', 'ghost');
-    uiBtn('dlg_ok', x + 310, y + h - 122, 260, 88, K.ok!, 'accent');
-  } else {
-    uiBtn('dlg_a', x + 30, y + h - 214, 260, 88, K.a!, 'primary');
-    uiBtn('dlg_b', x + 310, y + h - 214, 260, 88, K.b!, 'primary');
-    uiBtn('dlg_cancel', x + 30, y + h - 108, 540, 76, '닫기', 'ghost');
-  }
-  ctx.restore();
+  const K = DLG[d.kind], s = infoOf(d.slot), p = easeOut((G.state.t - d.at) / MOTION.base), two = !!K.ok, w = 600, h = two ? 400 : 490;
+  uiDialog(p, w, h, K.title, (x, y) => {
+    uiTag(360, y + 116, filled(s) ? `슬롯 ${d.slot} · ${s.name} · ${progress(s)}` : `슬롯 ${d.slot}`, UI.paper2, UI.ink2, { size: FS.xs, h: 38, align: 'center' });
+    const lines = wrap(K.body, w - 96, FS.md);
+    lines.forEach((l: string, i: number) => text(l, 360, y + 186 + i * 38 - (lines.length - 1) * 19 + (two ? 0 : 19), FS.md, UI.ink));
+    if (two) { // 지우는 일은 위험 버튼으로
+      uiBtn('dlg_cancel', x + 30, y + h - 122, 260, 88, '취소', 'ghost');
+      uiBtn('dlg_ok', x + 310, y + h - 122, 260, 88, K.ok!, 'danger');
+    } else {
+      uiBtn('dlg_a', x + 30, y + h - 214, 260, 88, K.a!, 'primary');
+      uiBtn('dlg_b', x + 310, y + h - 214, 260, 88, K.b!, 'ghost');
+      uiBtn('dlg_cancel', x + 30, y + h - 108, 540, 76, '닫기', 'ghost');
+    }
+  });
 }
 
 /** 슬롯 화면을 그린다. */
 export function drawSlots() {
-  const ui = slotsUI, list = slotList(), cur = list[ui.sel - 1], p = easeOut((G.state.t - ui.at) / 0.22);
+  const ui = slotsUI, list = slotList(), cur = list[ui.sel - 1], p = easeOut((G.state.t - ui.at) / MOTION.base);
   clear(UI.paper);
   ctx.save(); ctx.translate(0, (1 - p) * 16); ctx.globalAlpha *= clamp(p, 0, 1);
-  uiBtn('back', 32, 52, 132, 64, '뒤로', 'ghost', { size: 24 });
-  text('저장 슬롯', 360, 86, 40, UI.ink, 'center', true);
+  uiBtn('back', 32, 52, 132, 64, '뒤로', 'ghost', { size: FS.md });
+  text('저장 슬롯', 360, 86, FS.xl, UI.ink, 'center', true);
   list.forEach((s, i) => drawSlot(s, 160 + i * 214, s.slot === ui.sel));
   const has = filled(cur), any = cur.state !== 'empty', y0 = 820;
-  uiBtn('s_continue', 32, y0, 400, 100, '이어하기', 'primary', { size: 34, disabled: !has });
-  uiBtn('s_new', 448, y0, 240, 100, '새 게임', 'accent', { size: 30 });
-  uiBtn('s_export', 32, y0 + 128, 208, 80, '내보내기', 'ghost', { size: 24, disabled: !has });
-  uiBtn('s_import', 256, y0 + 128, 208, 80, '가져오기', 'ghost', { size: 24 });
-  uiBtn('s_delete', 480, y0 + 128, 208, 80, '삭제', 'ghost', { size: 24, disabled: !any });
-  if (ui.msg) uiTag(360, 1090, ui.msg, ui.bad ? UI.cherryL : UI.mintL, ui.bad ? UI.cherryD : UI.mintD, { size: 20, h: 44, align: 'center' });
-  if (!storageReady()) text('이 브라우저에서는 저장이 꺼져 있어요. 사생활 보호 모드를 끄고 다시 열어 주세요', 360, 1150, 18, UI.cherryD);
-  text('저장은 이 기기에만 남아요. 내보내기로 따로 보관해 둘 수 있어요', 360, 1196, 20, UI.ink2);
-  text('저장은 하루 영업을 마칠 때마다 자동으로 돼요', 360, 1228, 20, UI.ink3);
+  uiBtn('s_continue', 32, y0, 400, 100, '이어하기', 'primary', { size: FS.xl, disabled: !has });
+  uiBtn('s_new', 448, y0, 240, 100, '새 게임', has ? 'ghost' : 'primary', { size: FS.lg }); // 주 버튼은 하나: 이어 할 저장이 있으면 이어하기, 없으면 새 게임
+  uiBtn('s_export', 32, y0 + 128, 208, 80, '내보내기', 'ghost', { size: FS.md, disabled: !has });
+  uiBtn('s_import', 256, y0 + 128, 208, 80, '가져오기', 'ghost', { size: FS.md });
+  uiBtn('s_delete', 480, y0 + 128, 208, 80, '삭제', 'ghost', { size: FS.md, disabled: !any });
+  if (ui.msg) uiTag(360, 1090, ui.msg, ui.bad ? UI.cherryL : UI.mintL, ui.bad ? UI.cherryD : UI.mintD, { size: FS.xs, h: 44, align: 'center' });
+  if (!storageReady()) text('이 브라우저에서는 저장이 꺼져 있어요. 사생활 보호 모드를 끄고 다시 열어 주세요', 360, 1150, FS.xs, UI.cherryD);
+  text('저장은 이 기기에만 남아요. 내보내기로 따로 보관해 둘 수 있어요', 360, 1196, FS.xs, UI.ink2);
+  text('저장은 하루 영업을 마칠 때마다 자동으로 돼요', 360, 1228, FS.xs, UI.ink3);
   ctx.restore();
   if (ui.dlg) drawDlg(ui.dlg);
 }

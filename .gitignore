@@ -176,6 +176,9 @@ $RECYCLE.BIN/
 
 # === Web: Vite, Vitest and Playwright output ===
 dist-single/
+# 받은 일러스트를 뺀 빌드 (npm run build:public, GB_PUBLIC=1)
+dist-public/
+dist-public-single/
 .vitest/
 /playwright-report/
 

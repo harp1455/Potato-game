@@ -6,8 +6,10 @@ import './core/globals';
 import './core/env';
 import './core/rng';
 import './core/screen';
+import './core/backdrop';
 import './assets/art';
 import './assets/images';
+import './assets/prefetch';
 import './render/art';
 import './render/figures';
 import './input/input';
@@ -36,7 +38,8 @@ import { clock, install, params } from './hook';
 import { CONFIG } from './config';
 import { STORY } from './content/index';
 import { rng } from './core/rng';
-import { imgs } from './assets/images';
+import { imageStats, imgs, prefetch, sweepImages } from './assets/images';
+import { prefetchLobby, watchPrefetch } from './assets/prefetch';
 import { flushSave, loadSave, newSave, onSaveNotice, persist, refreshSlots, wipeSave } from './save/save';
 import { titleShowsName } from './scenes/title';
 import { relIdx, relOf } from './relationship/rel';
@@ -44,14 +47,14 @@ import { startDay } from './shop/day';
 import type { Loose } from './core/types';
 import type { GameHook } from './hook';
 import { G } from './core/globals';
-import { STEP, events } from './core/env';
-import { ctx, nameInput } from './core/screen';
+import { H, STEP, W, events } from './core/env';
+import { ctx, drawStats, fontsChanged, frame, nameInput, stageRect, view } from './core/screen';
+import { backdropBegin, backdropDraw, backdropStale } from './core/backdrop';
 import { ART } from './assets/art';
-import { getImg } from './assets/images';
 import { UI, uiCard } from './render/art';
-import { down, hit, press, pressed, taps } from './input/input';
+import { down, hit, press, pressed, taps, zonesBegin } from './input/input';
 import { muted, setMuted } from './audio/sfx';
-import { banner, drawFx, drawOverlay, sceneWipe, shakeOffset, updateFx } from './render/fx';
+import { banner, drawFx, drawOverlay, overlayActive, sceneWipe, shakeOffset, updateFx } from './render/fx';
 import { reset, scenes } from './scenes/registry';
 import { boot, bootFrac } from './core/boot';
 import { drawLoading } from './render/loading';
@@ -64,7 +67,7 @@ function step() {
   if (loading) { // 다 불러올 때까지는 아무것도 눌리지 않는다
     taps.length = 0; hit.clear();
     boot.t += STEP; const f = bootFrac(); boot.frac += (f - boot.frac) * Math.min(1, STEP * 12);
-    if ((f >= 1 && boot.t >= tune.loadMin) || boot.t >= tune.loadWait) { boot.done = true; boot.frac = 1; }
+    if ((f >= 1 && boot.t >= tune.loadMin) || boot.t >= tune.loadWait) { boot.done = true; boot.frac = 1; prefetchLobby(); } // 시작 화면이 뜬 뒤에 다음 화면의 얼굴을 받는다
   }
   const sc = scenes[G.scene];
   while (taps.length) { // 탭은 마지막으로 그린 화면의 영역으로 판정
@@ -84,33 +87,48 @@ function step() {
     G.state.sceneT = fromPause ? heldT : 0; // 일시정지에서 돌아오면 영업 화면의 등장 연출을 다시 틀지 않는다
     lastScene = G.scene;
   } else if (!loading) G.state.sceneT += STEP; // 불러오는 동안에는 시작 화면의 등장 연출이 기다린다
+  watchPrefetch(); // 새 대화 · 새 근무가 시작됐으면 그때 쓸 그림을 미리 받는다 (상태를 읽기만 한다)
 }
 for (const k in scenes) scenes[k].name = k;
-let last: Loose, acc = 0, ALPHA = 1;
+let last: Loose, acc = 0;
+// 그리기는 스텝이 한 번이라도 돈 프레임에만 한다. 보이는 것은 전부 스텝이 움직이므로(장면, 효과, 눌림), 스텝이 안 돈 프레임은 직전과 같은 그림이다.
+// 120 Hz 화면에서는 프레임의 절반이 그렇다. 탭은 스텝이 받아 같은 프레임에 그려지므로 건너뛰어도 입력이 늦어지지 않는다.
+// 스텝 없이 화면이 달라지는 경우(크기 바뀜, 글꼴 · 그림 도착)는 frame.dirty 가 다시 그리게 한다.
 function tick() {
   const now = clock.now();
+  let ran = false;
   acc += Math.min(now - last, 0.25); last = now;
-  while (acc >= STEP) { step(); acc -= STEP; }
-  ALPHA = acc / STEP;
-  drawFrame();
+  while (acc >= STEP) { step(); acc -= STEP; ran = true; }
+  if (ran || frame.dirty) drawFrame();
 }
+let nameShown: boolean | null = null, bandsTouched = false;
 function drawFrame() {
-  if (!G.JUA && document.fonts && document.fonts.check('20px Jua')) G.JUA = true;
-  G.zones = []; G.zoneRects = {};
-  const loading = G.scene === 'title' && !boot.done, sh = shakeOffset();
+  frame.dirty = false; frame.n++;
+  if (!G.JUA && document.fonts && document.fonts.check('20px Jua')) { G.JUA = true; fontsChanged(); }
+  zonesBegin(); backdropBegin();
+  const sc = scenes[G.scene], loading = G.scene === 'title' && !boot.done, sh = shakeOffset(), clip = view.bleed && !sc.bleed;
+  if (clip) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, view.hc); ctx.clip(); } // 무대 밖으로는 그려지지 않게 (등장 연출, 흔들림, 입자). scene.bleed 가 true 인 장면은 view 범위까지 직접 그린다
   if (sh) { ctx.save(); ctx.translate(sh[0], sh[1]); } // 화면 흔들림: 장면과 입자가 같이 흔들린다
   boot.drawn = false;
-  scenes[G.scene].draw();
+  sc.draw();
   if (loading) {
     if (!boot.drawn) { uiCard(138, 842, 444, 244); drawLoading(360, 936, 300); } // 시작 화면이 따로 그리지 않았으면 버튼 자리를 카드로 덮는다
-    G.zones = []; G.zoneRects = {};
+    zonesBegin();
   }
   drawFx();
   if (sh) ctx.restore();
-  drawOverlay(); // 번쩍, 띠 알림, 장면 전환 가림막 (흔들리지 않는다)
-  nameInput.style.display = G.scene === 'title' && !loading && titleShowsName() ? 'block' : 'none';
+  if (clip) ctx.restore();
+  if (view.bleed) { // 무대 밖 띠: 장면이 알린 바탕으로. 번쩍 · 가림막이 지나간 뒤와 장면이 직접 그린 뒤에는 다시 채운다
+    if (bandsTouched || sc.bleed) backdropStale();
+    if (!sc.bleed) backdropDraw(UI.scrim);
+    bandsTouched = overlayActive();
+  }
+  drawOverlay(); // 번쩍, 띠 알림, 장면 전환 가림막 (흔들리지 않는다. 띠까지 덮는다)
+  const show = G.scene === 'title' && !loading && titleShowsName();
+  if (show !== nameShown) { nameShown = show; nameInput.style.display = show ? 'block' : 'none'; } // 바뀔 때만 DOM 에 쓴다
+  sweepImages();
 }
-function frame() { tick(); requestAnimationFrame(frame); }
+function loop() { tick(); requestAnimationFrame(loop); }
 function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 
 // ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
@@ -120,26 +138,21 @@ install({
   press(code: string) { hit.add(code); },
   hold(code: string, on: boolean) { if (on) down.add(code); else down.delete(code); },
   get events() { return events; },
-  step(n = 1, draw = true, alpha = 1) {
+  step(n = 1, draw = true) {
     for (let i = 0; i < n; i++) step();
-    if (draw) { ALPHA = alpha; drawFrame(); }
+    if (draw) drawFrame();
   },
 } as GameHook);
 // 개발·점검용: 모듈 안의 것들을 콘솔과 점검 스크립트에서 볼 수 있게 한다. 개발 서버이거나 주소에 ?debug=1 이 있을 때만.
 if (import.meta.env.DEV || params.get('debug') === '1') {
-  (window as Loose).__gb = { G, scenes, STORY, tune, CONFIG, ART, imgs, boot, reset, rng, step, drawFrame, startDay, newSave, loadSave, persist, wipeSave, relIdx, relOf };
+  (window as Loose).__gb = { G, scenes, STORY, tune, CONFIG, ART, imgs, imageStats, prefetch, drawStats, view, frame, stageRect, boot, reset, rng, step, drawFrame, startDay, newSave, loadSave, persist, wipeSave, relIdx, relOf };
 }
 
 if (document.fonts && document.fonts.load) { // 전용 폰트를 미리 불러 둔다
   for (const [f, sample] of [['20px Jua', '가'], ['20px "GB Title"', '골든번']]) { boot.fonts++; const got = () => { boot.fontsGot++; }; document.fonts.load(f, sample).then(got, got); }
 }
-if (ART) { // 스탠딩과 CG를 시작할 때 미리 불러 둔다
-  for (const id in ART.crew) for (const k in ART.crew[id]) getImg(ART.crew[id][k]);
-  for (const k in ART.cg) getImg(ART.cg[k]);
-  for (const k in (ART.chibi || {})) getImg(ART.chibi[k]);
-  for (const k in (ART.img || {})) getImg(ART.img[k]);
-  for (const k in (ART.bg || {})) getImg(ART.bg[k]);
-}
+// 그림은 시작할 때 전부 받지 않는다: 장면이 처음 찾을 때 받고(assets/images.ts), 다음에 쓸 것은 미리 받는다(assets/prefetch.ts).
+// 시작 화면의 그림은 첫 프레임이 찾으므로, 불러오는 중 막대는 그것과 글꼴만 기다린다.
 // 저장: 실패·복구 안내는 띠 알림으로. 백그라운드로 가거나 닫힐 때 못 쓴 저장이 있으면 다시 쓴다 (동기 쓰기라 pagehide 안에서 끝난다)
 onSaveNotice(n => banner(n.title, n.sub, n.kind === 'fail' ? UI.cherry : UI.navy, 2.8));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
@@ -151,5 +164,5 @@ G.scene = params.get('scene') || 'title';
 lastScene = G.scene;
 if (params.get('manual') === '1' || params.get('scene')) { boot.done = true; boot.frac = 1; } // 점검용으로 열면 기다리지 않는다
 last = clock.now();
-if (params.get('manual') === '1') drawFrame();
-else { requestAnimationFrame(frame); setInterval(timer, 50); }
+if (params.get('manual') === '1') { drawFrame(); addEventListener('resize', () => { if (frame.dirty) drawFrame(); }); } // 루프가 없으니 크기가 바뀌면 여기서 다시 그린다
+else { requestAnimationFrame(loop); setInterval(timer, 50); }

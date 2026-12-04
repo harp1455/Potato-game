@@ -7,16 +7,18 @@ import { FIG_PEOPLE, drawBolt, drawBunny, drawCoin, drawCrewBust, drawCustomer, 
 import { muted, setMuted } from '../audio/sfx';
 import { CREW_IDS } from '../relationship/rel';
 import { ITEMS, ingName, itemName } from '../shop/day';
-import { enter, enterEnd, stagger, uiBtn } from '../render/widgets';
+import { popEnd, popIn, stagger, uiBtn } from '../render/widgets';
 import { scenes } from './registry';
+import { openSettings } from './settings';
 import { drawPlay } from './play';
+import { FS } from '../render/tokens';
 // 장면: 그림 확인용, 일시정지
 scenes.figures = {
   keys: {}, act() {},
   update(dt: number) { G.state.t += dt; },
   draw() {
     clear(UI.paper);
-    const cap = (s: Loose, x: number, y: number) => text(s, x, y, 20, UI.ink2, 'center', true), title = (s: Loose, y: number) => { text(s, 36, y, 26, UI.ink, 'left', true); fillRect(36, y + 22, W - 72, 1.5, UI.line); };
+    const cap = (s: Loose, x: number, y: number) => text(s, x, y, FS.xs, UI.ink2, 'center', true), title = (s: Loose, y: number) => { text(s, 36, y, FS.lg, UI.ink, 'left', true); fillRect(36, y + 22, W - 72, 1.5, UI.line); };
     title('손님 10종 · 기분 3가지', 30);
     FIG_PEOPLE.forEach((K, i) => { // art-figures.js 의 손님 열 명: 줄마다 다섯, 기분을 돌려 가며
       const x = 84 + (i % 5) * 138, y = 180 + Math.floor(i / 5) * 170;
@@ -38,18 +40,18 @@ scenes.figures = {
 };
 
 scenes.pause = {
-  keys: { KeyP: 'resume', Escape: 'resume', Enter: 'resume' },
-  act(id: string) { if (id === 'resume') G.scene = 'play'; else if (id === 'mute') setMuted(!muted); },
+  keys: { KeyP: 'resume', Escape: 'resume', Enter: 'resume', KeyO: 'settings' },
+  act(id: string) { if (id === 'resume') G.scene = 'play'; else if (id === 'mute') setMuted(!muted); else if (id === 'settings') openSettings('pause'); },
   update() {},
   draw() {
     drawPlay(); G.zones = []; G.zoneRects = {};
     uiScrim();
-    const p = stagger(0);
-    enter(p);
+    popIn(stagger(0), W / 2, 616); // 팝업 뜸: 카드가 제자리에서 살짝 커지며 나타난다
     uiCard(110, 430, 500, 372);
-    uiIcon('pause', 360, 482, 30, UI.ink3); text('일시정지', 360, 530, 36, UI.ink, 'center', true);
+    text('일시정지', 360, 512, FS.xl, UI.ink, 'center', true);
     uiBtn('resume', 150, 584, 420, 96, '계속하기', 'primary');
-    uiBtn('mute', 150, 700, 420, 76, muted ? '소리 켜기' : '소리 끄기', 'ghost', { size: 26 });
-    enterEnd();
+    uiBtn('mute', 150, 700, 202, 76, muted ? '소리 켜기' : '소리 끄기', 'ghost', { size: FS.md });
+    uiBtn('settings', 368, 700, 202, 76, '설정', 'ghost', { size: FS.md });
+    popEnd();
   },
 };

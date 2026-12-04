@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:single": "tsc --noEmit && vite build --mode single",
+    "build:public": "tsc --noEmit && vite build --mode public",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.tools.json",
     "check:content": "node tools/content/check.mjs",
     "test": "npm run test:unit && npm run test:e2e",

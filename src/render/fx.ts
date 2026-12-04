@@ -2,10 +2,13 @@
 import { tune } from '../config';
 import type { Loose } from '../core/types';
 import { H, W } from '../core/env';
-import { ctx } from '../core/screen';
-import { C, UI, clamp, clear, easeBack, easeInOut, easeOut, lerp, luma, setFont, shade, text } from './art';
+import { ctx, view } from '../core/screen';
+import { C, UI, clamp, easeBack, easeInOut, easeOut, lerp, luma, rgbA, setFont, shade, text } from './art';
 import { drawCoin, drawHeart, drawItem, drawStar } from './figures';
 import { press } from '../input/input';
+import { calmFx } from '../settings/index';
+import { G } from '../core/globals';
+import { FS, MOTION, R } from './tokens';
 
 // ---- 화면 효과: 입자, 날아가는 것, 뜨는 글자, 흔들림, 번쩍, 띠 알림, 장면 전환 -----------------------
 // 전부 보이기만 하는 것이다: 규칙과 판정에는 닿지 않는다 (난수도 게임과 따로 쓴다).
@@ -15,7 +18,7 @@ function vr() { vseed = (vseed * 1664525 + 1013904223) >>> 0; return vseed / 429
 //   kind = 'coin' | 'heart' | 'star'(위로 튀었다 떨어진다) | 'spark'(사방으로 뻗는 짧은 선) | 'ring'(퍼지는 고리, n 겹) | 'confetti'(돌며 떨어지는 색종이) | 'puff'(연기)
 //   o.sp 퍼지는 폭 · o.up 튀는 힘 · o.g 중력 · o.s 크기 · o.c 색 · o.r 고리와 연기의 반지름 · o.life 수명(초)
 export function burst(k: Loose, x: number, y: number, n: Loose, o: Loose = {}) {
-  const pal = [UI.brand, UI.cherry, UI.mint, UI.sky, UI.pink, '#ffffff'];
+  const pal = [UI.brand, UI.cherry, UI.mint, UI.sky, UI.pink, UI.white];
   for (let i = 0; i < n; i++) {
     const p: Loose = { k, x, y, t: 0, s: o.s || 1, c: o.c, rot: vr() * 6.283, spin: (vr() - 0.5) * 16, drag: 0 };
     if (k === 'ring') { p.vx = p.vy = p.g = 0; p.life = o.life || 0.42; p.r = o.r || 90; p.t = -i * 0.09; }
@@ -35,7 +38,7 @@ export function flyTo(kind: Loose, x0: number, y0: number, x1: number, y1: numbe
 }
 // shake(amount, dur): 화면 전체가 amount px 만큼 흔들렸다가 dur 초 동안 잦아든다
 const quake = { a: 0, t: 0, dur: 0 };
-export function shake(amount = 6, dur = 0.25) { quake.a = amount; quake.t = 0; quake.dur = dur; }
+export function shake(amount = 6, dur = 0.25) { if (calmFx()) return; quake.a = amount; quake.t = 0; quake.dur = dur; }
 export function shakeOffset() { // 지금 흔들리는 만큼 [dx, dy]. 흔들리지 않으면 null
   if (quake.t >= quake.dur) return null;
   const k = quake.a * (1 - quake.t / quake.dur);
@@ -43,16 +46,25 @@ export function shakeOffset() { // 지금 흔들리는 만큼 [dx, dy]. 흔들�
 }
 // flash(color, dur): 화면 전체가 그 색으로 번쩍였다가 dur 초 동안 사라진다
 const blink: Loose = { c: null, t: 0, dur: 0 };
-export function flash(color = '#ffffff', dur = 0.15) { blink.c = color; blink.t = 0; blink.dur = dur; }
+export function flash(color = UI.white, dur = 0.15) { if (calmFx()) return; blink.c = color; blink.t = 0; blink.dur = dur; }
 // banner(text, sub, color, dur, y): 화면 가운데를 지나가는 띠 알림. 어느 장면에서나 맨 위에 그려진다. sub 는 작은 둘째 줄(없어도 된다). dur 기본 1.4초. y = 띠의 위 끝(기본 566: 화면 가운데. 얼굴을 가리면 안 될 때만 옮긴다)
-const ribbon: Loose = { text: null, sub: '', c: null, t: 0, dur: 0, y: 566 };
-export function banner(txt: Loose, sub = '', color = UI.cherry, dur = 1.4, y = 566) { ribbon.text = txt; ribbon.sub = sub || ''; ribbon.c = color; ribbon.t = 0; ribbon.dur = dur; ribbon.y = y; }
-// sceneWipe(kind): 장면 전환. 'brand' = 가림막이 오른쪽으로 빠져나간다(장면이 바뀔 때 main.js 가 부른다) · 'navy' = 남색에서 밝아진다(대화 중 장소가 바뀔 때)
-const wipe: Loose = { k: null, t: 0 };
-export function sceneWipe(kind = 'brand') { wipe.k = kind; wipe.t = 0; }
+// h = 띠의 높이(기본 148). 낮은 띠(예: 88)는 글자도 그만큼 작아진다: 영업 화면에서 손님 얼굴을 가리지 않게 카운터 줄에만 띄울 때 쓴다
+const ribbon: Loose = { text: null, sub: '', c: null, t: 0, dur: 0, y: 566, h: 148 };
+export function banner(txt: Loose, sub = '', color = UI.cherry, dur = 1.4, y = 566, h = 148) { ribbon.text = txt; ribbon.sub = sub || ''; ribbon.c = color; ribbon.t = 0; ribbon.dur = dur; ribbon.y = y; ribbon.h = h; }
+// 장면 전환은 한 가지다: 남색 가림막이 화면 전체(무대 밖 띠까지)를 덮었다가 걷힌다 (tune.fadeTime). 대화 중 장소가 바뀔 때도 같다(조금 짧게).
+// 팝업처럼 뜨는 화면(일시정지, 설정)은 가림막 없이 그 화면의 창이 제자리에서 뜬다. 창의 움직임은 widgets.ts 의 popIn 이 맡는다.
+const POP_SCENES: Record<string, boolean> = { pause: true, settings: true };
+const wipe: Loose = { k: null, t: 0, dur: 0 }; let wipeFrom: Loose = null;
+/** sceneWipe(kind): 장면 전환을 시작한다. 'navy' 는 대화 중 장소가 바뀔 때의 조금 짧은 암전, 그 밖에는 방금 바뀐 장면을 보고 암전이나 팝업(가림막 없음)을 고른다. */
+export function sceneWipe(kind = 'brand') {
+  const from = wipeFrom, to = G.scene; wipeFrom = to;
+  const pop = kind !== 'navy' && (POP_SCENES[to] || POP_SCENES[from]);
+  wipe.k = pop ? null : 'dark'; wipe.t = 0;
+  wipe.dur = kind === 'navy' ? MOTION.dark * 0.8 : MOTION.dark;
+}
 function clearFx() { fx.length = 0; flyers.length = 0; ribbon.text = null; blink.c = null; quake.dur = 0; } // 떠 있는 효과를 전부 지운다
 export function updateFx(dt: number) {
-  fxClock += dt;
+  if (G.scene !== 'pause') fxClock += dt; // 일시정지 중에는 뒤 화면의 연출 시간도 멈춘다 (치비의 숨쉬기, 닫히는 팝업, 안내 테두리)
   for (let i = fx.length - 1; i >= 0; i--) {
     const p = fx[i]; p.t += dt;
     if (p.t < 0) continue;
@@ -67,7 +79,7 @@ export function updateFx(dt: number) {
   if (quake.t < quake.dur) quake.t += dt;
   if (blink.c) { blink.t += dt; if (blink.t >= blink.dur) blink.c = null; }
   if (ribbon.text) { ribbon.t += dt; if (ribbon.t >= ribbon.dur) ribbon.text = null; }
-  if (wipe.k) { wipe.t += dt; if (wipe.t >= (wipe.k === 'navy' ? 0.25 : tune.wipeTime)) wipe.k = null; }
+  if (wipe.k) { wipe.t += dt; if (wipe.t >= wipe.dur) wipe.k = null; }
   for (const id in press) if (press[id] > 0) press[id] -= dt;
 }
 function drawFlyer(k: Loose, x: number, y: number, s: Loose, draw: Loose) {
@@ -91,21 +103,21 @@ export function drawFx() { // 장면 위에 그리는 입자들 (화면과 같�
     } else if (p.k === 'spark') {
       const v = Math.hypot(p.vx, p.vy) || 1, len = Math.min(26, v * 0.05) * p.s;
       ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx / v * len, p.y - p.vy / v * len);
-      ctx.strokeStyle = p.c || '#ffffff'; ctx.lineWidth = 4 * p.s; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.strokeStyle = p.c || UI.white; ctx.lineWidth = 4 * p.s; ctx.lineCap = 'round'; ctx.stroke();
     } else if (p.k === 'confetti') {
       ctx.globalAlpha = clamp((1 - u) * 4, 0, 1);
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(1, Math.cos(p.t * 9 + p.rot)); // 뒤집히며 팔랑인다
       ctx.fillStyle = p.c; ctx.fillRect(-p.w * p.s / 2, -p.w * p.s * 0.3, p.w * p.s, p.w * p.s * 0.6); ctx.restore();
     } else if (p.k === 'puff') {
       ctx.globalAlpha = 0.5 * (1 - u);
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.s * (0.5 + 0.8 * easeOut(u)), 0, Math.PI * 2); ctx.fillStyle = p.c || '#ffffff'; ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.s * (0.5 + 0.8 * easeOut(u)), 0, Math.PI * 2); ctx.fillStyle = p.c || UI.white; ctx.fill();
     } else if (p.k === 'txt') {
-      const k = easeBack(p.t / 0.18); setFont(26, true);
+      const k = easeBack(p.t / MOTION.base); setFont(FS.lg, true);
       const w = ctx.measureText(p.txt).width + 36;
       ctx.globalAlpha = clamp((1 - u) * 3, 0, 1);
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
-      ctx.fillStyle = 'rgba(27,38,56,0.88)'; ctx.beginPath(); ctx.roundRect(-w / 2, -22, w, 44, 22); ctx.fill();
-      text(p.txt, 0, 1, 26, !p.c || p.c === C.ink ? '#ffffff' : p.c, 'center', true); ctx.restore();
+      ctx.fillStyle = rgbA(UI.navy, tune.pillAlpha); ctx.beginPath(); ctx.roundRect(-w / 2, -22, w, 44, R.pill); ctx.fill();
+      text(p.txt, 0, 1, FS.lg, !p.c || p.c === C.ink ? UI.white : p.c, 'center', true); ctx.restore();
     }
   }
   ctx.globalAlpha = 1;
@@ -117,25 +129,25 @@ export function drawFx() { // 장면 위에 그리는 입자들 (화면과 같�
   }
   ctx.globalAlpha = 1;
 }
+/** 번쩍 · 띠 알림 · 장면 전환 가림막 가운데 하나라도 떠 있는가 (무대 밖 띠를 다시 채울지 main.ts 가 본다). */
+export function overlayActive() { return !!(blink.c || ribbon.text || wipe.k); }
+// 화면 전체(무대 밖 띠까지)를 한 색으로 덮는다. 무대에 꼭 맞는 화면에서는 clear() 와 같다
+function cover(c: Loose) { ctx.fillStyle = c; ctx.fillRect(view.x0, view.y0, view.x1 - view.x0, view.y1 - view.y0); }
 export function drawOverlay() { // 장면과 입자 위: 번쩍, 띠 알림, 장면 전환 (흔들리지 않는다)
-  if (blink.c) { ctx.globalAlpha = 0.5 * Math.pow(1 - blink.t / blink.dur, 1.5); clear(blink.c); ctx.globalAlpha = 1; }
+  if (blink.c) { ctx.globalAlpha = 0.5 * Math.pow(1 - blink.t / blink.dur, 1.5); cover(blink.c); ctx.globalAlpha = 1; }
   if (ribbon.text) {
-    const t = ribbon.t, out = ribbon.dur - t, h = 148, y = ribbon.y, light = luma(ribbon.c) > 0.68, fg = light ? UI.ink : '#ffffff';
-    const open = easeOut(t / 0.2) * easeOut(out / 0.16), hh = h * open; // 띠가 세로로 열렸다 닫힌다
-    const slide = (1 - easeOut((t - 0.05) / 0.28)) * -90 + (1 - easeOut(out / 0.2)) * 120; // 글자는 왼쪽에서 들어와 오른쪽으로 나간다
-    ctx.fillStyle = shade(ribbon.c, -0.22); ctx.fillRect(0, y + h / 2 - hh / 2 - 6 * open, W, hh + 12 * open);
-    ctx.fillStyle = ribbon.c; ctx.fillRect(0, y + h / 2 - hh / 2, W, hh);
+    const t = ribbon.t, out = ribbon.dur - t, h = ribbon.h, hk = h / 148, y = ribbon.y, light = luma(ribbon.c) > 0.68, fg = light ? UI.ink : UI.white;
+    const open = easeOut(t / MOTION.base) * easeOut(out / MOTION.fast), hh = h * open; // 띠가 세로로 열렸다 닫힌다
+    const slide = (1 - easeOut((t - 0.05) / MOTION.pop)) * -90 + (1 - easeOut(out / MOTION.base)) * 120; // 글자는 왼쪽에서 들어와 오른쪽으로 나간다
+    const bx = view.x0, bw = view.x1 - view.x0; // 띠는 화면 끝까지
+    ctx.fillStyle = shade(ribbon.c, -0.22); ctx.fillRect(bx, y + h / 2 - hh / 2 - 6 * open, bw, hh + 12 * open);
+    ctx.fillStyle = ribbon.c; ctx.fillRect(bx, y + h / 2 - hh / 2, bw, hh);
     ctx.save(); ctx.beginPath(); ctx.rect(0, y + h / 2 - hh / 2, W, hh); ctx.clip();
-    ctx.globalAlpha = clamp((t - 0.05) / 0.18, 0, 1) * clamp(out / 0.16, 0, 1);
-    let size = 60; setFont(size, true); const tw = ctx.measureText(ribbon.text).width; if (tw > W - 72) size = Math.max(30, Math.floor(size * (W - 72) / tw));
-    text(ribbon.text, 360 + slide, y + (ribbon.sub ? 56 : 76), size, fg, 'center', true);
-    if (ribbon.sub) text(ribbon.sub, 360 + slide * 1.5, y + 112, 24, light ? UI.ink : 'rgba(255,255,255,0.92)', 'center');
+    ctx.globalAlpha = clamp((t - 0.05) / MOTION.base, 0, 1) * clamp(out / MOTION.fast, 0, 1);
+    let size = Math.round(60 * Math.max(0.7, hk)); setFont(size, true); const tw = ctx.measureText(ribbon.text).width; if (tw > W - 72) size = Math.max(30, Math.floor(size * (W - 72) / tw));
+    text(ribbon.text, 360 + slide, y + (ribbon.sub ? 56 : 76) * hk, size, fg, 'center', true);
+    if (ribbon.sub) text(ribbon.sub, 360 + slide * 1.5, y + 112 * hk, FS.md, light ? UI.ink : UI.white, 'center');
     ctx.restore(); ctx.globalAlpha = 1;
   }
-  if (wipe.k === 'navy') { ctx.globalAlpha = 1 - wipe.t / 0.25; clear(UI.navy); ctx.globalAlpha = 1; }
-  else if (wipe.k) { // 새 장면 위를 덮은 브랜드색 판이 오른쪽으로 빠져나가고, 크림색 가는 띠가 뒤따른다
-    const S = 70, e = lerp(-S, W + 40 + S, easeInOut(wipe.t / tune.wipeTime));
-    ctx.fillStyle = UI.paper; ctx.beginPath(); ctx.moveTo(e + S - 40, 0); ctx.lineTo(e + S, 0); ctx.lineTo(e - S, H); ctx.lineTo(e - S - 40, H); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = UI.brand; ctx.beginPath(); ctx.moveTo(e + S, 0); ctx.lineTo(W + 2, 0); ctx.lineTo(W + 2, H); ctx.lineTo(e - S, H); ctx.closePath(); ctx.fill();
-  }
+  if (wipe.k === 'dark') { ctx.globalAlpha = 1 - easeInOut(wipe.t / wipe.dur); cover(UI.navy); ctx.globalAlpha = 1; }
 }
