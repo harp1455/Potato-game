@@ -2,7 +2,7 @@ import { STORY } from '../content/index';
 import { tune } from '../config';
 import type { Loose } from '../core/types';
 import { G } from '../core/globals';
-import { FONT, TOUCH, W } from '../core/env';
+import { FONT_DISPLAY, FONT_NUM, TOUCH, W } from '../core/env';
 import { backdropPaint } from '../core/backdrop';
 import { ctx, nameInput, view } from '../core/screen';
 import { ART } from '../assets/art';
@@ -98,9 +98,9 @@ scenes.title = {
     // 로고: 위에서 떨어져 앉는다. 외곽선 없이 아래 6px 단색 그림자 하나
     const lp = clamp(T / tune.titleLogoIn, 0, 1), ly = 150 - (1 - easeBack(lp)) * 150;
     ctx.globalAlpha = clamp(lp * 3, 0, 1);
-    ctx.font = `150px "GB Title", ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `150px ${FONT_DISPLAY}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = UI.navy; ctx.fillText('골든번', 360, ly + 6); ctx.fillStyle = UI.cherry; ctx.fillText('골든번', 360, ly);
-    ctx.font = `40px "GB Title", ${FONT}`; ctx.fillStyle = UI.navy; ctx.fillText('GOLDEN BUN', 360, ly + 100);
+    ctx.font = `40px ${FONT_NUM}`; ctx.fillStyle = UI.navy; ctx.fillText('GOLDEN BUN', 360, ly + 100);
     ctx.globalAlpha = 1;
     // 아래 판: 이름, 버튼, 안내. 불러오는 동안에는 막대만 보인다
     if (!boot.done) drawLoading(360, 950, 360);

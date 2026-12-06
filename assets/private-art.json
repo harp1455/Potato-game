@@ -1,6 +1,6 @@
 {
  "note": "받은 그림(assets-private/)의 이름과 해시만. 그림 파일은 저장소에 없다. 다시 적기: node tools/release/check-assets.mjs --record",
- "count": 78,
+ "count": 80,
  "files": [
   {
    "path": "bg/alley.webp",
@@ -391,6 +391,16 @@
    "path": "crew/taebeom_tears.webp",
    "bytes": 78606,
    "sha256": "cb8c725ae0a0d02049a439b6217926cc738bf0497e097d63c97cc5921d5c4d33"
+  },
+  {
+   "path": "fonts/LaundryGothic-Bold.woff",
+   "bytes": 363680,
+   "sha256": "ff5b9a9a196d8650fe3b893d1912ed638295738e9d39a96c7a7a9b35e79e6489"
+  },
+  {
+   "path": "fonts/LaundryGothic-Regular.woff",
+   "bytes": 357484,
+   "sha256": "89484415b3fd56565f08d8fe5e795135f251ce1a86b5749cf149d27328f46a06"
   }
  ]
 }

@@ -33,13 +33,17 @@
 
 ### 4. 폰트·소리
 
-| 파일 | 글꼴 | 라이선스 | 비고 |
+| 파일 | 글꼴 | 라이선스 | 쓰는 곳 · 공개 범위 |
 |---|---|---|---|
-| `assets/fonts/Jua-Regular.woff2` | 배달의민족 주아 (Jua) | SIL OFL 1.1 (`assets/fonts/OFL.txt`) | 본문·버튼 |
-| `assets/fonts/BlackHanSans-title.woff2` | 검은고딕 (Black Han Sans), 제목 글자만 남긴 부분 글꼴 | SIL OFL 1.1 (`assets/fonts/OFL-BlackHanSans.txt`) | 제목 |
+| `assets/fonts/BagelFatOne-subset.woff2` | 베이글팻 (Bagel Fat One), 부분 글꼴 | SIL OFL 1.1 (`assets/fonts/OFL-BagelFatOne.txt`) | 로고, 굵은 36px 이상(화면 제목·큰 버튼) · public |
+| `assets/fonts/PartialSansKR-subset.woff2` | 파셜산스 (Partial Sans KR), 부분 글꼴 | 제작자 자체 라이선스 (`assets/fonts/LICENSE-PartialSansKR.txt`) | 숫자(`uiNum`), 로고 영문 · public |
+| `assets-private/fonts/LaundryGothic-{Regular,Bold}.woff` | 런드리고딕 (LaundryGothic) | (주)의식주컴퍼니 자체 라이선스 (같은 폴더의 `laundrygothic_font_license.pdf`) | 대사·본문·UI · **private** |
 
-- `src/core/env.ts` 의 글꼴 목록에 있는 Pretendard, SUIT, Noto Sans KR 등은 **기기에 있으면 쓰는 대체 글꼴**이라 번들에 들어가지 않는다.
-- OFL 조건: 글꼴 파일만 따로 팔지 않는다, 라이선스 전문을 같이 둔다, 고친 글꼴(부분 글꼴)은 원래 예약 이름을 쓰지 않는다 — 부분 글꼴은 CSS 에서 `GB Title` 이라는 이름으로 부른다.
+- 부분 글꼴은 KS X 1001 한글 2,350자 + 게임 문장에 쓰인 글자 + ASCII 를 담는다. 없는 글자(드문 이름 글자)는 글자 단위로 본문 글꼴로 내려간다.
+- `src/core/env.ts` 의 글꼴 목록에 있는 Pretendard, SUIT, Noto Sans KR 등은 **기기에 있으면 쓰는 대체 글꼴**이라 번들에 들어가지 않는다. 공개 빌드(런드리고딕 없음)의 본문은 이것으로 그린다.
+- OFL(베이글팻): 글꼴 파일만 따로 팔지 않는다, 라이선스 전문을 같이 둔다. 예약 글꼴 이름이 없지만 부분 글꼴은 CSS 에서 `GB Display` 로 부른다.
+- 파셜산스: 모든 상업적 사용 가능, 글꼴 파일의 수정·복제·배포 가능, 글꼴 파일의 유료 판매와 반사회적 제작물 사용 금지. CSS 이름은 `GB Number`.
+- 런드리고딕: 영리·비영리 사용과 앱·웹 탑재(임베딩, 디바이스 탑재)는 가능하지만 **글꼴 파일의 임의 수정·재배포·유료 판매는 금지**. 그래서 부분 글꼴로 줄이지 않고 배포처 웹폰트(.woff)를 그대로 쓰며, 공개 저장소에 올리지 않고 받은 그림과 같이 `assets-private/fonts/` 에서 앱·플레이 링크 빌드에만 넣는다(`src/assets/fonts.ts`). 해시는 `assets/private-art.json` 에 있어 공개 빌드에 섞이면 `check:assets` 가 막는다.
 - 소리: 파일이 없다. 효과음과 배경음은 Web Audio 로 코드가 만든다(`src/audio/`).
 
 ### 5. npm 의존성

@@ -3,7 +3,7 @@ import { tune } from '../config';
 import type { Loose } from '../core/types';
 import { G } from '../core/globals';
 import { H, TOUCH, W } from '../core/env';
-import { ctx, view } from '../core/screen';
+import { ctx, fontEpoch, view } from '../core/screen';
 import { ART } from '../assets/art';
 import { getImg } from '../assets/images';
 import { onColor } from '../render/contrast';
@@ -119,7 +119,7 @@ scenes.event = {
     ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); drawLoc(v.loc, t, true); ctx.restore();
     // 선택지가 떠 있는 동안: 대사 창이 선택지 위로 올라가 질문 줄만큼만 남는다
     // 글자 크기 설정: 줄 수가 늘면 대사 창이 위로 자란다 (아래 끝은 그대로). 줄바꿈은 전체 문장으로 미리 정한다
-    const show0 = picking ? v.last : n, ts = talkSize(!!(show0 && !show0.s)), s0 = show0 ? vnText(show0) : '', wk = ts.size + (G.JUA ? 'j' : 'n') + s0;
+    const show0 = picking ? v.last : n, ts = talkSize(!!(show0 && !show0.s)), s0 = show0 ? vnText(show0) : '', wk = ts.size + ':' + fontEpoch + ':' + s0;
     if (show0 && v.wrapKey !== wk) { v.wrapKey = wk; v.lines = wrap(s0, VN.textW, ts.size); }
     const nLines = show0 && v.lines ? Math.max(1, v.lines.length) : 1, boxH = Math.max(VN.boxH, VN.lineTop + (nLines - 1) * ts.line + 94), boxY = VN.boxY + VN.boxH - boxH;
     const pk = picking ? easeOut(v.choiceT / MOTION.base) : 0, pkLines = picking ? nLines : 1;
