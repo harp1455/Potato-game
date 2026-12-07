@@ -1,12 +1,19 @@
-// 배경음: music.ts 의 악보를 OfflineAudioContext 로 한 번 그려 두고(게임 루프 밖에서 비동기로), 버퍼 하나를 돌려 튼다.
-// 재생 중인 노드는 곡마다 소스 하나와 게인 하나뿐이다. 장면이 바뀌면 tune.bgmFade 초 동안 서로 바꿔 튼다.
+// 배경음: 곡 파일(assets/music/, music.ts 의 MUSIC)이 있으면 <audio> 요소로 흘려 틀고(곡 전체를 풀어 메모리에 두지 않는다),
+// 없으면 music.ts 의 악보를 OfflineAudioContext 로 한 번 그려 두고 버퍼 하나를 돌려 튼다.
+// 장면이 바뀌거나 피크타임이 시작·끝나면 tune.bgmFade 초 동안 서로 바꿔 튼다. 곡 파일은 멈춘 자리를 기억했다가 이어 튼다.
 // 배경음 음량이 0 이거나 음소거면 틀지 않는다(그리지도 않는다).
 import { tune } from '../config';
 import { G } from '../core/globals';
 import { getSettings, onSettings } from '../settings/index';
 import { audio, onAudioStart } from './engine';
-import { LOOPS, loopFrames, midiHz, trackFor } from './music';
+import { inPeak } from '../shop/day';
+import { LOOPS, MUSIC, loopFrames, midiHz, trackFor } from './music';
 import type { LoopSpec, Track } from './music';
+
+// 곡 파일의 주소: assets/music/*.mp3 (빌드가 해시를 붙이고, 한 파일 빌드는 안에 넣는다). 파일이 없으면 빈 목록이다.
+const musicFiles = import.meta.glob('../../assets/music/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+/** 그 곡의 파일 주소. 없으면 null (합성 악보로 튼다). */
+export function musicUrl(track: Track): string | null { return musicFiles['../../assets/music/' + MUSIC[track].file] || null; }
 
 const RENDER_RATE = 22050; // 2kHz 아래의 부드러운 소리뿐이라 낮은 표본화율로 충분하다 (버퍼가 작아진다)
 
@@ -45,7 +52,14 @@ export async function renderLoop(spec: LoopSpec, sampleRate = RENDER_RATE): Prom
   return out;
 }
 
-interface Playing { track: Track; src: AudioBufferSourceNode; gain: GainNode }
+interface Playing { track: Track; src: AudioBufferSourceNode | null; el: HTMLAudioElement | null; gain: GainNode }
+/** 곡 파일마다 <audio> 요소 하나와 그 소스 노드 하나 (createMediaElementSource 는 요소마다 한 번만 부를 수 있다). */
+const media: Partial<Record<Track, { el: HTMLAudioElement; node: MediaElementAudioSourceNode }>> = {};
+function mediaOf(track: Track, url: string) {
+  if (media[track] || !audio) return media[track] || null;
+  const el = new Audio(); el.src = url; el.loop = true; el.preload = 'auto'; el.crossOrigin = 'anonymous';
+  try { return (media[track] = { el, node: audio.ac.createMediaElementSource(el) }); } catch (e) { return null; }
+}
 const buffers: Partial<Record<Track, Promise<AudioBuffer | null>>> = {};
 let sceneTrack: Track | null = 'title';
 let now: Playing | null = null, want: Track | null = null, fading = 0, timer: ReturnType<typeof setInterval> | null = null;
@@ -58,36 +72,56 @@ function fadeOut(p: Playing) {
   const t = audio.ac.currentTime, g = p.gain.gain;
   g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + tune.bgmFade);
   fading++;
-  p.src.onended = () => { p.src.disconnect(); p.gain.disconnect(); fading--; };
-  p.src.stop(t + tune.bgmFade + 0.05);
+  if (p.el) { // 곡 파일: 사라진 뒤 멈춘다(자리는 그대로라 다음에 이어 튼다). 그 사이 다시 틀었으면 멈추지 않는다
+    const el = p.el, gain = p.gain;
+    setTimeout(() => { if (!(now && now.el === el)) el.pause(); gain.disconnect(); fading--; }, (tune.bgmFade + 0.05) * 1000);
+    return;
+  }
+  const src = p.src!;
+  src.onended = () => { src.disconnect(); p.gain.disconnect(); fading--; };
+  src.stop(t + tune.bgmFade + 0.05);
+}
+function fadeIn(gain: GainNode) {
+  const t = audio!.ac.currentTime;
+  gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(1, t + tune.bgmFade);
 }
 function switchTo(track: Track | null) {
   if (track === want) return;
   want = track;
   if (now) { fadeOut(now); now = null; }
   if (!track || !audio) return;
+  const url = musicUrl(track), m = url ? mediaOf(track, url) : null;
+  if (m) {
+    const gain = audio.ac.createGain();
+    m.node.disconnect(); m.node.connect(gain); gain.connect(audio.bgm); fadeIn(gain);
+    now = { track, src: null, el: m.el, gain };
+    m.el.play().catch(() => { /* 자동 재생이 막히면 다음 입력 뒤 syncBgm 이 다시 튼다 */ if (now && now.el === m.el) { now = null; want = null; } });
+    return;
+  }
   void bufferOf(track).then(buf => {
     if (!buf || !audio || want !== track || now) return; // 그리는 동안 장면이 또 바뀌었다
-    const src = audio.ac.createBufferSource(), gain = audio.ac.createGain(), t = audio.ac.currentTime;
+    const src = audio.ac.createBufferSource(), gain = audio.ac.createGain();
     src.buffer = buf; src.loop = true;
-    gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(1, t + tune.bgmFade);
-    src.connect(gain); gain.connect(audio.bgm); src.start(t);
-    now = { track, src, gain };
+    fadeIn(gain);
+    src.connect(gain); gain.connect(audio.bgm); src.start(audio.ac.currentTime);
+    now = { track, src, el: null, gain };
   });
 }
 /** 지금 장면과 설정에 맞는 배경음으로 맞춘다. 주기적으로, 그리고 설정이 바뀔 때 부른다. */
 export function syncBgm() {
   if (!audio) return;
   const s = getSettings(), on = s.bgm > 0 && !s.muted && tune.bgmLevel > 0;
-  const here = trackFor(G.scene);
+  const d = G.state && G.state.d;
+  const here = trackFor(G.scene, !!d && (G.scene === 'play' || G.scene === 'pause') && inPeak(d));
   if (here !== undefined) sceneTrack = here; // 설정 화면에서는 들어오기 전 장면의 곡을 그대로 쓴다
   switchTo(on ? sceneTrack : null);
 }
-/** 배경음의 지금 상태 (점검용): 틀고 있는 곡, 사라지는 중인 소스 수. */
-export function bgmState(): { track: Track | null; want: Track | null; fading: number } {
-  return { track: now ? now.track : null, want, fading };
+/** 배경음의 지금 상태 (점검용): 틀고 있는 곡, 사라지는 중인 소스 수, 곡 파일로 트는가. */
+export function bgmState(): { track: Track | null; want: Track | null; fading: number; file: boolean } {
+  return { track: now ? now.track : null, want, fading, file: !!(now && now.el) };
 }
 
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && now && now.el) now.el.pause(); else if (now && now.el && now.el.paused) now.el.play().catch(() => {}); });
 onAudioStart(() => {
   syncBgm();
   if (!timer) timer = setInterval(() => { if (document.visibilityState !== 'hidden') syncBgm(); }, 200); // 장면이 바뀌었는지는 여기서 본다: 장면 코드는 배경음을 모른다

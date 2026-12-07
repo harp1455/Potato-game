@@ -44,7 +44,9 @@
 - OFL(베이글팻): 글꼴 파일만 따로 팔지 않는다, 라이선스 전문을 같이 둔다. 예약 글꼴 이름이 없지만 부분 글꼴은 CSS 에서 `GB Display` 로 부른다.
 - 파셜산스: 모든 상업적 사용 가능, 글꼴 파일의 수정·복제·배포 가능, 글꼴 파일의 유료 판매와 반사회적 제작물 사용 금지. CSS 이름은 `GB Number`.
 - 런드리고딕: 영리·비영리 사용과 앱·웹 탑재(임베딩, 디바이스 탑재)는 가능하지만 **글꼴 파일의 임의 수정·재배포·유료 판매는 금지**. 그래서 부분 글꼴로 줄이지 않고 배포처 웹폰트(.woff)를 그대로 쓰며, 공개 저장소에 올리지 않고 받은 그림과 같이 `assets-private/fonts/` 에서 앱·플레이 링크 빌드에만 넣는다(`src/assets/fonts.ts`). 해시는 `assets/private-art.json` 에 있어 공개 빌드에 섞이면 `check:assets` 가 막는다.
-- 소리: 파일이 없다. 효과음과 배경음은 Web Audio 로 코드가 만든다(`src/audio/`).
+- 효과음: 파일이 없다. Web Audio 로 코드가 만든다(`src/audio/sfx.ts`).
+- 배경음: `assets/music/{title,shop,peak,talk}.mp3` — Kevin MacLeod(incompetech.com) 의 곡, **CC BY 4.0**. 사람이 작곡한 곡만 쓴다(AI 생성 곡은 쓰지 않는다. 작곡가는 AI 로 만든 곡을 incompetech 에 올리지 않는다고 밝혔다: "The AI elephant in the room", 2025-07). 공식 사이트에서 받은 원본을 음량 맞춤·96kbps 로 다시 인코딩했다(변경 사항은 provenance.yaml). 출처 표시는 설정 화면 맨 아래 "음악" (`musicCredit`, `src/audio/music.ts`). 곡 파일이 없는 빌드는 예전처럼 코드로 합성한 배경음을 튼다.
+- OpenTracks(구 DOVA-SYNDROME) 곡은 쓰지 않는다: 게임에 넣을 때 음원 파일을 꺼낼 수 없게 해야 한다는 조건이 있는데, 웹 빌드와 APK 는 파일을 꺼낼 수 있다.
 
 ### 5. npm 의존성
 
