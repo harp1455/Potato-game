@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { SOUNDS, allowAt, blipNotes, dropNotes, notesEnd } from '../../src/audio/sounds';
 import type { Note } from '../../src/audio/sounds';
-import { LOOPS, MUSIC, loopFrames, loopSeconds, midiHz, musicCredit, trackFor } from '../../src/audio/music';
+import { LOOPS, MUSIC, MUSIC_PRIVATE, MUSIC_TERMS, loopFrames, loopSeconds, midiHz, musicCredit, publicSlot, trackFor } from '../../src/audio/music';
 
 const ALL: Record<string, Note[]> = SOUNDS;
 const HEAR_LO = 60, HEAR_HI = 4000, FULL = 1, RATE = 22050, A4 = 440, A4_MIDI = 69, OCTAVE = 12;
@@ -69,9 +69,11 @@ describe('배경음', () => {
   });
   it('장면마다 곡이 정해진다: 설정 화면은 틀던 것을 그대로 둔다', () => {
     expect(trackFor('title')).toBe('title');
-    for (const s of ['play', 'pause', 'tutor']) expect(trackFor(s)).toBe('shop');
+    for (const s of ['play', 'pause']) expect(trackFor(s)).toBe('shop');
     for (const s of ['play', 'pause']) expect(trackFor(s, true)).toBe('peak'); // 피크타임에는 영업 곡이 바뀐다
-    expect(trackFor('tutor', true)).toBe('shop'); // 연습은 늘 평소 곡
+    expect(trackFor('tutor')).toBe('tutor'); // 연습
+    expect(trackFor('play', false, true)).toBe('tutor'); // 첫날 가르치는 영업
+    expect(trackFor('play', true, true)).toBe('peak'); // 그래도 피크타임은 피크 곡
     expect(trackFor('event', true)).toBe('talk');
     for (const s of ['event', 'pick', 'results']) expect(trackFor(s)).toBe('talk');
     expect(trackFor('settings')).toBeUndefined();
@@ -79,16 +81,23 @@ describe('배경음', () => {
   });
 });
 describe('곡 파일', () => {
-  it('곡마다 파일 하나, 이름이 겹치지 않고, 출처와 라이선스가 적혀 있다', () => {
-    const files = Object.values(MUSIC).map(m => m.file);
-    expect(new Set(files).size).toBe(files.length);
-    for (const [t, m] of Object.entries(MUSIC)) { expect(LOOPS).toHaveProperty(t); expect(m.file).toMatch(/^[a-z]+\.mp3$/); expect(m.artist && m.title && m.url && m.licence).toBeTruthy(); }
+  it('칸마다 파일 하나, 이름이 겹치지 않고, 출처와 라이선스가 적혀 있다 (받은 곡, 공개 곡)', () => {
+    for (const table of [MUSIC_PRIVATE, MUSIC] as Record<string, { file: string; title: string; artist: string; url: string; licence: string; credit: string }>[]) {
+      const files = Object.values(table).map(m => m.file);
+      expect(new Set(files).size).toBe(files.length);
+      for (const [t, m] of Object.entries(table)) { expect(LOOPS).toHaveProperty(t); expect(m.file).toMatch(/^[a-z]+\.mp3$/); expect(m.artist && m.title && m.url && m.licence && m.credit).toBeTruthy(); }
+    }
+    expect(Object.keys(MUSIC_PRIVATE).sort()).toEqual(Object.keys(LOOPS).sort());
+    expect(publicSlot('tutor')).toBe('shop');
   });
-  it('출처 표시는 있는 곡만 적고, 곡이 하나라도 있으면 라이선스 줄을 붙인다', () => {
-    expect(musicCredit(() => false)).toEqual([]);
-    const all = musicCredit(() => true);
-    expect(all).toHaveLength(Object.keys(MUSIC).length + 1);
-    expect(all[all.length - 1]).toMatch(/Attribution 4\.0/);
-    expect(musicCredit(t => t === 'peak')[0]).toContain(MUSIC.peak.title);
+  it('출처 표시: 트는 곡만, 같은 곡은 한 번. CC BY 곡이면 라이선스 줄, OpenTracks 곡이면 이용약관', () => {
+    expect(musicCredit(() => null)).toEqual([]);
+    const pub = musicCredit(t => MUSIC[publicSlot(t)]);
+    expect(pub).toHaveLength(Object.keys(MUSIC).length + 1); // 튜토리얼은 영업 곡과 같아 한 번만
+    expect(pub[pub.length - 1]).toMatch(/Attribution 4\.0/);
+    const priv = musicCredit(t => MUSIC_PRIVATE[t]);
+    expect(priv).toEqual([...Object.values(MUSIC_PRIVATE).map(m => m.credit).sort((a, b) => priv.indexOf(a) - priv.indexOf(b)), ...MUSIC_TERMS]);
+    expect(priv.join(' ')).toContain('추출');
+    expect(musicCredit(t => (t === 'peak' ? MUSIC.peak : null))[0]).toContain(MUSIC.peak.title);
   });
 });

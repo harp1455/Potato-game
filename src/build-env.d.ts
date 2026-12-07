@@ -5,3 +5,5 @@ declare const __GB_PRIVATE__: boolean;
 declare const __GB_RELEASE__: boolean;
 /** package.json 의 version (빌드할 때 읽는다). Android versionName 도 같은 값이다 (tools/release/sync-version.mjs). */
 declare const __GB_VERSION__: string;
+/** 공개 배경음(assets/music/)을 넣는 빌드인가. 받은 배경음(assets-private/music/)이 있는 비공개 빌드에서는 false. */
+declare const __GB_PUBLIC_MUSIC__: boolean;

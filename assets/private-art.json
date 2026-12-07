@@ -1,7 +1,17 @@
 {
  "note": "받은 그림(assets-private/)의 이름과 해시만. 그림 파일은 저장소에 없다. 다시 적기: node tools/release/check-assets.mjs --record",
- "count": 80,
+ "count": 92,
  "files": [
+  {
+   "path": "bg-extra/park_night.webp",
+   "bytes": 117586,
+   "sha256": "0f5a8c3f1677f1ad3ba392afd7421477ed000f877bfed6113fc0c9db3c64e52a"
+  },
+  {
+   "path": "bg-extra/river_dusk.webp",
+   "bytes": 71672,
+   "sha256": "7a1ee7e29f0d50f7995e32f2b12afbba1200c4a86816b71dcacaabe5e890f10c"
+  },
   {
    "path": "bg/alley.webp",
    "bytes": 58958,
@@ -18,14 +28,24 @@
    "sha256": "5d7fbf828e015681996ef8ba8278efddcda72fce60d0870a67102d0cee2dc1de"
   },
   {
+   "path": "bg/car.webp",
+   "bytes": 105034,
+   "sha256": "259362eb511a8eced179aa17074b404ba11fa1145e28e1099ca2abe29ae17240"
+  },
+  {
+   "path": "bg/cinema.webp",
+   "bytes": 42984,
+   "sha256": "ead3927d78ae038d5cdb1330987ba876c228ca6608b0c0448ac79352105acdc0"
+  },
+  {
    "path": "bg/counter.webp",
    "bytes": 31022,
    "sha256": "67375dbe665aa0ce3476914ba78d5a6fc1ba17c66b6a2752db9ed91940ff3957"
   },
   {
    "path": "bg/crewroom.webp",
-   "bytes": 49328,
-   "sha256": "8f985bd600a0ae2cfa92151ebb79cf56ed8b9e820ea3624db62ef2da1b21e2e8"
+   "bytes": 84446,
+   "sha256": "8eec11e35318ceb6e12c8845a33f3b307862d2efefea81834ca0e9e086fd0b81"
   },
   {
    "path": "bg/eaves.webp",
@@ -51,6 +71,21 @@
    "path": "bg/home.webp",
    "bytes": 58666,
    "sha256": "1e31944baa7536296dd4306f9fdd5fbf8eefeb58e46313e9c1f25db5053eaee9"
+  },
+  {
+   "path": "bg/park.webp",
+   "bytes": 180448,
+   "sha256": "de614b655325fa443a20be60255d92acc11611498fafb58a4d6710bdd75d8eb5"
+  },
+  {
+   "path": "bg/river.webp",
+   "bytes": 87274,
+   "sha256": "24dded1f9cf5c45ad0302d9abdd29a78eccceb15251cfcdbc549aafc4ea8aec0"
+  },
+  {
+   "path": "bg/rooftop.webp",
+   "bytes": 115362,
+   "sha256": "3d932e33b776abcdcd60f23333f26d014f325476af3cdfb7b07605c2834f8d43"
   },
   {
    "path": "bg/street.webp",
@@ -401,6 +436,31 @@
    "path": "fonts/LaundryGothic-Regular.woff",
    "bytes": 357484,
    "sha256": "89484415b3fd56565f08d8fe5e795135f251ce1a86b5749cf149d27328f46a06"
+  },
+  {
+   "path": "music/peak.mp3",
+   "bytes": 1968005,
+   "sha256": "f81f05eb61bb3ea701e51f0c425c5a76cd56439dab55c6ca269acd988be21e7a"
+  },
+  {
+   "path": "music/shop.mp3",
+   "bytes": 807228,
+   "sha256": "67349be540bd5d0eaa6f606e4aee913ee60af28da321db4a813ee429a282f91a"
+  },
+  {
+   "path": "music/talk.mp3",
+   "bytes": 2152012,
+   "sha256": "8ca48cc898fdf37e0a4e0a010a28a93a215f3de549d7d1ceecf557137ed6c150"
+  },
+  {
+   "path": "music/title.mp3",
+   "bytes": 2188061,
+   "sha256": "478eb307d0257d2d0b45ffa8295dbe1df250b84a683505e6bc6f98405624d6d4"
+  },
+  {
+   "path": "music/tutor.mp3",
+   "bytes": 918196,
+   "sha256": "e3b1a844f4c82d7356e8990c1f656cb942f3f6ce8444f27341c552a10d8367a0"
   }
  ]
 }

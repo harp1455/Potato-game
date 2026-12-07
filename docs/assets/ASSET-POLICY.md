@@ -45,8 +45,10 @@
 - 파셜산스: 모든 상업적 사용 가능, 글꼴 파일의 수정·복제·배포 가능, 글꼴 파일의 유료 판매와 반사회적 제작물 사용 금지. CSS 이름은 `GB Number`.
 - 런드리고딕: 영리·비영리 사용과 앱·웹 탑재(임베딩, 디바이스 탑재)는 가능하지만 **글꼴 파일의 임의 수정·재배포·유료 판매는 금지**. 그래서 부분 글꼴로 줄이지 않고 배포처 웹폰트(.woff)를 그대로 쓰며, 공개 저장소에 올리지 않고 받은 그림과 같이 `assets-private/fonts/` 에서 앱·플레이 링크 빌드에만 넣는다(`src/assets/fonts.ts`). 해시는 `assets/private-art.json` 에 있어 공개 빌드에 섞이면 `check:assets` 가 막는다.
 - 효과음: 파일이 없다. Web Audio 로 코드가 만든다(`src/audio/sfx.ts`).
-- 배경음: `assets/music/{title,shop,peak,talk}.mp3` — Kevin MacLeod(incompetech.com) 의 곡, **CC BY 4.0**. 사람이 작곡한 곡만 쓴다(AI 생성 곡은 쓰지 않는다. 작곡가는 AI 로 만든 곡을 incompetech 에 올리지 않는다고 밝혔다: "The AI elephant in the room", 2025-07). 공식 사이트에서 받은 원본을 음량 맞춤·96kbps 로 다시 인코딩했다(변경 사항은 provenance.yaml). 출처 표시는 설정 화면 맨 아래 "음악" (`musicCredit`, `src/audio/music.ts`). 곡 파일이 없는 빌드는 예전처럼 코드로 합성한 배경음을 튼다.
-- OpenTracks(구 DOVA-SYNDROME) 곡은 쓰지 않는다: 게임에 넣을 때 음원 파일을 꺼낼 수 없게 해야 한다는 조건이 있는데, 웹 빌드와 APK 는 파일을 꺼낼 수 있다.
+- 배경음 (2026-12-07 교체): 사용자가 OpenTracks(구 DOVA-SYNDROME)에서 고른 다섯 곡 — 시작 화면, 튜토리얼, 영업(평소), 피크타임, 대화. 출처는 `src/audio/music.ts` 의 `MUSIC_PRIVATE`. OpenTracks 는 작곡가 참가 규약으로 AI 생성 곡을 금지한다.
+  - 곡 파일은 `assets-private/music/` 에만 둔다(공개 저장소에 원본을 올리면 재배포가 된다). 공개 빌드·CI 는 아래 공개 곡을 튼다.
+  - 게임에 넣는 조건(2026-12-01 시행): 음원을 꺼낼 수 있는 형태로 넣으려면 이용약관에 추출·게임 밖 사용 금지를 적고 지키게 해야 한다. 설정 화면 맨 아래 "음악"에 곡 출처와 그 문구(`MUSIC_TERMS`)가 있다. 스토어 출시 때는 스토어 설명·이용약관에도 같은 문구를 넣는다. 음악·리듬 게임이 아니므로 크레딧은 의무가 아니지만 표시한다.
+- 공개 배경음: `assets/music/{title,shop,peak,talk}.mp3` — Kevin MacLeod(incompetech.com), **CC BY 4.0**. 받은 곡이 없는 빌드에서만 튼다. 출처 표시는 같은 자리(`musicCredit`). 곡 파일이 하나도 없으면 코드로 합성한 배경음을 튼다.
 
 ### 5. npm 의존성
 
