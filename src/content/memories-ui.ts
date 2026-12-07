@@ -26,7 +26,7 @@ STORY.p5Ui = {
     title: '설정', back: '뒤로', reset: '기본값으로', resetDone: '기본값으로 되돌렸어요',
     sound: '소리', master: '전체 음량', sfx: '효과음', bgm: '배경음', muted: '음소거',
     talk: '대화', textSize: '글자 크기', textSpeed: '대사 속도', auto: '대사 자동 넘김', autoSpeed: '자동 넘김 속도',
-    screen: '화면', screenHaptic: '화면과 진동', calm: '흔들림·번쩍임 줄이기', contrast: '색 대비 높이기', haptics: '진동',
+    music: '음악', screen: '화면', screenHaptic: '화면과 진동', calm: '흔들림·번쩍임 줄이기', contrast: '색 대비 높이기', haptics: '진동',
     sizes: { normal: '보통', large: '크게', xlarge: '아주 크게' },
     speeds: { slow: '느림', normal: '보통', fast: '빠름', instant: '즉시' },
     autos: { slow: '느리게', normal: '보통', fast: '빠르게' },

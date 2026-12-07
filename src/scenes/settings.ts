@@ -13,6 +13,8 @@ import { down, pointer, zone } from '../input/input';
 import { uiBtn } from '../render/widgets';
 import { sfx } from '../audio/sfx';
 import { haptic, hapticsSupported } from '../audio/haptic';
+import { musicUrl } from '../audio/bgm';
+import { musicCredit } from '../audio/music';
 import { vnPref } from '../narrative/vn';
 import { AUTO_SPEEDS, TEXT_SIZES, TEXT_SPEEDS, VOLUME_STEP, getSettings, onSettings, resetSettings, saveSettings, setSettings, settingsPersist, stepIn, stepVolume, uiText } from '../settings/index';
 import type { Settings } from '../settings/index';
@@ -203,6 +205,14 @@ scenes.settings = {
         n++;
       });
       y += g.rows.length * ROW_H + 16 + 12;
+    }
+    // 음악 출처 (CC BY 4.0 의 출처 표시): 곡 파일이 들어간 빌드에서만 보인다
+    const credit = musicCredit(t => !!musicUrl(t));
+    if (credit.length) {
+      text(L.music, CARD_X + 12, y + 14 - off, uiText(FS.sm), UI.ink2, 'left', true);
+      y += 36;
+      for (const line of credit) { text(line, CARD_X + 12, y + 12 - off, FS.xs, UI.ink3, 'left'); y += 30; }
+      y += 12;
     }
     ui.contentH = y - LIST.top + 12;
     ctx.restore();

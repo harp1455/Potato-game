@@ -71,3 +71,35 @@
   date: 2026-12-04
   ships: true
   scope: public
+- path: assets/music/title.mp3
+  origin: licensed
+  tool: "ffmpeg: 메타데이터 제거, 음량 맞춤(loudnorm -20 LUFS), 96kbps 스테레오 MP3 로 다시 인코딩 (시작 화면 배경음)"
+  source: {vendor: "Kevin MacLeod (incompetech.com)", product: "Carefree", url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3"}
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-07
+  ships: true
+  scope: public
+- path: assets/music/shop.mp3
+  origin: licensed
+  tool: "ffmpeg: 메타데이터 제거, 음량 맞춤(loudnorm -20 LUFS), 96kbps 스테레오 MP3 로 다시 인코딩 (영업(평소) 배경음)"
+  source: {vendor: "Kevin MacLeod (incompetech.com)", product: "Bossa Antigua", url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Bossa%20Antigua.mp3"}
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-07
+  ships: true
+  scope: public
+- path: assets/music/peak.mp3
+  origin: licensed
+  tool: "ffmpeg: 메타데이터 제거, 음량 맞춤(loudnorm -20 LUFS), 96kbps 스테레오 MP3 로 다시 인코딩 (영업(피크타임) 배경음)"
+  source: {vendor: "Kevin MacLeod (incompetech.com)", product: "Hep Cats", url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Hep%20Cats.mp3"}
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-07
+  ships: true
+  scope: public
+- path: assets/music/talk.mp3
+  origin: licensed
+  tool: "ffmpeg: 메타데이터 제거, 음량 맞춤(loudnorm -20 LUFS), 96kbps 스테레오 MP3 로 다시 인코딩 (대화 장면 배경음)"
+  source: {vendor: "Kevin MacLeod (incompetech.com)", product: "Easy Lemon", url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Easy%20Lemon.mp3"}
+  licence: {id: CC-BY-4.0}
+  date: 2026-12-07
+  ships: true
+  scope: public
