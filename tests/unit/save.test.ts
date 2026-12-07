@@ -491,14 +491,14 @@ describe('v5 이관: 성장 필드 (설계 4.10)', () => {
     const ra = a.store.read(1), rb = b.store.read(1);
     expect(ra.status === 'ok' && rb.status === 'ok' && ra.data.seedBase === rb.data.seedBase).toBe(true);
   });
-  it('문턱: 끝낸 근무일 4일은 수습, 5일은 크루, 15일은 시니어 크루', () => {
+  it('문턱: 끝낸 근무일 9일은 수습, 10일은 크루, 30일은 시니어 크루', () => {
     const rankAt = (week: number, day: number) => {
       const { mem, store } = setup();
       mem.setItem(slotKey(1), sealed(4, v4Save('문턱', week, day)));
       const r = store.read(1);
       return r.status === 'ok' ? r.data.rank : -1;
     };
-    expect([rankAt(1, 5), rankAt(1, 6), rankAt(3, 5), rankAt(3, 6)]).toEqual([0, 1, 1, 2]); // 1주차 5일 = 4일 끝냄, 6일(주간 평가 대기) = 5일
+    expect([rankAt(2, 5), rankAt(2, 6), rankAt(6, 5), rankAt(6, 6)]).toEqual([0, 1, 1, 2]); // 2주차 5일 = 9일 끝냄, 6일(주간 평가 대기) = 10일
   });
   it('지갑은 상한에서 멈춘다', () => {
     const { mem, store } = setup();
@@ -514,7 +514,7 @@ describe('v5 이관: 성장 필드 (설계 4.10)', () => {
     if (r.status !== 'ok') throw new Error('read');
     const d = r.data, days = (2 - 1) * WEEK_DAYS + (4 - 1);
     expect([d.v, d.seen.seongdo, d.flags.tut_done]).toEqual([SCHEMA_V, 4, true]); // 3 → 4
-    expect([d.workPts, d.rank, d.wallet, d.aff.seongdo, d.count.seongdo, d.total]).toEqual([days * 10, 1, 30000 + 20000 * days, 12, 6, 700]); // 4 → 5
+    expect([d.workPts, d.rank, d.wallet, d.aff.seongdo, d.count.seongdo, d.total]).toEqual([days * 10, 0, 30000 + 20000 * days, 12, 6, 700]); // 4 → 5 (8일은 아직 수습)
     expect(store.validate(d)).toBeNull();
   });
   it('내보낸 v4 코드를 가져와도 같은 이관을 거친다', () => {

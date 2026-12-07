@@ -152,11 +152,11 @@ describe('주간 마감', () => {
     expect(r.save.weekly.targetSold).toBe(7);
     expect(closeDay(fresh(), result({ goalTally: { ...emptyGoalTally(), sold: { season: 7 } } }), 0, GROWTH).save.weekly.targetSold).toBe(0);
   });
-  it('승진한 주: 직급, 축하금, 회식 표시. 근무 49점이면 아무것도 줄지 않는다', () => {
-    const xp = { ...zeroXp(), assemble: 100, grill: 100, fry: 100 }, grades = ['C', 'C', 'C', 'C', 'C'];
-    const up = closeWeek(fresh({ workPts: 50, xp }), grades, [], GROWTH), stay = closeWeek(fresh({ workPts: 49, xp }), grades, [], GROWTH);
+  it('승진한 주: 직급, 축하금, 회식 표시. 근무가 1점 모자라면 아무것도 줄지 않는다', () => {
+    const need = P.ranks[1].need!, xp = { ...zeroXp(), assemble: 100, grill: 100, fry: 100, drink: 100, cone: 100, service: 100, delivery: 100 }, grades = ['B', 'B', 'B', 'B', 'B'];
+    const up = closeWeek(fresh({ workPts: need.workPts, xp }), grades, [], GROWTH), stay = closeWeek(fresh({ workPts: need.workPts - 1, xp }), grades, [], GROWTH);
     expect([up.save.rank, up.save.wallet, up.report.flags]).toEqual([1, P.pay.startWallet + P.promotionBonus[1], [PROMO_FLAG]]);
-    expect([stay.save.rank, stay.save.wallet, stay.save.xp, stay.save.workPts, stay.report.flags]).toEqual([0, P.pay.startWallet, xp, 49, []]);
+    expect([stay.save.rank, stay.save.wallet, stay.save.xp, stay.save.workPts, stay.report.flags]).toEqual([0, P.pay.startWallet, xp, need.workPts - 1, []]);
   });
   it('주간 상태(중점, 주간 목표, 라이더 바꾸기)는 새 주에 비워진다', () => {
     const r = closeWeek(fresh({ weekly: { focus: 'sales', launch: true, targetSold: 31, riderSwaps: 2 } }), [], weekMods, GROWTH).save;

@@ -182,11 +182,11 @@ describe('12주 경제 모의 (설계 부록의 표와 대조)', () => {
     expect(simulate(simOptions(), GROWTH)).toEqual(r);
     expect(simulate(simOptions({ seed: 8 }), GROWTH).log).not.toEqual(r.log);
   });
-  it('승진 시점: 크루 1주, 시니어 크루 3주, 트레이너 6주, 스윙매니저 10주', () => {
-    expect(r.weeks.filter(x => x.promoted).map(x => [x.week, x.rankName])).toEqual([[1, '크루'], [3, '시니어 크루'], [6, '트레이너'], [10, '스윙매니저']]);
+  it('승진 시점: 크루 2주, 시니어 크루 6주, 트레이너 12주 (스윙매니저 20주, 부점장 30주 안팎은 sim.mjs 로 본다)', () => {
+    expect(r.weeks.filter(x => x.promoted).map(x => [x.week, x.rankName])).toEqual([[2, '크루'], [6, '시니어 크루'], [12, '트레이너']]);
   });
   it('주마다의 기본급과 평가 수당이 표와 같다', () => {
-    expect(r.weeks.map(x => x.pay.base)).toEqual([262500, 275000, 275000, 295000, 295000, 295000, 320000, 320000, 320000, 320000, 355000, 355000]);
+    expect(r.weeks.map(x => x.pay.base)).toEqual([262500, 262500, 275000, 275000, 275000, 275000, 295000, 295000, 295000, 295000, 295000, 295000]);
     expect(r.weeks.map(x => x.pay.grade)).toEqual([14000, 14000, ...Array.from({ length: 10 }, () => 18000)]);
   });
   it('팁 몫이 표의 값에서 10% 안쪽이다', () => {
@@ -206,8 +206,8 @@ describe('12주 경제 모의 (설계 부록의 표와 대조)', () => {
     for (const x of s.weeks) expect(x.wallet, `${x.week}주`).toBeGreaterThanOrEqual(0);
     const when = (name: string) => (s.weeks.find(x => x.bought.includes(name)) || { week: 0 }).week;
     expect(when('새 매트리스')).toBe(2);
-    expect(when('크루 엠티 경비')).toBe(7);
-    expect(when('쿠션 깔창')).toBe(10); // 스윙매니저가 된 주
+    expect(when('손목 타이머')).toBe(6); // 시니어 크루가 된 주
+    expect(when('크루 엠티 경비')).toBe(8);
   });
   it('어려움에서는 기본급과 평가 수당이 1.05배다', () => {
     const h = simulate(simOptions({ diff: 'hard', weeks: 1 }), GROWTH).weeks[0];
