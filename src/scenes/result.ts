@@ -14,6 +14,7 @@ import { GRADES, GRADE_COLOR } from '../shop/calendar';
 import { fill } from '../narrative/text';
 import { ITEMS, itemName, priceOf } from '../shop/day';
 import { nextWeek, openAfter, pickScene, startWeekend, weekendCrew } from '../narrative/vn';
+import * as A from '../narrative/arc';
 import { btn, drawChar, drawPortrait, enter, enterEnd, header, popScale, relLabel, relMark, stagger, uiBtn } from '../render/widgets';
 import { scenes } from './registry';
 import { menuNum, menuTop, relLine } from './day';
@@ -238,7 +239,7 @@ scenes.weekend = { // 주말: 호감 단계의 크루와 약속을 잡거나 혼
     menuTop('주말', '쉬는 날, 누구와 보낼까요?', UI.pinkL, 300);
     const ch = n <= 1 ? 460 : n === 2 ? 330 : 262, pw = n === 3 ? 250 : 280, tx = 38 + pw + 22; // 고를 사람이 적으면 카드와 그림을 크게
     list.forEach((id, i) => {
-      const cr = STORY.crew[id], ev = pickScene(STORY.weekend[id], id, sv.weekend), y = 150 + i * (ch + 14);
+      const cr = STORY.crew[id], ev = A.pickArc(id, 'weekend') || pickScene(STORY.weekend[id], id, sv.weekend, 'weekend') || { place: '주말', ask: '' }, y = 150 + i * (ch + 14);
       enter(stagger(i));
       btn('w' + i, 24, y, 672, ch, UI.card, null, () => {
         drawPortrait(id, 'smile', 38, y + 14, pw, ch - 28, null, { shadow: 0, r: R.md });

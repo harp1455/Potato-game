@@ -102,7 +102,7 @@ export function vnChoose(k: Loose) {
 // 관계 단계에 맞는 장면 가운데 가장 덜 본 것. 같으면 더 깊은 단계의 것부터 (새로 열린 장면이 먼저 나온다)
 export function pickScene(pool: Loose, id: string, seenMap: Loose, gapKind?: string) {
   const cfg = bondCfg(), sv = bsave(), gap = gapKind ? cfg.gap[gapKind] || 0 : 0;
-  return pick.pickScene<Loose>(pool, relIdx(G.state.save.aff[id]), seenMap, { seenAt: sv.seenAt || {}, today: bToday(), gap, test: (e: Loose) => !e.pending && bWhen(e.when, id) }); // 규칙은 game/story.ts (재등장 간격 4.7)
+  return pick.pickScene<Loose>(pool, relIdx(G.state.save.aff[id]), seenMap, { seenAt: sv.seenAt || {}, today: bToday(), gap, once: true, test: (e: Loose) => !e.pending && bWhen(e.when, id) }); // 규칙은 game/story.ts (재등장 간격 4.7)
 }
 export function nextStory(id: string) { return pick.nextStory<Loose>(STORY.events[id], G.state.save.seen[id], relIdx(G.state.save.aff[id])); } // 지금 볼 수 있는 다음 긴 이야기
 export function lockedStory(id: string) { return pick.lockedStory<Loose>(STORY.events[id], G.state.save.seen[id], relIdx(G.state.save.aff[id])); } // 다음 이야기가 있지만 관계가 모자라다
@@ -136,12 +136,12 @@ export function startEvent(id: string) { // 마감 후: 고른 크루와의 이�
   G.state.bondNotes = A.keepPromises('after', id); G.state.axesBefore = A.axesNow(id);
   const story = nextStory(id), arc = story ? null : A.pickArc(id, 'after');
   const daily = story || arc ? null : pickScene((STORY.daily[id] || []).concat(((STORY.arc && STORY.arc[id]) || []).filter((e: Loose) => e.slot === 'daily' && A.sceneOk(e, id))), id, { ...sv.daily, ...sv.arcSeen }, 'daily');
-  const ev = story || arc || daily;
+  const quiet = GU().noRepeat.after, ev = story || arc || daily || { id: 'quiet_' + id, loc: 'counter', place: '마감 후', quiet: true, nodes: [{ n: fmt(quiet[totalDay(sv) % quiet.length], { name: pp(STORY.crew[id].name, '과', '와') }) }] }; // 볼 장면이 다 떨어지면 같은 대화를 다시 틀지 않고 짧은 지문
   const high = gradeAtLeast(sum.grade, 'A');
   const before = relIdx(sv.aff[id]);
   startVN({ ...ev, nodes: ev.nodes.concat(high && ev.bonus ? ev.bonus : []) }, id, () => {
     if (story) sv.seen[id]++;
-    else if (!arc) { BD.gainAff(bsave(), id, tune.affDaily, 'daily', bondCfg()); G.state.vn.gain += tune.affDaily; if (ev.slot !== 'daily') sv.daily[ev.id] = (sv.daily[ev.id] || 0) + 1; }
+    else if (!arc) { BD.gainAff(bsave(), id, tune.affDaily, 'daily', bondCfg()); G.state.vn.gain += tune.affDaily; if (ev.slot !== 'daily' && !ev.quiet) sv.daily[ev.id] = (sv.daily[ev.id] || 0) + 1; }
     sceneTail(id, before, ev);
   });
 }
@@ -159,7 +159,8 @@ export function startDate(id: string, type: Loose, byMe: Loose) { // 퇴근 후 
   const pre = byMe ? [{ s: id, t: cr.accept, tb: cr.acceptB, f: 'smile' }] : [];
   const covered = dateCost(type, !!byMe, sv.wallet, SHOP.dateCost).covered, tr = STORY.growth && STORY.growth.date && STORY.growth.date.treated && STORY.growth.date.treated[id];
   const arc = A.pickArc(id, 'date:' + type); // 사귀는 사이의 첫 약속 같은 연애 길 장면이 이 약속 자리에 있으면 그것
-  const ev = arc ? { ...arc, nodes: pre.concat(arc.nodes) } : { id: 'date_' + id + '_' + type, loc: D.loc, place: D.place, nodes: pre.concat(D.nodes, covered && Array.isArray(tr) ? tr : []) }; // 내 지갑이 모자라 그 크루가 낸 날은 마지막에 그 한마디
+  const body = first ? D.nodes : [{ n: fmt(GU().noRepeat.date, { name: pp(cr.name, '과', '와'), type: tname }) }]; // 같은 약속은 두 번째부터 대본을 다시 틀지 않는다
+  const ev = arc ? { ...arc, nodes: pre.concat(arc.nodes) } : { id: 'date_' + id + '_' + type, loc: D.loc, place: D.place, nodes: pre.concat(body, covered && Array.isArray(tr) ? tr : []) }; // 내 지갑이 모자라 그 크루가 낸 날은 마지막에 그 한마디
   G.state.bondNotes = A.keepPromises('date', id, type); G.state.axesBefore = A.axesNow(id);
   startVN(ev, id, () => {
     const g = first ? tune.affDate : tune.affDateAgain, sta = type === 'meal' ? tune.dateStaMeal : type === 'drink' ? tune.dateStaDrink : 0;
