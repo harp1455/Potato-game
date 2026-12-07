@@ -12,34 +12,34 @@
 #   scope: public             # 공개 범위 (docs/assets/ASSET-POLICY.md): public = 공개 저장소·공개 빌드에 둬도 됨,
 #                             # private = 받은 그림, 저장소에 두지 않고 앱·플레이 링크 빌드에만
 # 검사: node tools/release/check-assets.mjs (npm run check:assets). assets/ 의 그림·글꼴·소리와 빌드에 들어가는 파일은 전부 여기 있어야 한다.
-- path: assets/fonts/Jua-Regular.woff2
+- path: assets/fonts/BagelFatOne-subset.woff2
   origin: licensed
-  tool: "fontTools: Jua-Regular.ttf를 woff2로 변환"
-  source: {vendor: "Woowa Brothers (The Jua Project Authors)", product: "Jua (배달의민족 주아)", url: "https://github.com/google/fonts/tree/main/ofl/jua"}
+  tool: "fontTools pyftsubset: KS X 1001 한글 2,350자 + 게임 문장에 쓰인 글자 + ASCII 만 남겨 woff2로 변환 (제목·큰 버튼)"
+  source: {vendor: "Kyungwon Kim, JAMO (The Bagel Fat Project Authors)", product: "Bagel Fat One (베이글팻)", url: "https://github.com/google/fonts/tree/main/ofl/bagelfatone"}
   licence: {id: OFL-1.1}
-  date: 2026-11-26
+  date: 2026-12-06
   ships: true
   scope: public
-- path: assets/fonts/OFL.txt
+- path: assets/fonts/OFL-BagelFatOne.txt
   origin: licensed
-  source: {vendor: "Woowa Brothers (The Jua Project Authors)", product: "Jua 라이선스 전문", url: "https://github.com/google/fonts/tree/main/ofl/jua"}
+  source: {vendor: "Kyungwon Kim, JAMO (The Bagel Fat Project Authors)", product: "Bagel Fat One 라이선스 전문", url: "https://github.com/google/fonts/tree/main/ofl/bagelfatone"}
   licence: {id: OFL-1.1}
-  date: 2026-11-26
+  date: 2026-12-06
   ships: true
   scope: public
-- path: assets/fonts/BlackHanSans-title.woff2
+- path: assets/fonts/PartialSansKR-subset.woff2
   origin: licensed
-  tool: "fontTools subset: 제목에 쓰는 글자(골든번, GOLDEN BUN)만 남겨 woff2로 변환"
-  source: {vendor: "Zess Type (The Black Han Sans Project Authors)", product: "Black Han Sans (검은고딕)", url: "https://github.com/google/fonts/tree/main/ofl/blackhansans"}
-  licence: {id: OFL-1.1}
-  date: 2026-11-26
+  tool: "fontTools pyftsubset: KS X 1001 한글 2,350자 + 게임 문장에 쓰인 글자 + ASCII 만 남겨 woff2로 변환 (숫자, 로고 영문)"
+  source: {vendor: "박준영 (@typejjun__)", product: "Partial Sans KR (파셜산스)", url: "https://noonnu.cc/font_page/1186"}
+  licence: {id: LicenseRef-PartialSansKR}
+  date: 2026-12-06
   ships: true
   scope: public
-- path: assets/fonts/OFL-BlackHanSans.txt
+- path: assets/fonts/LICENSE-PartialSansKR.txt
   origin: licensed
-  source: {vendor: "Zess Type (The Black Han Sans Project Authors)", product: "Black Han Sans 라이선스 전문", url: "https://github.com/google/fonts/tree/main/ofl/blackhansans"}
-  licence: {id: OFL-1.1}
-  date: 2026-11-26
+  source: {vendor: "박준영 (@typejjun__)", product: "Partial Sans KR 라이선스 원문 (배포 파일의 라이선스.txt): 상업 사용 가능, 수정·복제·배포 가능, 글꼴 파일 유료 판매 금지", url: "https://noonnu.cc/font_page/1186"}
+  licence: {id: LicenseRef-PartialSansKR}
+  date: 2026-12-06
   ships: true
   scope: public
 - path: assets/bg/
@@ -54,6 +54,14 @@
   source: {vendor: "프로젝트 소유자(사용자)", product: "골든번 캐릭터·배경 일러스트"}
   licence: {id: LicenseRef-GoldenBun-Private}
   date: 2026-12-04
+  ships: true
+  scope: private
+- path: assets-private/fonts/
+  origin: licensed
+  tool: "배포처의 웹폰트 파일(webfont/*.woff)을 이름만 바꿔 그대로 둔다: LaundryGothic-Regular.woff, LaundryGothic-Bold.woff, laundrygothic_font_license.pdf. 라이선스가 글꼴 파일의 임의 수정·재배포를 막아 공개 저장소에 두지 않고 앱·플레이 링크 빌드에 탑재만 한다 (임베딩·디바이스 탑재 O)"
+  source: {vendor: "(주)의식주컴퍼니 (런드리고 X 디자인210)", product: "런드리고딕 (LaundryGothic) Regular·Bold", url: "https://static.laundrygo.com/etc/laundrygothic_ttf.zip"}
+  licence: {id: LicenseRef-LaundryGothic}
+  date: 2026-12-06
   ships: true
   scope: private
 - path: android/app/src/main/res/

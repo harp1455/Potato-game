@@ -1,6 +1,5 @@
 import type { Loose } from '../core/types';
-import { G } from '../core/globals';
-import { FONT, H, W } from '../core/env';
+import { FONT, FONT_DISPLAY, FONT_NUM, H, W } from '../core/env';
 import { ctx, fontEpoch, view } from '../core/screen';
 import { backdrop, backdropImage, backdropScrim } from '../core/backdrop';
 import { tune } from '../config';
@@ -37,13 +36,17 @@ export const C = {
 
 // ---- 기본 도형과 글자 ----------------------------------------------------------------------
 export function clear(c: Loose) { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); if (typeof c === 'string') backdrop(c); } // 무대 밖 띠도 같은 색으로 (core/backdrop.ts). 위아래가 다른 장면은 뒤에 backdrop() 을 따로 부른다
-// 글꼴 문자열은 (크기, 굵기)마다 한 번만 만든다. 같은 값을 다시 넣는 것은 core/screen.ts 가 걸러 낸다
-const fontStr = new Map<number, string>(); let fontJua = false;
-export function setFont(size: number, bold: Loose) {
-  if (fontJua !== G.JUA) { fontJua = G.JUA; fontStr.clear(); }
-  const k = bold ? -size : size;
+// 글꼴 문자열은 (크기, 굵기, 글꼴)마다 한 번만 만든다. 같은 값을 다시 넣는 것은 core/screen.ts 가 걸러 낸다
+// 글꼴은 셋: 'body' 런드리고딕(보통 500 → Regular, 굵게 800 → Bold), 'display' 베이글팻, 'num' 파셜산스 (둘 다 한 굵기라 400 으로 둔다: 가짜 굵기를 막는다)
+// face 를 주지 않으면 굵은 FS.xl(36) 이상 글자(화면 제목, 큰 버튼)는 'display', 나머지는 'body'.
+export type FontRole = 'body' | 'display' | 'num';
+const fontStr = new Map<string, string>();
+/** 글꼴 정하기: 크기, 굵게, 글꼴(생략하면 크기·굵기로 고른다). */
+export function setFont(size: number, bold: Loose, face?: FontRole) {
+  const fc: FontRole = face || (bold && size >= FS.xl ? 'display' : 'body');
+  const k = fc + (bold ? -size : size);
   let f = fontStr.get(k);
-  if (!f) { f = `${G.JUA ? '' : bold ? '800 ' : '500 '}${size}px ${FONT}`; fontStr.set(k, f); }
+  if (!f) { f = fc === 'body' ? `${bold ? '800 ' : '500 '}${size}px ${FONT}` : `400 ${size}px ${fc === 'display' ? FONT_DISPLAY : FONT_NUM}`; fontStr.set(k, f); }
   ctx.font = f;
 }
 export function text(s: Loose, x: number, y: number, size: number, c: Loose, align: CanvasTextAlign = 'center', bold = false) {
@@ -176,10 +179,23 @@ export function uiTag(x: number, y: number, label: string, bg = UI.paper2, fg = 
   text(label, x0 + pad + (is ? is + 6 : 0), y + 1, size, fg, 'left', true);
   return w;
 }
-// uiNum(value, x, y, size, color, align): 숫자. 자리마다 폭이 같아서 굴러도 흔들리지 않는다. 수를 주면 천 단위 쉼표를 붙인다(글자는 그대로). 폭을 돌려준다
-export function uiNum(value: Loose, x: number, y: number, size: number, color = UI.ink, align = 'center') {
-  const s = typeof value === 'number' ? Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') : String(value);
-  setFont(size, true); ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+/** uiNum 의 글자: 수를 주면 천 단위 쉼표를 붙인다(글자는 그대로). */
+function numStr(value: Loose): string { return typeof value === 'number' ? Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') : String(value); }
+/** 숫자의 글꼴: FS.lg(28) 이상의 큰 숫자(합계, 점수, 주급)는 파셜산스, 작은 숫자(상단 막대, 배지, 가격표)는 본문 굵게. 파셜산스는 폭이 넓어 좁은 칸에 넘친다. */
+function numFace(size: number): FontRole { return size >= FS.lg ? 'num' : 'body'; }
+/** uiNum 이 그릴 폭 (자리마다 같은 폭). 칸 크기를 숫자에 맞출 때 쓴다. */
+export function numWidth(value: Loose, size: number): number {
+  const s = numStr(value); setFont(size, true, numFace(size));
+  const dw = ctx.measureText('0').width; let w = 0;
+  for (const ch of s) w += ch >= '0' && ch <= '9' ? dw : ctx.measureText(ch).width;
+  return w;
+}
+// uiNum(value, x, y, size, color, align, maxW): 숫자. 자리마다 폭이 같아서 굴러도 흔들리지 않는다. 폭을 돌려준다
+// maxW 를 주면 그 폭을 넘을 때 글자 크기를 줄여 칸 밖으로 나가지 않게 한다 (숫자 글꼴이 넓다)
+export function uiNum(value: Loose, x: number, y: number, size: number, color = UI.ink, align = 'center', maxW = 0) {
+  const s = numStr(value);
+  if (maxW > 0) { const w0 = numWidth(s, size); if (w0 > maxW) size = Math.max(8, Math.floor(size * maxW / w0)); }
+  setFont(size, true, numFace(size)); ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   const dw = ctx.measureText('0').width, ws = []; let w = 0;
   for (const ch of s) { const cw = ch >= '0' && ch <= '9' ? dw : ctx.measureText(ch).width; ws.push(cw); w += cw; }
   let cx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x, i = 0;

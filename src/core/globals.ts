@@ -15,8 +15,6 @@ export const G: {
   zoneRects: Record<string, number[]>;
   /** 이번 주 시즌 메뉴 (그림도 이 값을 본다). */
   curSeason: Loose;
-  /** 전용 폰트가 준비되면 굵기를 따로 주지 않는다 (한 가지 굵기의 폰트). */
-  JUA: boolean;
   /** 지금 그리는 그림의 배율. 작게 그려도 가는 테두리가 사라지지 않게 굵기를 맞춘다. */
   figS: number;
 } = {
@@ -26,6 +24,5 @@ export const G: {
   zones: [],
   zoneRects: {},
   curSeason: null,
-  JUA: false,
   figS: 1,
 };

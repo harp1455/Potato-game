@@ -62,9 +62,10 @@ import type { Loose } from './core/types';
 import type { GameHook } from './hook';
 import { G } from './core/globals';
 import { H, STEP, W, events } from './core/env';
-import { ctx, drawStats, fontsChanged, frame, nameInput, stageRect, view } from './core/screen';
+import { ctx, drawStats, frame, nameInput, stageRect, view } from './core/screen';
 import { backdropBegin, backdropDraw, backdropStale } from './core/backdrop';
 import { ART } from './assets/art';
+import { registerBodyFont } from './assets/fonts';
 import { UI, uiCard } from './render/art';
 import { down, hit, press, pressed, taps, zonesBegin } from './input/input';
 import { muted, setMuted } from './audio/sfx';
@@ -120,7 +121,6 @@ function tick() {
 let nameShown: boolean | null = null, bandsTouched = false;
 function drawFrame() {
   frame.dirty = false; frame.n++;
-  if (!G.JUA && document.fonts && document.fonts.check('20px Jua')) { G.JUA = true; fontsChanged(); }
   zonesBegin(); backdropBegin();
   const sc = scenes[G.scene], loading = G.scene === 'title' && !boot.done, sh = shakeOffset(), clip = view.bleed && !sc.bleed;
   if (clip) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, view.hc); ctx.clip(); } // 무대 밖으로는 그려지지 않게 (등장 연출, 흔들림, 입자). scene.bleed 가 true 인 장면은 view 범위까지 직접 그린다
@@ -167,8 +167,10 @@ if (!__GB_RELEASE__ && (import.meta.env.DEV || params.get('debug') === '1')) {
     p5: { openMemories, openBacklog, memCatalog, memClear, memSize, memHas, noteScene, REPLAY, vnLog, memUI } }; // 5단계: 추억·대화 기록을 띄워 찍고 시험하는 창구 // 4단계: 연애 길·다인 장면을 띄워 찍는 창구 (tools/qa/shots.mjs)
 }
 
-if (document.fonts && document.fonts.load) { // 전용 폰트를 미리 불러 둔다
-  for (const [f, sample] of [['20px Jua', '가'], ['20px "GB Title"', '골든번']]) { boot.fonts++; const got = () => { boot.fontsGot++; }; document.fonts.load(f, sample).then(got, got); }
+if (document.fonts && document.fonts.load) { // 전용 폰트를 미리 불러 둔다: 본문(받은 빌드에만), 제목·큰 버튼, 숫자
+  const got = () => { boot.fontsGot++; };
+  for (const p of registerBodyFont()) { boot.fonts++; p.then(got, got); }
+  for (const [f, sample] of [['20px "GB Display"', '골든번'], ['20px "GB Number"', '0']]) { boot.fonts++; document.fonts.load(f, sample).then(got, got); }
 }
 // 그림은 시작할 때 전부 받지 않는다: 장면이 처음 찾을 때 받고(assets/images.ts), 다음에 쓸 것은 미리 받는다(assets/prefetch.ts).
 // 시작 화면의 그림은 첫 프레임이 찾으므로, 불러오는 중 막대는 그것과 글꼴만 기다린다.

@@ -34,7 +34,7 @@ export function openBacklog() {
 function close() { sfx.cancel(); G.scene = 'event'; }
 
 function relayout() {
-  const ts = talkSize(false), size = Math.max(FS.sm, ts.size - 6), lh = Math.round(size * 1.5), key = `${vnLog.version()}:${size}:${fontEpoch}:${G.JUA ? 1 : 0}`;
+  const ts = talkSize(false), size = Math.max(FS.sm, ts.size - 6), lh = Math.round(size * 1.5), key = `${vnLog.version()}:${size}:${fontEpoch}`;
   if (layout.key === key) return;
   layout.key = key; layout.size = size; layout.lh = lh; layout.rows.length = 0;
   let y = 8;

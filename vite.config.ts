@@ -25,9 +25,11 @@ function dropPrivateArt(): Plugin {
     name: 'gb-drop-private-art',
     enforce: 'pre',
     transform(code, id) {
-      if (!id.replace(/\\/g, '/').endsWith('/src/assets/art.ts')) return null;
+      // art.ts: 받은 그림 (목록과 파일), fonts.ts: 받은 본문 글꼴 (src/assets/fonts.ts)
+      const f = id.replace(/\\/g, '/'), want = f.endsWith('/src/assets/art.ts') ? 2 : f.endsWith('/src/assets/fonts.ts') ? 1 : 0;
+      if (!want) return null;
       const n = (code.match(GLOB) || []).length;
-      if (n !== 2) this.error(`src/assets/art.ts: expected 2 "__GB_PRIVATE__ ? import.meta.glob(...)" calls, found ${n}`);
+      if (n !== want) this.error(`${f}: expected ${want} "__GB_PRIVATE__ ? import.meta.glob(...)" calls, found ${n}`);
       return { code: code.replace(GLOB, '__GB_PRIVATE__ ? ({})'), map: null };
     },
     load(id) {
@@ -59,7 +61,7 @@ export default defineConfig(({ mode }) => {
   const isRelease = mode === 'release';
   const version = (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }).version;
   return {
-  // src/assets/art.ts reads assets-private/ only where this is true: false turns
+  // src/assets/art.ts and src/assets/fonts.ts read assets-private/ only where this is true: false turns
   // its import.meta.glob calls into dead code, so no received art is bundled.
   define: { __GB_PRIVATE__: JSON.stringify(!isPublic), __GB_RELEASE__: JSON.stringify(isRelease), __GB_VERSION__: JSON.stringify(version) },
   // Relative paths, so the build works from any folder, itch.io included.

@@ -5,7 +5,7 @@ import { G } from '../core/globals';
 import { H, W } from '../core/env';
 import { backdrop } from '../core/backdrop';
 import { ctx } from '../core/screen';
-import { C, UI, at, clamp, easeBack, easeOut, ell, fillRect, line, luma, poly, rgbA, rr, setFont, text, textO, uiBar, uiCard, uiIcon, uiNum, uiTag, wrap } from '../render/art';
+import { C, UI, at, clamp, easeBack, easeOut, ell, fillRect, line, luma, numWidth, poly, rgbA, rr, setFont, text, textO, uiBar, uiCard, uiIcon, uiNum, uiTag, wrap } from '../render/art';
 import { drawBunny, drawCoin, drawCustomer, drawItem, drawStar, drawStore, fg, figAt, figStack } from '../render/figures';
 import { zone, zoneMute } from '../input/input';
 import { sfx } from '../audio/sfx';
@@ -176,7 +176,7 @@ function chip(id: string, x: number, y: number, icon: Loose, st: Loose, badge: L
   btn(id, x, y, 84, 52, st.alert ? (st.hot ? UI.mintL : UI.cherryL) : off ? UI.off : UI.paper2, null, () => {
     ctx.globalAlpha = off ? 0.45 : st.dark ? 0.35 : 1; drawItem(icon, x + 26, y + 26, 0.42); ctx.globalAlpha = 1;
     if (st.prog >= 0) uiBar(x + 46, y + 20, 30, 12, st.prog, st.pc || UI.mint, { back: UI.white });
-    else if (badge !== undefined) uiNum(badge, x + 62, y + 27, FS.sm, off ? UI.ink2 : UI.ink);
+    else if (badge !== undefined) uiNum(badge, x + 62, y + 27, FS.sm, off ? UI.ink2 : UI.ink, 'center', 36);
   }, { r: R.md, shadow: SHADOW.ySm });
 }
 function drawPlate(cx: number, y: number, rx: Loose) { ell(cx, y + 4, rx, rx * 0.13, '#e3d8c4', null); ell(cx, y, rx, rx * 0.13, UI.white, null); ell(cx, y - 1, rx * 0.7, rx * 0.075, '#f6efe2', null); } // 접시
@@ -246,7 +246,7 @@ function drawBurgerPopup(d: Loose, oy = (1 - easeOut(d.popT)) * POPUP_H) {
   rows.forEach((id, i) => {
     const y = 846 + rh * (i + 0.5), rec = recOf(id), need = needOf(id), pre = fits(id);
     if (id === cur) rr(256, y - rh / 2 + 3, 434, rh - 6, R.sm, UI.brandL, null);
-    if (need > 0) { ell(276, y, 14, 14, UI.cherry, null); uiNum(need, 276, y + 1, FS.xs, UI.white); }
+    if (need > 0) { ell(276, y, 14, 14, UI.cherry, null); uiNum(need, 276, y + 1, FS.xs, UI.white, 'center', 24); }
     text(SHORT[id] || itemName(id), 298, y + 1, FS.xs, need > 0 || id === cur ? UI.ink : UI.ink2, 'left', true);
     rec.forEach((ing: Loose, j: Loose) => {
       const x = 458 + j * 34;
@@ -330,15 +330,18 @@ function drawHud(d: Loose, V: Loose, peak: Loose) { // 위 표시줄(0~118)과 �
     const day = `${sv.week}주차 ${sv.day}일`, lab = `${sh.name}조`;
     text(day, 18, 37, FS.sm, UI.white, 'left', true);
     setFont(FS.sm, true); const x0 = 18 + ctx.measureText(day).width + 10;
-    setFont(FS.xs, true); const lw = ctx.measureText(lab).width, nw = ctx.measureText('0').width * 4 + ctx.measureText(':').width;
+    setFont(FS.xs, true); const lw = ctx.measureText(lab).width, nw = numWidth('00:00', FS.xs); // 시계 칸: 숫자는 숫자 글꼴의 폭으로 잰다
     rr(x0, 19, 34 + lw + 8 + nw + 14, 34, R.pill, rgbA(UI.white, 0.16), null);
     uiIcon('clock', x0 + 19, 36, 20, UI.white); text(lab, x0 + 34, 37, FS.xs, UI.white, 'left', true); uiNum(clk, x0 + 34 + lw + 8, 37, FS.xs, UI.white, 'left');
   }
   const sc = rating(d), gr = gradeOfDay(d, sc);
   drawStar(366, 35, 26, GRADE_COLOR[gr], -0.15); textO(gr, 366, 38, FS.sm, UI.white, UI.ink, 2);
-  uiNum(Math.round(rollNum('rate', sc, MOTION.base)), 398, 37, FS.sm, UI.white, 'left'); setFont(FS.sm, true); text('점', 398 + ctx.measureText('0').width * String(Math.round(sc)).length + 2, 37, FS.sm, UI.white, 'left', true);
+  const sw = uiNum(Math.round(rollNum('rate', sc, MOTION.base)), 398, 37, FS.sm, UI.white, 'left'); setFont(FS.sm, true); text('점', 398 + sw + 3, 37, FS.sm, UI.white, 'left', true);
   if (!d.practice) { // 연습에서는 매출 칸과 일시정지 자리에 '건너뛰기'가 온다 (js/scenes-tutor.js)
-    at(540, 36, popScale(fxClock - V.pill, MOTION.pop, 0.08), () => { rr(-70, -22, 140, 44, R.pill, UI.card, null); drawCoin(-48, 0, 13); uiNum(rollNum('sales', d.income + d.tips, 0.5), 58, 1, FS.sm, UI.ink, 'right'); });
+    // 매출 칸: 오른쪽 끝은 일시정지 앞(608)에 붙고, 폭은 숫자에 맞춰 왼쪽으로 자란다. 점수 글자와 8px 안으로 붙으면 숫자를 줄인다
+    const sales = rollNum('sales', d.income + d.tips, 0.5), scoreEnd = 398 + sw + 3 + ctx.measureText('점').width;
+    const right = 608, pad = 42, maxNum = right - 16 - (scoreEnd + 8) - pad, nwS = Math.min(numWidth(sales, FS.sm), maxNum), pw = Math.max(Math.min(140, right - scoreEnd - 8), pad + nwS + 16);
+    at(right - pw / 2, 36, popScale(fxClock - V.pill, MOTION.pop, 0.08), () => { rr(-pw / 2, -22, pw, 44, R.pill, UI.card, null); drawCoin(-pw / 2 + 21, 0, 13); uiNum(sales, pw / 2 - 16, 1, FS.sm, UI.ink, 'right', maxNum); });
     uiIconBtn('pause', 620, 6, 88, 56, 'pause', 'primary', { now: true });
   }
   staminaRow(26, 93, sv.stamina, 0.8);
@@ -447,7 +450,7 @@ export function drawPlay() {
   ITEMS.filter(itemOpen).forEach(id => {
     const x = shelfPos(id), n = d.shelf[id], k = 1 + 0.25 * clamp((d.pop[id] || 0) / MOTION.pop, 0, 1);
     ctx.globalAlpha = n ? 1 : 0.28; drawItem(id, x, 592, 0.7 * (n ? k : 1)); ctx.globalAlpha = 1;
-    ell(x + 34, 616, 15, 15, n ? UI.cherry : UI.ink3, null); uiNum(n, x + 34, 617, FS.xs, UI.white);
+    ell(x + 34, 616, 15, 15, n ? UI.cherry : UI.ink3, null); uiNum(n, x + 34, 617, FS.xs, UI.white, 'center', 26);
   });
   // 파트너 줄
   fillRect(0, 642, W, 110, UI.card); fillRect(0, 642, W, 1.5, UI.line);
