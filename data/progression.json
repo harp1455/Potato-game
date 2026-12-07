@@ -43,9 +43,9 @@
       "name": "크루",
       "wage": 11000,
       "need": {
-        "workPts": 50,
-        "gradeAvg": 1,
-        "mastery": 3
+        "workPts": 100,
+        "gradeAvg": 1.5,
+        "mastery": 5
       },
       "unlock": [
         "shiftLength"
@@ -56,9 +56,9 @@
       "name": "시니어 크루",
       "wage": 11800,
       "need": {
-        "workPts": 150,
-        "gradeAvg": 2,
-        "mastery": 8
+        "workPts": 300,
+        "gradeAvg": 2.0,
+        "mastery": 12
       },
       "unlock": [
         "promoMenu"
@@ -69,9 +69,9 @@
       "name": "트레이너",
       "wage": 12800,
       "need": {
-        "workPts": 300,
-        "gradeAvg": 2,
-        "mastery": 15
+        "workPts": 600,
+        "gradeAvg": 2.4,
+        "mastery": 22
       },
       "unlock": [
         "riderSay",
@@ -83,9 +83,9 @@
       "name": "스윙매니저",
       "wage": 14200,
       "need": {
-        "workPts": 500,
-        "gradeAvg": 2.6,
-        "mastery": 24
+        "workPts": 1000,
+        "gradeAvg": 2.8,
+        "mastery": 32
       },
       "unlock": [
         "repairSign"
@@ -96,9 +96,9 @@
       "name": "부점장",
       "wage": 16000,
       "need": {
-        "workPts": 800,
-        "gradeAvg": 2.8,
-        "mastery": 33
+        "workPts": 1500,
+        "gradeAvg": 3.0,
+        "mastery": 40
       },
       "unlock": [
         "weekFocus"

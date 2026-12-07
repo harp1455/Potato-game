@@ -50,7 +50,7 @@ export function pickArc(crew: string, slot: string): Loose | null {
   const list: Loose[] = (STORY.arc && STORY.arc[crew]) || [], sv = bsave();
   const ok = list.filter(e => e.slot === slot && sceneOk(e, crew));
   if (!ok.length) return null;
-  return pick.pickScene<Loose>(ok, 3, sv.arcSeen, { seenAt: sv.seenAt, today: today(), gap: bondCfg().gap.arcDaily || 0 });
+  return pick.pickScene<Loose>(ok, 3, sv.arcSeen, { seenAt: sv.seenAt, today: today(), gap: bondCfg().gap.arcDaily || 0, once: true });
 }
 
 /** 다인 장면의 등장 크루. castRule 은 그날 정한다. */
@@ -80,7 +80,7 @@ export function pickEns(slot: string, present: readonly string[]): Loose | null 
   });
   if (!ok.length) return null;
   const pref = ok.filter(e => castOfEns(e, present).some(c => present.includes(c))); // 그날 같이 일한 크루가 나오는 장면 먼저
-  return pick.pickScene<Loose>(pref.length ? pref : ok, 3, sv.ensSeen, { seenAt: sv.seenAt, today: d, gap: cfg.gap.ens || 0 });
+  return pick.pickScene<Loose>(pref.length ? pref : ok, 3, sv.ensSeen, { seenAt: sv.seenAt, today: d, gap: cfg.gap.ens || 0, once: true });
 }
 
 /** 마감 후 카드: 내가 먼저 꺼내는 답과 다인 장면. 하루 한도를 넘으면 답 장면만. */

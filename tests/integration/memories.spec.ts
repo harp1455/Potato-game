@@ -65,6 +65,7 @@ test('안 본 장면은 잠긴 칸이라 눌리지 않고, 다시보기 중에�
   const errors = watchErrors(page);
   await openGame(page, QUERY);
   await setup(page, ['seongdo1@seongdo']);
+  await page.evaluate(() => (window as unknown as { __gb: { p5: { memSetReview(on: boolean): void } } }).__gb.p5.memSetReview(false)); // 출시 전 검수 모드를 끄고 잠긴 칸을 본다
   await page.evaluate(() => (window as unknown as { __gb: { p5: { openMemories(f: string): void } } }).__gb.p5.openMemories('me'));
   await draw(page, 30);
   const z = await page.evaluate(() => (window as unknown as { __gb: Gb }).__gb.G.zoneRects);
@@ -167,5 +168,24 @@ test('v5 저장을 처음 이어 하면 새 관계 표시를 안내하는 짧은
   expect(await page.evaluate(() => (window as unknown as { __gb: Gb }).__gb.G.state.vn.id)).toBe('v6_hello');
   await playThrough(page);
   expect(await page.evaluate(() => ((window as unknown as { __gb: Gb }).__gb.G.state.save.flags as Record<string, unknown>).v6_hello)).toBe(true);
+  expectNoErrors(errors);
+});
+
+test('출시 전 검수 모드: 안 본 장면도 열려 있고 다시 볼 수 있다. 본 수는 늘지 않는다', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openGame(page, QUERY);
+  await setup(page, ['seongdo1@seongdo']);
+  await page.evaluate(() => (window as unknown as { __gb: { p5: { memSetReview(on: boolean): void; openMemories(f: string): void } } }).__gb.p5.memSetReview(true));
+  await page.evaluate(() => (window as unknown as { __gb: { p5: { openMemories(f: string): void } } }).__gb.p5.openMemories('me'));
+  await draw(page, 30);
+  const z = await page.evaluate(() => (window as unknown as { __gb: Gb }).__gb.G.zoneRects);
+  expect(z['m:seongdo2']).toBeTruthy();
+  const size0 = await page.evaluate(() => (window as unknown as { __gb: { p5: { memSize(): number } } }).__gb.p5.memSize());
+  await page.evaluate(() => (window as unknown as { __gb: Gb & { scenes: Record<string, { act(i: string): void }> } }).__gb.scenes.memories.act('m:seongdo2'));
+  await draw(page, 30);
+  expect(await sceneOf(page)).toBe('event');
+  await press(page, 'Escape');
+  expect(await sceneOf(page)).toBe('memories');
+  expect(await page.evaluate(() => (window as unknown as { __gb: { p5: { memSize(): number } } }).__gb.p5.memSize())).toBe(size0);
   expectNoErrors(errors);
 });

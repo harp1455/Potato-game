@@ -115,3 +115,15 @@ describe('재등장 간격 (pickScene gap, relationships.md 4.7, AC-R7)', () => 
   });
   it('test 로 거른 장면은 고르지 않는다', () => expect(pickScene(pool, 0, {}, { seenAt: {}, today: 1, gap: 0, test: e => e.id === 'c' })!.id).toBe('c'));
 });
+
+describe('같은 대화를 다시 틀지 않는다 (pickScene once)', () => {
+  const pool = [{ id: 'a' }, { id: 'b' }, { id: 'c', rel: 1 }];
+  const opts = { seenAt: {}, today: 10, gap: 0, once: true };
+  it('한 번 본 장면은 빼고 고른다', () => {
+    expect(pickScene(pool, 1, { a: 1, c: 1 }, opts)!.id).toBe('b');
+  });
+  it('다 봤으면 null (가장 덜 본 것을 다시 고르지 않는다)', () => {
+    expect(pickScene(pool, 1, { a: 1, b: 2, c: 1 }, opts)).toBeNull();
+    expect(pickScene(pool, 1, { a: 1, b: 2, c: 1 }, { ...opts, once: false })!.id).toBe('c');
+  });
+});

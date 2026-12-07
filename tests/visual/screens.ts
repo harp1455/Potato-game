@@ -45,7 +45,7 @@ export const SCREENS: Screen[] = [
   S('24-vn-dialogue', P4('', 'S.events.seongdo[1]', '"seongdo"') + vnAdvance(2)),
   S('25-vn-choice-ensemble', P4('', 'ENS("ens_kube_night")', 'null') + vnToChoice),
   S('26-vn-ensemble-dad', P4('', 'ENS("ens_dad_rider")', 'null') + vnAdvance(11)),
-  S('27-memories-crew', `{ const gb = __gb, G = gb.G; G.state.vn = null; gb.p5.memClear(); const sv = gb.newSave('감자', 7); sv.week = 6; sv.day = 2; for (const c of Object.keys(sv.aff)) sv.aff[c] = 50; sv.flags.tut_done = true; sv.bond.seongdo.trust = 34; sv.bond.seongdo.close = 22; sv.bond.seongdo.heart = 12; G.state.save = sv; G.scene = 'me';
+  S('27-memories-crew', `{ const gb = __gb, G = gb.G; G.state.vn = null; gb.p5.memClear(); gb.p5.memSetReview(false); const sv = gb.newSave('감자', 7); sv.week = 6; sv.day = 2; for (const c of Object.keys(sv.aff)) sv.aff[c] = 50; sv.flags.tut_done = true; sv.bond.seongdo.trust = 34; sv.bond.seongdo.close = 22; sv.bond.seongdo.heart = 12; G.state.save = sv; G.scene = 'me';
      const c = gb.p5.memCatalog(); for (const id of Object.keys(c.crew)) c.crew[id].forEach(sec => sec.entries.forEach((e, i) => { if (i % 2 === 0 || id === 'seongdo' && i < 4) gb.p5.noteScene(e.key, null); })); c.together.forEach(sec => sec.entries.forEach((e, i) => { if (i % 3 === 0) gb.p5.noteScene(e.key, null); }));
      gb.p5.openMemories('me'); } ${steps(40)}`),
   S('28-memories-together', `${act('tab6')} ${steps(40)}`),

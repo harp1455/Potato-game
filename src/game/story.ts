@@ -16,7 +16,7 @@ export interface SceneGate {
  * @param seen 장면 id -> 본 횟수
  */
 export function pickScene<T extends SceneGate>(pool: readonly T[] | null | undefined, k: number, seen: Readonly<Record<string, number>>, opts?: PickOpts<T>): T | null {
-  let ok = (pool || []).filter(e => k >= (e.rel || 0) && (e.max === undefined || k <= e.max) && (!opts || !opts.test || opts.test(e)));
+  let ok = (pool || []).filter(e => k >= (e.rel || 0) && (e.max === undefined || k <= e.max) && (!opts || !opts.test || opts.test(e)) && !(opts && opts.once && (seen[e.id] || 0) > 0));
   if (!ok.length) return null;
   const gap = opts ? opts.gap : 0;
   if (opts && gap > 0) { // 재등장 간격 (4.7): 마지막으로 본 지 gap 근무일 안의 장면은 뺀다. 전부 간격 안이면 그때만 전부에서 고른다
@@ -42,6 +42,8 @@ export interface PickOpts<T> {
   gap: number;
   /** 장면마다 더 볼 조건 (when 등). */
   test?: (e: T) => boolean;
+  /** 참이면 한 번 본 장면은 다시 고르지 않는다 (같은 대화가 반복되지 않게). 볼 것이 없으면 null. */
+  once?: boolean;
 }
 
 /** 지금 볼 수 있는 다음 긴 이야기. 다 봤거나 관계가 모자라면 null. */

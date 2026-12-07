@@ -7,13 +7,22 @@ import { G } from '../core/globals';
 import { getSettings, onSettings } from '../settings/index';
 import { audio, onAudioStart } from './engine';
 import { inPeak } from '../shop/day';
-import { LOOPS, MUSIC, loopFrames, midiHz, trackFor } from './music';
-import type { LoopSpec, Track } from './music';
+import { LOOPS, MUSIC, MUSIC_PRIVATE, loopFrames, midiHz, publicSlot, trackFor } from './music';
+import type { LoopSpec, MusicFile, Track } from './music';
 
-// 곡 파일의 주소: assets/music/*.mp3 (빌드가 해시를 붙이고, 한 파일 빌드는 안에 넣는다). 파일이 없으면 빈 목록이다.
-const musicFiles = import.meta.glob('../../assets/music/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-/** 그 곡의 파일 주소. 없으면 null (합성 악보로 튼다). */
-export function musicUrl(track: Track): string | null { return musicFiles['../../assets/music/' + MUSIC[track].file] || null; }
+// 곡 파일의 주소: 받은 곡 assets-private/music/*.mp3 (공개 빌드에서는 빈 목록)이 먼저, 없으면 공개 곡 assets/music/*.mp3.
+// 빌드가 해시를 붙이고, 한 파일 빌드는 안에 넣는다. 둘 다 없으면 합성 악보로 튼다.
+const publicFiles = __GB_PUBLIC_MUSIC__ ? import.meta.glob('../../assets/music/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string> : {};
+const privateFiles = __GB_PRIVATE__ ? import.meta.glob('../../assets-private/music/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string> : {};
+/** 그 칸이 트는 곡과 파일 주소. 없으면 null (합성 악보로 튼다). */
+export function musicFor(track: Track): { music: MusicFile; url: string } | null {
+  const p = MUSIC_PRIVATE[track], pu = privateFiles['../../assets-private/music/' + p.file];
+  if (pu) return { music: p, url: pu };
+  const q = MUSIC[publicSlot(track)], qu = publicFiles['../../assets/music/' + q.file];
+  return qu ? { music: q, url: qu } : null;
+}
+/** 그 곡의 파일 주소. 없으면 null. */
+export function musicUrl(track: Track): string | null { const m = musicFor(track); return m ? m.url : null; }
 
 const RENDER_RATE = 22050; // 2kHz 아래의 부드러운 소리뿐이라 낮은 표본화율로 충분하다 (버퍼가 작아진다)
 
@@ -112,7 +121,7 @@ export function syncBgm() {
   if (!audio) return;
   const s = getSettings(), on = s.bgm > 0 && !s.muted && tune.bgmLevel > 0;
   const d = G.state && G.state.d;
-  const here = trackFor(G.scene, !!d && (G.scene === 'play' || G.scene === 'pause') && inPeak(d));
+  const inShift = !!d && (G.scene === 'play' || G.scene === 'pause'), here = trackFor(G.scene, inShift && inPeak(d), inShift && !!(d.tutorial || d.practice));
   if (here !== undefined) sceneTrack = here; // 설정 화면에서는 들어오기 전 장면의 곡을 그대로 쓴다
   switchTo(on ? sceneTrack : null);
 }

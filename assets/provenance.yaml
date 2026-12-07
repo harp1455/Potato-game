@@ -50,7 +50,7 @@
   scope: public
 - path: assets-private/
   origin: you
-  tool: "사용자가 준 일러스트: 스탠딩(crew/), 치비(chibi/), 배경(bg/). 저장소에 없다 (.gitignore). 이름과 sha256 만 assets/private-art.json 에 있다"
+  tool: "사용자가 준 일러스트: 스탠딩(crew/), 치비(chibi/), 배경(bg/, 아직 안 쓰는 배경은 bg-extra/). 사용자가 OpenTracks 에서 고른 배경음(music/, ffmpeg 로 메타데이터 제거·음량 맞춤·96kbps 재인코딩): 출처 곡은 src/audio/music.ts MUSIC_PRIVATE, OpenTracks 이용규약상 원본을 공개 저장소에 둘 수 없다. 저장소에 없다 (.gitignore). 이름과 sha256 만 assets/private-art.json 에 있다"
   source: {vendor: "프로젝트 소유자(사용자)", product: "골든번 캐릭터·배경 일러스트"}
   licence: {id: LicenseRef-GoldenBun-Private}
   date: 2026-12-04

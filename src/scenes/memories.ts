@@ -11,14 +11,14 @@ import { TOUCH, W } from '../core/env';
 import { ctx } from '../core/screen';
 import { ART } from '../assets/art';
 import { getImg, imgFade } from '../assets/images';
-import { UI, clamp, clear, easeOut, fillRect, setFont, text, uiBar, uiCard, uiIcon, wrap } from '../render/art';
+import { UI, clamp, clear, easeOut, fillRect, setFont, text, uiBar, uiCard, uiIcon, uiTag, wrap } from '../render/art';
 import { uiText } from '../settings/index';
 import { btn, drawChar, drawPortrait, relLabel, uiBtn } from '../render/widgets';
 import { sfx } from '../audio/sfx';
 import { scenes } from './registry';
 import { FS, LW, MOTION, R, SHADOW } from '../render/tokens';
 import { CREW_IDS } from '../relationship/rel';
-import { absorbSave, memCatalog, memHas, memPersist } from '../save/memories';
+import { absorbSave, memCatalog, memHas, memOpen, memPersist, memReview } from '../save/memories';
 import { countOpen } from '../game/memory';
 import type { MemEntry, MemSection } from '../game/memory';
 import { startReplay } from '../narrative/replay';
@@ -101,7 +101,7 @@ scenes.memories = {
     else if (id.startsWith('tab')) setTab(Number(id.slice(3)));
     else if (id.startsWith('m:')) {
       const key = id.slice(2), e = sections().flatMap(s => s.entries).find(x => x.key === key);
-      if (!e || !memHas(e.key) || !memUI.base) return;
+      if (!e || !memOpen(e.key) || !memUI.base) return;
       memUI.scroll[memUI.tab] = scroller.s.y;
       sfx.confirm();
       startReplay(e, memUI.base, 'memories');
@@ -121,7 +121,7 @@ scenes.memories = {
     ctx.save(); ctx.beginPath(); ctx.rect(0, top, W, scroller.bottom - top); ctx.clip();
     let y = top + 8;
     const cnt = countOpen(secs, memHas);
-    if (cnt.open === 0) { wrap(L.none, 600, FS.sm).forEach((l, j) => text(l, 360, y + 30 + j * 32 - off, FS.sm, UI.ink2, 'center')); y += 100; }
+    if (cnt.open === 0 && !memReview()) { wrap(L.none, 600, FS.sm).forEach((l, j) => text(l, 360, y + 30 + j * 32 - off, FS.sm, UI.ink2, 'center')); y += 100; }
     for (const s of secs) {
       const c = countOpen([s], memHas);
       text(L.sections[s.kind], 36, y + 22 - off, uiText(FS.md), UI.ink, 'left', true);
@@ -152,7 +152,8 @@ scenes.memories = {
     if (tabId !== 'together') crewCard(tabId);
     if (off > 2) fillRect(0, top - 1.5, W, LW.hair, UI.line);
     // 아래 안내
-    text(memPersist() ? L.note : L.noStore, 360, 1200, uiText(FS.xs), memPersist() ? UI.ink2 : UI.cherryD);
+    if (memReview()) text(L.review, 360, 1200, uiText(FS.xs), UI.cherryD); // 출시 전 검수 모드: 안 본 장면도 열려 있다
+    else text(memPersist() ? L.note : L.noStore, 360, 1200, uiText(FS.xs), memPersist() ? UI.ink2 : UI.cherryD);
     if (!TOUCH) text(L.keys, 360, 1236, uiText(FS.xs), UI.ink2);
     ctx.restore();
   },
@@ -177,7 +178,7 @@ function crewCard(id: string) {
 
 /** 칸 하나. 열렸으면 대표 그림과 제목, 아니면 잠긴 칸(자물쇠만). 목록 칸 밖으로 나간 부분은 눌리지 않게 탭 영역을 자른다. */
 function tile(e: MemEntry, x: number, y: number, top: number) {
-  const open = memHas(e.key), id = 'm:' + e.key;
+  const open = memOpen(e.key), unseen = !memHas(e.key), id = 'm:' + e.key;
   if (!open) {
     ctx.fillStyle = UI.off; ctx.beginPath(); ctx.roundRect(x, y, TILE.w, TILE.h, R.md); ctx.fill();
     ctx.strokeStyle = UI.line; ctx.lineWidth = LW.hair; ctx.stroke();
@@ -189,6 +190,7 @@ function tile(e: MemEntry, x: number, y: number, top: number) {
     const ts = uiText(FS.sm), ss = uiText(FS.xs), sub = entrySub(e), title = wrap(entryTitle(e), TILE.w - 32, ts, true)[0] || '';
     text(title, x + 18, y + TILE.img + (sub ? 26 : 38), ts, UI.ink, 'left', true);
     if (sub) text(oneLine(sub, TILE.w - 32, ss), x + 18, y + TILE.img + 56, ss, UI.ink2, 'left');
+    if (unseen) uiTag(x + 18, y + 30, T().unseen, UI.cherry, UI.white); // 검수 모드에서 아직 안 본 장면
   }, { r: R.md, stroke: UI.line, lw: LW.hair, shadow: SHADOW.ySm, hold: true, zone: false });
   const y0 = Math.max(y, top), y1 = Math.min(y + TILE.h, scroller.bottom);
   if (y1 - y0 > 24) zoneHold(id, x, y0, TILE.w, y1 - y0);

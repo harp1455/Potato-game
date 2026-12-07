@@ -119,14 +119,14 @@ describe('편의', () => {
 });
 
 describe('승진 심사', () => {
-  it('보통 근무 5일(50점), 등급 전부 C, 숙련 합 3 → 크루로 승진', () => {
-    const r = reviewPromotion({ rank: 0, workPts: need(1).workPts, xp: xpSum(need(1).mastery), grades: gradesOf('C'), fails: 0 }, P);
+  it('보통 근무 10일(100점), 등급 전부 B, 숙련 합 5 → 크루로 승진', () => {
+    const r = reviewPromotion({ rank: 0, workPts: need(1).workPts, xp: xpSum(need(1).mastery), grades: gradesOf('B'), fails: 0 }, P);
     expect([r.promoted, r.rank, r.bonus, r.unlocks, r.fails]).toEqual([true, 1, P.promotionBonus[1], ['shiftLength'], 0]);
     expect(r.next!.id).toBe('crew');
   });
   it('조건마다 문턱의 바로 아래면 떨어진다', () => {
-    const ok = { rank: 0, workPts: need(1).workPts, xp: xpSum(need(1).mastery), grades: gradesOf('C'), fails: 0 };
-    const a = reviewPromotion({ ...ok, workPts: ok.workPts - 1 }, P), b = reviewPromotion({ ...ok, xp: xpSum(need(1).mastery - 1) }, P), c = reviewPromotion({ ...ok, grades: ['C', 'C', 'C', 'C', 'D'] }, P);
+    const ok = { rank: 0, workPts: need(1).workPts, xp: xpSum(need(1).mastery), grades: gradesOf('B'), fails: 0 };
+    const a = reviewPromotion({ ...ok, workPts: ok.workPts - 1 }, P), b = reviewPromotion({ ...ok, xp: xpSum(need(1).mastery - 1) }, P), c = reviewPromotion({ ...ok, grades: ['B', 'B', 'C', 'C', 'C'] }, P); // 1.4 < 1.5
     expect([a.promoted, a.checks.workPts.ok, a.checks.mastery.ok, a.checks.gradeAvg.ok]).toEqual([false, false, true, true]);
     expect([b.promoted, b.checks.mastery.ok]).toEqual([false, false]);
     expect([c.promoted, c.checks.gradeAvg.ok]).toEqual([false, false]);
@@ -144,7 +144,7 @@ describe('승진 심사', () => {
     const R = P.review;
     expect([0, 1, 2, 3, 4, 9].map(f => reviewRelief(f, R))).toEqual([0, 0, R.reliefStep, R.reliefMax, R.reliefMax, R.reliefMax]);
   });
-  it('스윙매니저 심사(2.6): 평균 2.4 로 두 번 떨어지면 세 번째의 기준은 2.2', () => {
+  it('스윙매니저 심사(2.8): 평균 2.4 로 두 번 떨어지면 세 번째의 기준은 2.4', () => {
     const swing = 4, base = { rank: swing - 1, workPts: need(swing).workPts, xp: xpSum(need(swing).mastery), grades: ['A', 'A', 'B', 'B', 'B'], fails: 0 };
     expect(gradeAvg(base.grades, P.gradePoints)).toBeCloseTo(2.4, 10);
     const first = reviewPromotion(base, P), second = reviewPromotion({ ...base, fails: first.fails }, P), third = reviewPromotion({ ...base, fails: second.fails }, P);
@@ -154,7 +154,7 @@ describe('승진 심사', () => {
   });
   it('완화된 기준의 아래, 같음, 위', () => {
     const swing = 4, mk = (grades: string[]) => reviewPromotion({ rank: swing - 1, workPts: need(swing).workPts, xp: xpSum(need(swing).mastery), grades, fails: 2 }, P).promoted;
-    expect([mk(['B', 'B', 'B', 'B', 'B']), mk(['A', 'B', 'B', 'B', 'B']), mk(['A', 'A', 'B', 'B', 'B'])]).toEqual([false, true, true]); // 2.0, 2.2, 2.4
+    expect([mk(['A', 'B', 'B', 'B', 'B']), mk(['A', 'A', 'B', 'B', 'B']), mk(['A', 'A', 'A', 'B', 'B'])]).toEqual([false, true, true]); // 2.2, 2.4, 2.6 (기준 2.8 − 0.4)
   });
   it('조건을 두 단계치 채워도 한 번에 한 단계만 오른다', () => {
     const top = P.ranks.length - 1, r = reviewPromotion({ rank: 0, workPts: need(top).workPts, xp: xpSum(need(top).mastery), grades: gradesOf('S'), fails: 0 }, P);
@@ -183,7 +183,7 @@ describe('재량', () => {
     expect(unlocksOf(P.ranks.length - 1, P).length).toBe(6);
   });
   it('근무 점수만으로 정하는 직급 (이관)', () => {
-    expect([49, 50, 149, 150, 299, 300, 499, 500, 799, 800, 99999].map(w => rankByWork(w, P))).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+    expect([99, 100, 299, 300, 599, 600, 999, 1000, 1499, 1500, 99999].map(w => rankByWork(w, P))).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
   });
 });
 
@@ -226,16 +226,18 @@ describe('새 게임과 이관', () => {
   });
   const migrated = (days: number) => migrateGrowth({ name: 'x', week: Math.floor(days / tune.weekDays) + 1, day: (days % tune.weekDays) + 1, total: 0 }, tune.weekDays, RIDERS, P);
   it('이관한 숙련은 스윙매니저까지 그 직급의 숙련 조건을 넘는다', () => {
-    for (const days of [5, 15, 30, 50]) {
+    for (const days of [10, 30, 60, 100]) {
       const g = migrated(days);
       expect(g.workDays).toBe(days);
       expect(masterySum(g.xp, LV), `${days}일`).toBeGreaterThanOrEqual(need(g.rank).mastery);
     }
   });
-  it('80일 저장은 숙련 합이 부점장 조건(33)에 못 미쳐도 직급은 일한 만큼 인정한다 (평가·숙련 조건은 보지 않는다)', () => {
-    const g = migrated(80);
+  it('이관 직급은 일한 만큼만 본다: 150일은 부점장, 숙련 합이 모자란 80일도 근무 기준의 직급 (평가·숙련 조건은 보지 않는다)', () => {
+    const g = migrated(150);
     expect(g.rank).toBe(P.ranks.length - 1);
-    expect(masterySum(g.xp, LV)).toBe(28); // 하루 24 × 80일 = 1,920 → 구역마다 Lv4. 설계서의 "넉넉히 넘습니다"는 50일까지만 맞다
+    const h = migrated(80);
+    expect(h.rank).toBe(rankByWork(800, P));
+    expect(masterySum(h.xp, LV)).toBe(28); // 하루 24 × 80일 = 1,920 → 구역마다 Lv4
   });
   it('1주차 1일(아무것도 안 함)은 새 게임과 같다. 시드는 이름·매출·날짜에서 나온다', () => {
     const a = migrateGrowth({ name: '가', week: 1, day: 1, total: 0 }, tune.weekDays, RIDERS, P);
