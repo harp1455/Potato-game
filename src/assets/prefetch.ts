@@ -35,6 +35,7 @@ export function prefetchVN(v: Loose): void {
 export function prefetchLobby(): void {
   list.length = 0;
   for (const id in ART.crew) list.push(ART.crew[id].neutral, ART.chibi[id]);
+  for (const loc in ART.bg) list.push(ART.bg[loc]); // 배경은 작다(장마다 30~110KB): 처음 대화 전에 전부 받아 둔다
   prefetch(list);
 }
 

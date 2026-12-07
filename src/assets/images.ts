@@ -55,6 +55,14 @@ export function imgFade(path: Loose): number {
   const d = tune.imgFadeIn * 1000, a = d > 0 ? (now() - s.shownAt) / d : 1;
   return a >= 1 ? 1 : a <= 0 ? 0 : a;
 }
+/**
+ * 그 그림을 받는 중인가: 받기를 시작했고, 아직 오지도 실패하지도 않았다. 받는 동안 자리표시 그림 대신 빈 바탕을 깔 때 쓴다.
+ * 예: if (imgLoading(ART.bg.street)) fillRect(0, 0, W, H, '#000');
+ */
+export function imgLoading(path: Loose): boolean {
+  const s = path && slots[path];
+  return !!s && !s.ready && !imgs[path].complete;
+}
 /** 받기를 시작한 그림 가운데 아직 안 온 것이 있는가 (불러오는 중 표시용). */
 export function imagesPending(): boolean {
   for (const k in slots) if (!slots[k].ready && !imgs[k].complete) return true;

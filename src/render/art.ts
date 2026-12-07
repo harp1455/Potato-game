@@ -4,7 +4,7 @@ import { ctx, fontEpoch, view } from '../core/screen';
 import { backdrop, backdropImage, backdropScrim } from '../core/backdrop';
 import { tune } from '../config';
 import { ART } from '../assets/art';
-import { getImg, imgFade } from '../assets/images';
+import { getImg, imgFade, imgLoading } from '../assets/images';
 import { ALPHA_HC, COLOR, COLOR_HC, FS, LW, R, SHADOW } from './tokens';
 // 그림: 색, 패널과 글자, 음식, 손님, 크루 임시 스탠딩, 배경. 전부 코드로 그린다.
 
@@ -274,15 +274,20 @@ function checker(x0: number, y0: number, x1: number, y1: number, size: number, c
   fillRect(x0, y0, x1 - x0, y1 - y0, c1);
   if (c2 && c2 !== c1) uiBands(x0, y0, x1, y1, c2);
 }
+/** 배경 그림이 오는 동안 까는 바탕색. */
+const BG_WAIT = '#1b2130';
 /** drawLoc(loc, t, full): 이벤트 배경. full 이면 무대가 아니라 화면 전체(view 범위)에 한 번에 깐다: 무대 밖 띠와 경계가 생기지 않는다 (scene.bleed 장면용). */
 export function drawLoc(loc: Loose, t: Loose, full = false) {
   const X0 = full ? view.x0 : 0, Y0 = full ? view.y0 : 0, RW = full ? view.x1 - view.x0 : W, RH = full ? view.y1 - view.y0 : H;
   if (ART && ART.bg && !ART.bg[loc] && ART.bgAlias && ART.bgAlias[loc]) loc = ART.bgAlias[loc]; // 그림이 없는 장소는 비슷한 배경으로
   const bp = ART && ART.bg && ART.bg[loc], bi = bp ? getImg(bp) : null, fade = bi ? imgFade(bp) : 0;
-  if (bi && fade >= 1) backdropImage(bi); // 무대 밖 띠: 같은 그림을 넓혀 깔고 어둡게 덮는다
-  if (bi && fade >= 1) {
+  if (bi) {
+    if (fade < 1) { fillRect(X0, Y0, RW, RH, BG_WAIT); backdrop(BG_WAIT); } // 막 도착한 그림: 어두운 바탕 위로 살짝 떠오른다
+    ctx.save(); ctx.globalAlpha *= fade;
+    backdropImage(bi); // 무대 밖 띠: 같은 그림을 넓혀 깔고 어둡게 덮는다
     const k = Math.max(RW / bi.naturalWidth, RH / bi.naturalHeight);
     ctx.drawImage(bi, X0 + (RW - bi.naturalWidth * k) / 2, Y0 + (RH - bi.naturalHeight * k) / 2, bi.naturalWidth * k, bi.naturalHeight * k);
+    ctx.restore();
     if (loc === 'eaves') for (let i = 0; i < 44; i++) { const x = (i * 61 + t * 40) % W, y = (i * 97 + t * 900) % H; line(x, y, x - 6, y + 26, 'rgba(190,214,240,0.55)', 3); }
     return;
   }
@@ -290,6 +295,7 @@ export function drawLoc(loc: Loose, t: Loose, full = false) {
     crewroom: ['#dff3ff', '#cdeafb'], alley: ['#2b3a4d', '#243242'], hall: ['#2a3b52', '#233347'], grill: ['#e9eef3', '#dbe3ea'],
     freezer: ['#d9f4ff', '#c4ebfb'], eaves: ['#33455c', '#2b3b50'], counter: ['#fff3da', '#ffe9be'], street: ['#1f2e45', '#1a273b'],
   } as Record<string, string[]>)[loc] || ['#eee', '#ddd'];
+  if (bp && imgLoading(bp)) { fillRect(X0, Y0, RW, RH, BG_WAIT); backdrop(BG_WAIT); return; } // 그림이 오는 중: 임시 그림을 먼저 보이지 않고 어두운 바탕만 (설계: 배경은 그림이 오면 바로 나타난다)
   checker(X0, Y0, X0 + RW, Y0 + RH, 60, L[0], L[1]);
   backdrop(L[0]);
   if (loc === 'crewroom') for (let i = 0; i < 5; i++) { panel(30 + i * 134, 60, 120, 540, 10, '#8fb7d9', '#6f9cc4', { shadow: 4 }); rr(52 + i * 134, 100, 76, 14, 4, C.ink, null); ell(132 + i * 134, 330, 6, 6, C.sun); }
@@ -306,9 +312,5 @@ export function drawLoc(loc: Loose, t: Loose, full = false) {
     for (let i = 0; i < 16; i++) fillRect(20 + (i * 139) % 680, 30 + (i * 71) % 360, 4, 4, 'rgba(255,255,255,0.8)');
     for (let i = 0; i < 5; i++) { fillRect(i * 150, 380 - (i % 3) * 60, 130, 260, '#0f1a2b'); ctx.fillStyle = C.sun; for (let k = 0; k < 6; k++) ctx.fillRect(i * 150 + 18 + (k % 3) * 36, 400 - (i % 3) * 60 + Math.floor(k / 3) * 50, 14, 20); }
     panel(520, 250, 150, 60, 10, C.mint, C.mintD); text('BUS', 595, 281, 26, C.white, 'center', true); line(595, 310, 595, 600, C.steelD, 8);
-  }
-  if (bi) { // 방금 도착한 배경: 임시 배경 위로 부드럽게 올라온다
-    const k = Math.max(RW / bi.naturalWidth, RH / bi.naturalHeight), a0 = ctx.globalAlpha;
-    ctx.globalAlpha = a0 * fade; ctx.drawImage(bi, X0 + (RW - bi.naturalWidth * k) / 2, Y0 + (RH - bi.naturalHeight * k) / 2, bi.naturalWidth * k, bi.naturalHeight * k); ctx.globalAlpha = a0;
   }
 }
