@@ -28,8 +28,20 @@ export function memCatalog(): { crew: Record<string, MemSection[]>; together: Me
 export function noteScene(id: string, owner: string | null): void { store.add(keysForScene(id, owner)); }
 /** 슬롯 저장에서 본 장면을 기록에 합친다 (이어 하기, 추억 화면을 열 때). 저장은 읽기만 한다. */
 export function absorbSave(sv: Loose): void { if (sv) store.add(keysFromSave(sv as MemSave, CREW_IDS, STORY as unknown as MemStory)); }
-/** 그 열쇠가 열렸는가. */
+/** 그 열쇠가 열렸는가 (실제로 본 장면). */
 export function memHas(k: string): boolean { return store.has(k); }
+/**
+ * 정식 출시 전 검수 모드: 안 본 장면도 추억에서 열어 다시 볼 수 있다. 출시할 때 MEM_REVIEW_DEFAULT 를 false 로 바꾼다.
+ * 해금 기록(본 수)은 그대로 실제 본 장면만 센다.
+ */
+export const MEM_REVIEW_DEFAULT = true;
+let review = MEM_REVIEW_DEFAULT;
+/** 검수 모드인가. */
+export function memReview(): boolean { return review; }
+/** 검수 모드를 켜고 끈다 (점검용 창구: 잠긴 칸을 시험할 때). */
+export function memSetReview(on: boolean): void { review = on; }
+/** 칸을 열어 다시 볼 수 있는가: 본 장면이거나 검수 모드. */
+export function memOpen(k: string): boolean { return review || store.has(k); }
 /** 기록이 이 기기에 남는가. */
 export function memPersist(): boolean { return store.persistent(); }
 /** 기록을 지운다 (점검용 창구에서만). */

@@ -39,7 +39,7 @@ import './scenes/backlog';
 import { startNative } from './platform/native';
 import { memUI, openMemories } from './scenes/memories';
 import { openBacklog } from './scenes/backlog';
-import { memCatalog, memClear, memHas, memSize, noteScene } from './save/memories';
+import { memCatalog, memClear, memHas, memSetReview, memSize, noteScene } from './save/memories';
 import { REPLAY, vnLog } from './narrative/vnlog';
 import { beginShift, ensurePlan, forceIncident } from './shop/growth';
 import { TT } from './shop/day';
@@ -164,7 +164,7 @@ if (!__GB_RELEASE__) install({
 if (!__GB_RELEASE__ && (import.meta.env.DEV || params.get('debug') === '1')) {
   (window as Loose).__gb = { G, scenes, goBack, STORY, tune, CONFIG, ART, imgs, imageStats, prefetch, drawStats, view, frame, stageRect, boot, reset, rng, step, drawFrame, startDay, newSave, loadSave, persist, wipeSave, relIdx, relOf, forceIncident, ensurePlan, beginShift, goMorning, TT,
     arc: { startVN, startHoesik, startWeekendEns, pickArc, pickEns, castOfEns, setRoute: (crew: string, to: string) => setRoute(bsave(), crew, to as Parameters<typeof setRoute>[2], bToday(), bondCfg()) },
-    p5: { openMemories, openBacklog, memCatalog, memClear, memSize, memHas, noteScene, REPLAY, vnLog, memUI } }; // 5단계: 추억·대화 기록을 띄워 찍고 시험하는 창구 // 4단계: 연애 길·다인 장면을 띄워 찍는 창구 (tools/qa/shots.mjs)
+    p5: { openMemories, openBacklog, memCatalog, memClear, memSize, memHas, memSetReview, noteScene, REPLAY, vnLog, memUI } }; // 5단계: 추억·대화 기록을 띄워 찍고 시험하는 창구 // 4단계: 연애 길·다인 장면을 띄워 찍는 창구 (tools/qa/shots.mjs)
 }
 
 if (document.fonts && document.fonts.load) { // 전용 폰트를 미리 불러 둔다: 본문(받은 빌드에만), 제목·큰 버튼, 숫자
