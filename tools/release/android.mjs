@@ -26,6 +26,12 @@ function run(cmd, args, opts = {}) {
   if (r.status !== 0) { console.error(`실패 (종료 코드 ${r.status}): ${cmd} ${args.join(' ')}`); process.exit(r.status || 1); }
 }
 
+// 0. 스토어 배포본은 출시 전 검수 모드(추억에서 안 본 장면까지 열림)를 끈 채로만 만든다. 받은 배경음이 없으면 공개 곡으로 나가므로 알린다
+if (release) {
+  if (/export const MEM_REVIEW_DEFAULT = true/.test(readFileSync('src/save/memories.ts', 'utf8'))) { console.error('src/save/memories.ts 의 MEM_REVIEW_DEFAULT 가 true (출시 전 검수 모드). 출시하려면 false 로 바꾸고 커밋한 뒤 다시 실행'); process.exit(1); }
+  if (!existsSync('assets-private/music')) console.warn('주의: assets-private/music/ 가 없다. 받은 배경음 대신 공개 곡(Kevin MacLeod)으로 빌드된다');
+}
+
 // 1. 웹 빌드 -> dist-android/
 run(npx, ['tsc', '--noEmit']);
 run(npx, ['vite', 'build', ...(release ? ['--mode', 'release'] : []), '--outDir', 'dist-android', '--emptyOutDir']);

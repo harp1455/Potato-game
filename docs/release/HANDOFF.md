@@ -1,0 +1,63 @@
+# 이어서 작업하기 / 릴리스하기 — 현재 상태 (2026-12-07)
+
+새 세션이나 새 환경에서 이 파일부터 읽는다. 작업 기록은 아래 "2026-12-07 작업 기록".
+
+## 지금 상태
+
+- `main` 에 2026-12-07 작업이 전부 병합됐다 (PR #2 글꼴, #3 배경음, #4 플레이 피드백 2차).
+- 플레이 링크(비공개 아티팩트): https://claude.ai/artifact/UX2ydEqtt9ySCLfLb6acHJ — `npm run build:release` 의 `dist-release/` 를 그대로 올린 것. 받은 그림·글꼴·배경음이 들어 있다.
+- 출시 전 검수 모드가 **켜져 있다** (`src/save/memories.ts` `MEM_REVIEW_DEFAULT = true`): 추억 탭에서 안 본 장면 306개도 열어 볼 수 있다. 스토어 출시 전에 `false`.
+
+## 새 환경에서 시작할 때: `assets-private/` 되찾기
+
+저장소는 공개라 받은 파일은 `assets-private/` (gitignore)에만 있다. 새 컨테이너·새 PC 에는 없다.
+
+| 폴더 | 내용 | 되찾는 곳 |
+|---|---|---|
+| `crew/`, `chibi/` | 크루 스탠딩·치비 67장 | 플레이 링크 아티팩트 `assets/<이름>-<해시>.webp` |
+| `bg/` | 배경 16장 (alley, bar, cafe, car, cinema, counter, crewroom, eaves, freezer, grill, hall, home, park, river, rooftop, street) | 같은 아티팩트. 같은 이름이 둘이면 크기가 다른 쪽이 받은 그림 (공개 기본 배경은 `assets/bg/` 에 있으니 해시로 가린다) |
+| `bg-extra/` | 아직 안 쓰는 배경 2장 (park_night, river_dusk) | 아티팩트에 없다. 사용자에게 다시 받는다 |
+| `music/` | 배경음 5곡 (title, tutor, shop, peak, talk) | 플레이 링크 아티팩트 `assets/*.mp3` |
+| `fonts/` | 런드리고딕 Regular/Bold woff + 라이선스 PDF | 아티팩트의 `LaundryGothic-*.woff`. 라이선스 PDF 는 사용자에게 |
+| `art.json` | 표정 목록 (crew/face/chibi) | 비공개 아티팩트 https://claude.ai/artifact/AxFRMcfxRrBq7ydEXiJnz4 |
+
+되찾은 뒤 `npm run check:assets` 가 실패 0 이면 `assets/private-art.json` 의 해시와 같다는 뜻이다.
+
+## 릴리스
+
+`docs/release/RELEASE.md` 의 체크리스트를 따른다. 이번에 더한 항목:
+- `MEM_REVIEW_DEFAULT = false` (안 바꾸면 `npm run android:release` 가 멈춘다)
+- 스토어 설명·이용약관에 OpenTracks 조건 문구: "이 게임의 음악 파일을 추출하거나 게임 밖에서 사용·재배포하는 것을 금지합니다."
+
+플레이 링크만 갱신할 때: `npm run build:release` → `dist-release/index.html` 과 `dist-release/assets/*` 를 아티팩트에 올린다 (한 파일 빌드는 16MiB 를 넘는다).
+
+## 검사 (모두 통과한 상태로 병합)
+
+`npx tsc --noEmit -p .`, `npm run test:unit` (769), `npm run test:e2e` (39), `npm run test:visual`, `npm run check:content`, `npm run check:assets`, `npm run build:release`. CI(GitHub Actions `test`, `android-debug`)는 `assets-private/` 없이 공개 빌드로 돈다.
+
+---
+
+## 2026-12-07 작업 기록
+
+### 글꼴 (PR #2)
+- 제목·큰 버튼 베이글팻, 숫자 파셜산스, 본문 런드리고딕(받은 파일, 수정·재배포 금지라 `assets-private/fonts/`).
+- 상단 막대 숫자가 칸 밖으로 나가던 문제 수정.
+
+### 배경음 (PR #3 → #4 에서 교체)
+- 코드로 합성하던 단조로운 배경음을 곡 파일로 바꿨다. 장면별로 시작 화면 / 튜토리얼 / 영업 / 피크타임 / 대화 곡이 따로 나오고, 피크타임이 시작·끝나면 0.8초 동안 바꿔 튼다.
+- 처음 넣은 Kevin MacLeod 곡(CC BY)은 "예스럽다"는 피드백으로, 사용자가 OpenTracks 에서 고른 곡으로 교체:
+  시작 "ステラと塔の物語"(しゃろう), 튜토리얼 "ほんわかぷっぷー"(もっぴーさうんど), 영업 "Night trip"(Make a field Music), 피크 "Dustbound Drive"(G-MIYA), 대화 "サンタは中央線でやってくる"(しゃろう).
+- OpenTracks 곡은 `assets-private/music/` (공개 저장소에 원본을 올리면 재배포). 공개 빌드·CI 는 Kevin MacLeod 곡을 대신 튼다. 출처와 음원 추출 금지 문구는 설정 화면 맨 아래.
+
+### 플레이 피드백 2차 (PR #4)
+- **진급 난이도 상향**: 누적 근무 100/300/600/1000/1500점, 평가 평균 1.5/2.0/2.4/2.8/3.0, 숙련 합 5/12/22/32/40 (`data/progression.json`). 모의 실행 승진 주 1/3/6/10/16 → 2/6/12/20/32.
+- **대화 반복 금지**: 일상·출근 전·주말·연애 길·다인 장면은 한 번 본 것을 다시 고르지 않는다. 다 떨어진 날은 짧은 지문, 같은 약속은 두 번째부터 한 줄 요약. 사건(비, 고장 등)은 게임 진행용이라 계속 반복된다.
+- **배경 로딩**: 그림이 오는 동안 임시 그림 대신 어두운 바탕, 그 위로 그림이 떠오른다. 배경은 시작 화면에서 미리 받는다.
+- **새 배경 6장**: rooftop, river(밤 한강), park(낮 공원 — 공원 장면 12개가 모두 쉬는 날 낮), car, cinema, crewroom(교체). 세로 화면에 맞춰 가운데를 잘랐다.
+- **추억 검수 모드**: 출시 전까지 안 본 장면도 추억에서 열어 다시 본다. "안 본 장면" 표시가 붙고, 다시보기의 선택은 저장에 남지 않는다.
+
+### 사용자 검수 대기 / 다음 후보
+- 사용자가 추억 탭에서 이벤트 306개를 검수 중: 이상한 부분을 알려 주기로 함.
+- 예비 배경 2장(밤 공원, 노을 한강)을 쓸 장면을 정하거나 새로 쓸지.
+- 진급 기준이 실제 플레이 감각에 맞는지 (필요하면 `data/progression.json` 만 고친다).
+- 대화 곡 "サンタは中央線でやってくる" 의 크리스마스 느낌이 괜찮은지 사용자 확인.

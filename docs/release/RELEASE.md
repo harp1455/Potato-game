@@ -91,6 +91,9 @@ npm run version:sync            # 지금 값과 Android versionCode 를 보여 �
 
 사용자가 직접 확인하고 올린다. 이 목록의 항목은 스크립트가 통과시켜 주지 않는다.
 
+- [ ] `src/save/memories.ts` 의 `MEM_REVIEW_DEFAULT` 를 `false` 로 바꿨다 (출시 전 검수 모드: 추억에서 안 본 장면까지 열린다). `npm run android:release` 는 true 면 멈춘다
+- [ ] `assets-private/` 에 받은 그림·글꼴·배경음(`music/`)이 다 있다 (`npm run check:assets` 실패 0). 새 환경이면 플레이 링크 아티팩트의 `assets/` 에서 되찾는다 (`docs/release/HANDOFF.md`)
+- [ ] 스토어 설명과 이용약관에 OpenTracks 배경음 조건 문구가 있다: "이 게임의 음악 파일을 추출하거나 게임 밖에서 사용·재배포하는 것을 금지합니다." (게임 안에는 설정 화면 맨 아래에 있다)
 - [ ] `npm run build`, `npm run typecheck`, `npm run test:unit`, `npm run test:e2e`, `npm run check:content`, `npm run check:assets`, `npm run build:release` 가 통과
 - [ ] 재생 두 번이 같다 (`node tools/qa/replay.mjs <주소> out.tsv 40000` 두 번 → `cmp`)
 - [ ] `npm run version:sync -- <새 버전>` 으로 버전을 올렸다 (직전 업로드보다 versionCode 가 크다)
