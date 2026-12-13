@@ -13,8 +13,8 @@ import { fxClock } from '../render/fx';
 import { PARTNERS, bm, relIdx } from '../relationship/rel';
 import { riderOf, seasonOf, shiftOf } from '../shop/calendar';
 import { startDay } from '../shop/day';
-import { afterActs, lockedStory, nextStory, startBefore, startCard, startDate, startEvent, startHoesik } from '../narrative/vn';
-import { CREW_SKILLS, GU, SHOP, absentToday, beginShift, fmt, incDef, todayRider } from '../shop/growth';
+import { afterActs, afterScene, lockedStory, startBefore, startCard, startDate, startEvent, startHoesik } from '../narrative/vn';
+import { CREW_SKILLS, GU, SHOP, absentToday, beginShift, fmt, incDef, pp, todayRider } from '../shop/growth';
 import { specialtyCharges, teamworkLevel } from '../game/crewskills';
 import { castOf } from '../game/incidents';
 import { totalDay } from '../shop/calendar';
@@ -176,10 +176,11 @@ scenes.after = { // 마감 후: 누구와 시간을 보낼까
           }
           menuNum(i + 1, 62, y + 38);
           if (x.kind === 'event') {
-            const isNew = !!nextStory(x.who), lock = lockedStory(x.who);
-            text(cr.rider ? `${cr.name}와 뒷문에서` : `${cr.name}와 마감 정리`, tx, y + 62, FS.lg, UI.ink, 'left', true);
-            if (isNew) uiTag(tx, y + 110, '새로운 이야기', UI.cherry, UI.white);
-            else text('소소한 일상', tx, y + 110, FS.sm, UI.ink2, 'left');
+            const next = afterScene(x.who), lock = lockedStory(x.who), withName = pp(cr.name, '과', '와'); // 실제로 열릴 장면과 같은 판단으로 표시한다
+            text(cr.rider ? `${withName} 뒷문에서` : `${withName} 마감 정리`, tx, y + 62, FS.lg, UI.ink, 'left', true);
+            if (next.story) uiTag(tx, y + 110, '새로운 이야기', UI.cherry, UI.white);
+            else if (next.arc) uiTag(tx, y + 110, '할 말이 있어 보여요', UI.pink, UI.white); // 답·관계 진전 장면이 기다린다 (내용은 알리지 않는다)
+            else text(next.daily ? '소소한 일상' : '같이 퇴근하기', tx, y + 110, FS.sm, UI.ink2, 'left');
             if (lock) text(`다음 이야기는 ${STORY.rel[lock.rel].label}부터`, tx, y + 140, FS.xs, UI.ink3, 'left');
             relLine(x.who, tx, y + 186);
           } else if (req) {

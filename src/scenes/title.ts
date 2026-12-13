@@ -121,7 +121,7 @@ scenes.title = {
     }
     const gy = 1184;
     text('주문 보고, 만들어서, 손님한테 내면 돼요', 360, gy, FS.xs, UI.ink2);
-    if (!TOUCH) text('PC: B 조립대 · Q~Y 재료 · A S D 구역 · F 콘 · H 도움 · Z C 잡담 · 1~4 손님', 360, gy + 30, FS.xs, UI.ink2); // 키보드 안내는 키보드가 있을 때만
+    if (!TOUCH) text('PC: B 조립대 · Q~U 재료 · A S D 구역 · F 콘 · H 도움 · Z C 잡담 · 1~4 손님', 360, gy + 30, FS.xs, UI.ink2); // 키보드 안내는 키보드가 있을 때만
     text('v' + __GB_VERSION__, 360, 1254, FS.xs, UI.ink2); // 버전은 package.json 한 곳에서 (vite.config.ts 가 넣는다)
   },
 };

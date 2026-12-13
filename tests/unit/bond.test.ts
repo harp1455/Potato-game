@@ -229,13 +229,15 @@ describe('답 장면 문 (4.4, 크루별 3.4)', () => {
     sv.bond.seongdo.strain = 4;
     expect(B.ansGate(sv, 'seongdo', ctxOf(sv, 'seongdo', 20), cfg)).toBe('blocked');
   });
-  it('민준: 신뢰 ≥ 설렘 − 6 과 지킨 약속이 있어야', () => {
+  it('민준: 신뢰 10, 설렘 12 와 지킨 약속이 있어야. 설렘이 신뢰보다 훨씬 높아도 열린다', () => {
     const sv = ninth('minjun', cfg.relR, T9, { trust: 10, close: 0, heart: 16 });
     sv.flags.mj_reply_kept = true;
     expect(B.ansGate(sv, 'minjun', ctxOf(sv, 'minjun', 20), cfg)).toBe('open');
-    sv.bond.minjun.heart = 17;
+    sv.bond.minjun.heart = 240; // 민준은 설렘이 빨리 오른다: 차이가 커도 막지 않는다 (2026-12-13)
+    expect(B.ansGate(sv, 'minjun', ctxOf(sv, 'minjun', 20), cfg)).toBe('open');
+    sv.bond.minjun.trust = 9;
     expect(B.ansGate(sv, 'minjun', ctxOf(sv, 'minjun', 20), cfg)).toBe('blocked');
-    sv.bond.minjun.heart = 16; delete sv.flags.mj_reply_kept;
+    sv.bond.minjun.trust = 10; delete sv.flags.mj_reply_kept;
     expect(B.ansGate(sv, 'minjun', ctxOf(sv, 'minjun', 20), cfg)).toBe('blocked');
   });
   it('태범: 밤일을 캐물은 기억이 있으면 신뢰 22', () => {

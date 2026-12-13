@@ -20,7 +20,7 @@ export function sandboxOf(sv: SaveData): SaveData { return JSON.parse(JSON.strin
 /** 칸 하나의 장면 객체 (다시 틀 모양). 없으면 null. */
 export function sceneFor(e: MemEntry): Loose | null {
   const S: Loose = STORY;
-  if (e.kind === 'story' && e.owner) { const ev = (S.events[e.owner] || [])[e.n - 1]; return ev ? { id: ev.id, loc: ev.loc, place: ev.place, nodes: ev.nodes } : null; }
+  if (e.kind === 'story' && e.owner) { const ev = (S.events[e.owner] || [])[e.n - 1]; return ev ? { id: ev.id, loc: ev.loc, place: ev.place, nodes: ev.nodes, bonus: ev.bonus } : null; }
   if (e.kind === 'moment' && e.owner) {
     if (e.date) { const d = S.dates[e.owner] && S.dates[e.owner][e.date]; return d ? { id: e.key, loc: d.loc, place: d.place, nodes: d.nodes } : null; }
     for (const k of ['daily', 'before', 'weekend']) { const f = (S[k][e.owner] || []).find((x: Loose) => x.id === e.key); if (f) return f; }
@@ -41,10 +41,17 @@ export function sceneFor(e: MemEntry): Loose | null {
  * done 은 끝난 뒤(원래 저장을 되돌린 뒤) 한 번 부른다. 장면을 찾지 못하면 false.
  */
 export function startReplay(e: MemEntry, base: SaveData, back: string, done?: () => void): boolean {
-  const ev = sceneFor(e);
-  if (!ev || REPLAY.on) return false;
+  const found = sceneFor(e);
+  if (!found || REPLAY.on) return false;
+  // 평가 A 이상일 때 붙던 덧장면(bonus)도 같이 튼다: 다시보기는 그 장면의 전부를 보여 준다
+  const ev = Array.isArray(found.bonus) && found.bonus.length ? { ...found, nodes: found.nodes.concat(found.bonus) } : found;
   kept.save = G.state.save; kept.vn = G.state.vn; kept.t = G.state.t; kept.back = back; kept.done = done || null;
   G.state.save = sandboxOf(base);
+  if (ev.gate === 'ans' && e.owner) { // 답 장면: 답하기 전의 사이로 되돌린 사본에서 튼다 (지금 연인이어도 받기·보류·친구를 다 고를 수 있게)
+    const sb = G.state.save as Loose;
+    if (sb.route) sb.route[e.owner] = 'none';
+    if (sb.partner === e.owner) { sb.partner = null; sb.partnerSince = null; }
+  }
   REPLAY.on = true; blockPersist(true);
   startVN(ev, e.owner, endReplay);
   return true;

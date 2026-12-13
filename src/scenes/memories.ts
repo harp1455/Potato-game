@@ -20,6 +20,7 @@ import { FS, LW, MOTION, R, SHADOW } from '../render/tokens';
 import { CREW_IDS } from '../relationship/rel';
 import { absorbSave, memCatalog, memHas, memOpen, memPersist, memReview } from '../save/memories';
 import { countOpen } from '../game/memory';
+import { fillWith } from '../game/fill';
 import type { MemEntry, MemSection } from '../game/memory';
 import { startReplay } from '../narrative/replay';
 import { activeSlot, loadSave, newSave } from '../save/save';
@@ -187,7 +188,7 @@ function tile(e: MemEntry, x: number, y: number, top: number) {
   }
   btn(id, x, y, TILE.w, TILE.h, UI.card, null, () => {
     thumb(e, x + 8, y + 8, TILE.w - 16, TILE.img - 8);
-    const ts = uiText(FS.sm), ss = uiText(FS.xs), sub = entrySub(e), title = wrap(entryTitle(e), TILE.w - 32, ts, true)[0] || '';
+    const ts = uiText(FS.sm), ss = uiText(FS.xs), sub = fillWith(entrySub(e), (memUI.base && memUI.base.name) || '', e.owner && STORY.crew[e.owner] ? STORY.crew[e.owner].name : null, 1) /* 부제의 {name}·{partner}·{weeks} 를 채운다 */, title = wrap(entryTitle(e), TILE.w - 32, ts, true)[0] || '';
     text(title, x + 18, y + TILE.img + (sub ? 26 : 38), ts, UI.ink, 'left', true);
     if (sub) text(oneLine(sub, TILE.w - 32, ss), x + 18, y + TILE.img + 56, ss, UI.ink2, 'left');
     if (unseen) uiTag(x + 18, y + 30, T().unseen, UI.cherry, UI.white); // 검수 모드에서 아직 안 본 장면
