@@ -127,7 +127,7 @@
   },
   "gate": {
     "seongdo": "trust>=18,close>=10,heart>=5,strain<4",
-    "minjun": "heart>=12,trust>=10,diff(trust,heart)>=-6,any(kept:mj_reply,kept:mj_open)",
+    "minjun": "heart>=12,trust>=10,any(kept:mj_reply,kept:mj_open)",
     "gwangsik": "trust>=16,close>=10,any(flag:gs_refuse,flag:gs_cant,flag:gs_wait,flag:gs_light,flag:gs_refuse2)",
     "gwancheol": "close>=16,trust>=10,heart>=4,seen:gwancheol_pre,strain<3",
     "daeheon": "close>=12,heart>=10,trust>=8,strain<=4",

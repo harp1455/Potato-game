@@ -102,7 +102,7 @@ export function vnChoose(k: Loose) {
 // 관계 단계에 맞는 장면 가운데 가장 덜 본 것. 같으면 더 깊은 단계의 것부터 (새로 열린 장면이 먼저 나온다)
 export function pickScene(pool: Loose, id: string, seenMap: Loose, gapKind?: string) {
   const cfg = bondCfg(), sv = bsave(), gap = gapKind ? cfg.gap[gapKind] || 0 : 0;
-  return pick.pickScene<Loose>(pool, relIdx(G.state.save.aff[id]), seenMap, { seenAt: sv.seenAt || {}, today: bToday(), gap, once: true, test: (e: Loose) => !e.pending && bWhen(e.when, id) }); // 규칙은 game/story.ts (재등장 간격 4.7)
+  return pick.pickScene<Loose>(pool, relIdx(G.state.save.aff[id]), seenMap, { seenAt: sv.seenAt || {}, today: bToday(), gap, once: true, limit: A.variants, test: (e: Loose) => !e.pending && bWhen(e.when, id) }); // 규칙은 game/story.ts (재등장 간격 4.7)
 }
 export function nextStory(id: string) { return pick.nextStory<Loose>(STORY.events[id], G.state.save.seen[id], relIdx(G.state.save.aff[id])); } // 지금 볼 수 있는 다음 긴 이야기
 export function lockedStory(id: string) { return pick.lockedStory<Loose>(STORY.events[id], G.state.save.seen[id], relIdx(G.state.save.aff[id])); } // 다음 이야기가 있지만 관계가 모자라다
@@ -130,12 +130,20 @@ function sceneTail(id: string, before: Loose, ev: Loose, extra?: Loose, done = e
     burst('confetti', 360, 640, 36); G.state.vn.relPop = fxClock + 0.15;
   } else if (sv.aff[id] > seen) { G.state.vn.affSeen = G.state.vn.affView = seen; vnHearts(G.state.vn, sv.aff[id] - seen, 360, 900, v.gain); } // 장면에서 오른 만큼 막대가 마저 차오른다
 }
+/**
+ * 마감 후 그 크루를 고르면 열릴 장면: 긴 이야기 → 연애 길 장면(답, 진전 …) → 일상. 셋 다 null 이면 짧은 지문으로 퇴근한다.
+ * 마감 카드의 표시(scenes/day.ts)와 실제로 여는 장면(startEvent)이 같은 판단을 쓴다.
+ */
+export function afterScene(id: string): { story: Loose | null; arc: Loose | null; daily: Loose | null } {
+  const sv = G.state.save, story = nextStory(id), arc = story ? null : A.pickArc(id, 'after');
+  const daily = story || arc ? null : pickScene((STORY.daily[id] || []).concat(((STORY.arc && STORY.arc[id]) || []).filter((e: Loose) => e.slot === 'daily' && A.sceneOk(e, id))), id, { ...sv.daily, ...sv.arcSeen }, 'daily');
+  return { story, arc, daily };
+}
 export function startEvent(id: string) { // 마감 후: 고른 크루와의 이야기. 긴 이야기 → 연애 길 장면(답, d1~d5 …) → 일상 (연애 길의 일상 조각도 같이 돈다)
   const sv = G.state.save, sum = G.state.sum;
   BD.pickedOther(bsave(), id, [sum.partner, sum.rider].filter(Boolean), bToday(), bondCfg()); // 연인이 근무한 날 다른 크루를 골랐다 (3.6)
   G.state.bondNotes = A.keepPromises('after', id); G.state.axesBefore = A.axesNow(id);
-  const story = nextStory(id), arc = story ? null : A.pickArc(id, 'after');
-  const daily = story || arc ? null : pickScene((STORY.daily[id] || []).concat(((STORY.arc && STORY.arc[id]) || []).filter((e: Loose) => e.slot === 'daily' && A.sceneOk(e, id))), id, { ...sv.daily, ...sv.arcSeen }, 'daily');
+  const { story, arc, daily } = afterScene(id);
   const quiet = GU().noRepeat.after, ev = story || arc || daily || { id: 'quiet_' + id, loc: 'counter', place: '마감 후', quiet: true, nodes: [{ n: fmt(quiet[totalDay(sv) % quiet.length], { name: pp(STORY.crew[id].name, '과', '와') }) }] }; // 볼 장면이 다 떨어지면 같은 대화를 다시 틀지 않고 짧은 지문
   const high = gradeAtLeast(sum.grade, 'A');
   const before = relIdx(sv.aff[id]);

@@ -45,12 +45,28 @@ export function sceneOk(e: Loose, owner: string | null): boolean {
   return when(e.when, owner);
 }
 
+/**
+ * 장면을 몇 번까지 볼 수 있는가 (같은 대화를 다시 틀지 않는다): 회차마다 줄이 달라지는 장면(vary)은 판 수만큼, 아니면 한 번.
+ * 예: vary 가 셋인 줄이 있으면 4 (원래 줄 + 세 판).
+ */
+export function variants(e: Loose): number {
+  let n = 0;
+  const walk = (nodes: Loose[]) => { for (const x of nodes || []) { if (Array.isArray(x.vary)) n = Math.max(n, x.vary.length); if (Array.isArray(x.c)) for (const o of x.c) walk(o.then); } };
+  walk(e.nodes);
+  return n + 1;
+}
+/**
+ * 본 횟수로 더 볼 수 있는가. 관계 상태가 여는 장면(gate: 답·막힌 답의 귀띔·갈등·기념일)은 그 규칙(once, gapDays, 보류 뒤 다시 답하기, 기념일 회차)을 그대로 따르고,
+ * 나머지 되풀이 장면(연인·친구의 일상, 간격을 둔 다인 장면)은 줄이 달라지는 판 수까지만 나온다.
+ */
+function fresh(e: Loose, seen: Readonly<Record<string, number>>): boolean { return !!e.gate || (seen[e.id] || 0) < variants(e); }
+
 /** 그 크루의 연애 길 장면 가운데 slot 에 맞고 지금 나올 수 있는 것 (안 본 것 → 덜 본 것 → 오래전, 4.7). */
 export function pickArc(crew: string, slot: string): Loose | null {
   const list: Loose[] = (STORY.arc && STORY.arc[crew]) || [], sv = bsave();
-  const ok = list.filter(e => e.slot === slot && sceneOk(e, crew));
+  const ok = list.filter(e => e.slot === slot && sceneOk(e, crew) && fresh(e, sv.arcSeen));
   if (!ok.length) return null;
-  return pick.pickScene<Loose>(ok, 3, sv.arcSeen, { seenAt: sv.seenAt, today: today(), gap: bondCfg().gap.arcDaily || 0, once: true });
+  return pick.pickScene<Loose>(ok, 3, sv.arcSeen, { seenAt: sv.seenAt, today: today(), gap: bondCfg().gap.arcDaily || 0 });
 }
 
 /** 다인 장면의 등장 크루. castRule 은 그날 정한다. */
@@ -76,11 +92,12 @@ export function pickEns(slot: string, present: readonly string[]): Loose | null 
     if (e.slot !== slot || !sceneOk(e, null)) return false;
     const cast = castOfEns(e, present);
     if (cast.length < 2) return false;
+    if (!fresh(e, sv.ensSeen)) return false;
     return slot !== 'card' || cast.some(c => present.includes(c));
   });
   if (!ok.length) return null;
   const pref = ok.filter(e => castOfEns(e, present).some(c => present.includes(c))); // 그날 같이 일한 크루가 나오는 장면 먼저
-  return pick.pickScene<Loose>(pref.length ? pref : ok, 3, sv.ensSeen, { seenAt: sv.seenAt, today: d, gap: cfg.gap.ens || 0, once: true });
+  return pick.pickScene<Loose>(pref.length ? pref : ok, 3, sv.ensSeen, { seenAt: sv.seenAt, today: d, gap: cfg.gap.ens || 0 });
 }
 
 /** 마감 후 카드: 내가 먼저 꺼내는 답과 다인 장면. 하루 한도를 넘으면 답 장면만. */

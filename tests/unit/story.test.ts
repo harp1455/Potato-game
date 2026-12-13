@@ -126,4 +126,9 @@ describe('같은 대화를 다시 틀지 않는다 (pickScene once)', () => {
     expect(pickScene(pool, 1, { a: 1, b: 2, c: 1 }, opts)).toBeNull();
     expect(pickScene(pool, 1, { a: 1, b: 2, c: 1 }, { ...opts, once: false })!.id).toBe('c');
   });
+  it('limit: 회차마다 줄이 달라지는 장면은 판 수만큼 다시 나온다', () => {
+    const limit = (e: { id: string }) => (e.id === 'a' ? 3 : 1);
+    expect(pickScene(pool, 1, { a: 2, b: 1, c: 1 }, { ...opts, limit })!.id).toBe('a');
+    expect(pickScene(pool, 1, { a: 3, b: 1, c: 1 }, { ...opts, limit })).toBeNull();
+  });
 });
