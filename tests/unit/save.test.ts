@@ -95,6 +95,54 @@ describe('왕복', () => {
   });
 });
 
+describe('다른 탭과의 부딪힘 (판 표시 expect)', () => {
+  /** 같은 저장소를 쓰는 두 탭: 저장소 창구가 둘이다. */
+  function twoTabs() {
+    const mem = new MemStorage();
+    let t = T0;
+    const tab = () => createSaveStore({ storage: mem, crewIds: CREW, blank, now: () => (t += 1000), ...GROWTH_OPT });
+    return { mem, a: tab(), b: tab() };
+  }
+  it('연 뒤에 아무도 안 썼으면 쓰고, 다음 쓰기에 넘길 판 표시를 돌려준다', () => {
+    const { a } = twoTabs();
+    const w0 = a.write(1, played('감자', 1, 1), null);
+    expect(w0).toMatchObject({ ok: true, changed: true });
+    expect(w0.ok && w0.stamp).toBe(a.stamp(1));
+    const w1 = a.write(1, played('감자', 1, 2), w0.ok ? w0.stamp : null);
+    expect(w1).toMatchObject({ ok: true, changed: true });
+  });
+  it('다른 탭이 그 사이에 썼으면 conflict 로 멈추고, 본 판과 백업을 건드리지 않는다', () => {
+    const { mem, a, b } = twoTabs();
+    a.write(1, played('감자', 1, 1));
+    const opened = b.stamp(1); // B 가 1일차를 연다
+    a.write(1, played('감자', 1, 4)); // A 가 4일차까지
+    const main = mem.getItem(slotKey(1)), bak = mem.getItem(backupKey(1));
+    expect(b.write(1, played('감자', 1, 2), opened)).toEqual({ ok: false, reason: 'conflict' });
+    expect(mem.getItem(slotKey(1))).toBe(main);
+    expect(mem.getItem(backupKey(1))).toBe(bak);
+    const r = a.read(1);
+    expect(r.status === 'ok' && r.data.day).toBe(4);
+  });
+  it('빈 슬롯을 연 뒤 다른 탭이 새 게임을 썼어도 멈춘다', () => {
+    const { a, b } = twoTabs();
+    const opened = b.stamp(1);
+    expect(opened).toBeNull();
+    a.write(1, played('감자', 1, 1));
+    expect(b.write(1, played('감자', 1, 1), opened)).toMatchObject({ ok: false, reason: 'conflict' });
+  });
+  it('expect 를 주지 않으면 예전처럼 대조하지 않는다 (가져오기, 옛 저장 이관)', () => {
+    const { a, b } = twoTabs();
+    a.write(1, played('감자', 1, 4));
+    expect(b.write(1, played('감자', 1, 2))).toMatchObject({ ok: true });
+  });
+  it('슬롯을 비우면 판 표시는 null', () => {
+    const { a } = twoTabs();
+    a.write(1, played());
+    expect(a.remove(1)).toMatchObject({ ok: true, stamp: null });
+    expect(a.stamp(1)).toBeNull();
+  });
+});
+
 describe('형식 검증', () => {
   const bad: [string, (s: SaveData) => void][] = [
     ['week 0', s => { s.week = 0; }],

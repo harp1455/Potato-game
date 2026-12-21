@@ -44,7 +44,7 @@ import { REPLAY, vnLog } from './narrative/vnlog';
 import { beginShift, ensurePlan, forceIncident } from './shop/growth';
 import { TT } from './shop/day';
 import { goMorning, startHoesik, startVN, startWeekendEns } from './narrative/vn';
-import { castOfEns, pickArc, pickEns } from './narrative/arc';
+import { castOfEns, pickArc, pickEns, sceneOk } from './narrative/arc';
 import { setRoute } from './game/bond';
 import { bondCfg, bsave, today as bToday } from './relationship/bonds';
 import { tune } from './config';
@@ -54,7 +54,7 @@ import { STORY } from './content/index';
 import { rng } from './core/rng';
 import { imageStats, imgs, prefetch, sweepImages } from './assets/images';
 import { prefetchLobby, watchPrefetch } from './assets/prefetch';
-import { flushSave, loadSave, newSave, onSaveNotice, persist, refreshSlots, wipeSave } from './save/save';
+import { flushSave, loadSave, newSave, onSaveNotice, otherTabChanged, persist, saveStale, useSlot, wipeSave } from './save/save';
 import { titleShowsName } from './scenes/title';
 import { relIdx, relOf } from './relationship/rel';
 import { startDay } from './shop/day';
@@ -77,7 +77,7 @@ import { drawLoading } from './render/loading';
 // ---- Loop: fixed step, frame time clamped ---------------------------------------------
 let lastScene: Loose = null, heldT = 0, heldOver = 0;
 function step() {
-  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); } // M 은 어느 장면에서나 음소거라 장면 단축키로 쓰지 않는다 (내 정보 E, 한 번 더 K)
   const loading = G.scene === 'title' && !boot.done;
   if (loading) { // 다 불러올 때까지는 아무것도 눌리지 않는다
     taps.length = 0; hit.clear();
@@ -162,8 +162,8 @@ if (!__GB_RELEASE__) install({
 } as GameHook);
 // 개발·점검용: 모듈 안의 것들을 콘솔과 점검 스크립트에서 볼 수 있게 한다. 개발 서버이거나 주소에 ?debug=1 이 있을 때만.
 if (!__GB_RELEASE__ && (import.meta.env.DEV || params.get('debug') === '1')) {
-  (window as Loose).__gb = { G, scenes, goBack, STORY, tune, CONFIG, ART, imgs, imageStats, prefetch, drawStats, view, frame, stageRect, boot, reset, rng, step, drawFrame, startDay, newSave, loadSave, persist, wipeSave, relIdx, relOf, forceIncident, ensurePlan, beginShift, goMorning, TT,
-    arc: { startVN, startHoesik, startWeekendEns, pickArc, pickEns, castOfEns, setRoute: (crew: string, to: string) => setRoute(bsave(), crew, to as Parameters<typeof setRoute>[2], bToday(), bondCfg()) },
+  (window as Loose).__gb = { G, scenes, goBack, STORY, tune, CONFIG, ART, imgs, imageStats, prefetch, drawStats, view, frame, stageRect, boot, reset, rng, step, drawFrame, startDay, newSave, loadSave, persist, wipeSave, useSlot, saveStale, relIdx, relOf, forceIncident, ensurePlan, beginShift, goMorning, TT,
+    arc: { startVN, startHoesik, startWeekendEns, pickArc, pickEns, castOfEns, sceneOk, setRoute: (crew: string, to: string) => setRoute(bsave(), crew, to as Parameters<typeof setRoute>[2], bToday(), bondCfg()) },
     p5: { openMemories, openBacklog, memCatalog, memClear, memSize, memHas, memSetReview, noteScene, REPLAY, vnLog, memUI } }; // 5단계: 추억·대화 기록을 띄워 찍고 시험하는 창구 // 4단계: 연애 길·다인 장면을 띄워 찍는 창구 (tools/qa/shots.mjs)
 }
 
@@ -175,11 +175,11 @@ if (document.fonts && document.fonts.load) { // 전용 폰트를 미리 불러 �
 // 그림은 시작할 때 전부 받지 않는다: 장면이 처음 찾을 때 받고(assets/images.ts), 다음에 쓸 것은 미리 받는다(assets/prefetch.ts).
 // 시작 화면의 그림은 첫 프레임이 찾으므로, 불러오는 중 막대는 그것과 글꼴만 기다린다.
 // 저장: 실패·복구 안내는 띠 알림으로. 백그라운드로 가거나 닫힐 때 못 쓴 저장이 있으면 다시 쓴다 (동기 쓰기라 pagehide 안에서 끝난다)
-onSaveNotice(n => banner(n.title, n.sub, n.kind === 'fail' ? UI.cherry : UI.navy, 2.8));
+onSaveNotice(n => banner(n.title, n.sub, n.kind === 'recovered' ? UI.navy : UI.cherry, n.kind === 'conflict' ? 6 : 2.8));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
 addEventListener('pagehide', () => { flushSave(); });
 document.addEventListener('freeze', () => { flushSave(); });
-addEventListener('storage', refreshSlots); // 다른 탭이 저장을 바꿨다
+addEventListener('storage', e => otherTabChanged(e.key)); // 다른 탭이 저장을 바꿨다: 슬롯 요약을 다시 읽고, 지금 판의 슬롯이면 이 탭의 저장을 멈춘다
 // Android 앱(Capacitor) 안에서만: 뒤로 가기 버튼, 백그라운드로 갈 때 저장. 브라우저에서는 아무 일도 하지 않는다
 // 시작 화면의 첫 화면에서는 앱을 뒤로 보내고, 그 밖(슬롯 화면, 다른 장면)에서는 Escape 와 같다. 영업 중에 백그라운드로 가면 일시정지
 startNative({ back: () => (G.scene === 'title' && titleShowsName() ? 'leave' : 'key'), press: code => hit.add(code), flush: flushSave, pauseKey: () => (G.scene === 'play' ? 'KeyP' : null) });

@@ -24,7 +24,7 @@ import { FS, LW, MOTION, R, SHADOW } from '../render/tokens';
 scenes.play = {
   keys: { KeyB: 'open_burger', KeyF: 'open_cone', KeyA: 'grill', KeyS: 'fry', KeyD: 'drink', KeyQ: 'ing_bun', KeyW: 'ing_patty', KeyE: 'ing_cheese',
     KeyR: 'ing_pickle', KeyT: 'ing_gold', KeyY: 'ing_ketchup', KeyG: 'trash', KeyX: 'close', KeyV: 'peek', KeyH: 'help', KeyU: 'ing_special', KeyZ: 'chat0', KeyC: 'chat1', Space: 'conedrop',
-    Digit1: 'slot0', Digit2: 'slot1', Digit3: 'slot2', Digit4: 'slot3', KeyP: 'pause', Escape: 'esc', KeyJ: 'spec', KeyN: 'undo', KeyM: 'again', KeyL: 'serveall' },
+    Digit1: 'slot0', Digit2: 'slot1', Digit3: 'slot2', Digit4: 'slot3', KeyP: 'pause', Escape: 'esc', KeyJ: 'spec', KeyN: 'undo', KeyK: 'again', KeyL: 'serveall' },
   act(id: string) {
     const d = G.state.d;
     if (id === 'pause' || (id === 'esc' && !d.popup)) { G.scene = 'pause'; return; }
