@@ -34,7 +34,7 @@ export function memHas(k: string): boolean { return store.has(k); }
  * 정식 출시 전 검수 모드: 안 본 장면도 추억에서 열어 다시 볼 수 있다. 출시할 때 MEM_REVIEW_DEFAULT 를 false 로 바꾼다.
  * 해금 기록(본 수)은 그대로 실제 본 장면만 센다.
  */
-export const MEM_REVIEW_DEFAULT = true;
+export const MEM_REVIEW_DEFAULT = false;
 let review = MEM_REVIEW_DEFAULT;
 /** 검수 모드인가. */
 export function memReview(): boolean { return review; }
