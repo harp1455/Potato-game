@@ -114,7 +114,7 @@ function goWork() { // 브리핑 끝: 혼자 근무면 바로 영업, 아니면 
   else { sfx.choice(); G.scene = 'pick'; }
 }
 scenes.brief = {
-  keys: { Enter: 'go', Digit1: 'k0', Digit2: 'k1', Digit3: 'k2', KeyL: 'len', KeyM: 'me', KeyS: 'shop', KeyI: 'inc', KeyP: 'plan', Escape: 'esc' },
+  keys: { Enter: 'go', Digit1: 'k0', Digit2: 'k1', Digit3: 'k2', KeyL: 'len', KeyE: 'me', KeyS: 'shop', KeyI: 'inc', KeyP: 'plan', Escape: 'esc' },
   act(id: string) {
     const plan = todayPlan(), def = briefIncident(); if (!plan) { G.scene = 'pick'; return; }
     if (ui.dlg && ui.dlg.kind === 'plan') { // 매장 재량 창: 이번 주 중점, 오늘의 라이더

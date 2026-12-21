@@ -65,9 +65,11 @@ export type FailReason =
   | 'newer'       // 이 판보다 새 버전의 저장이다
   | 'slot'        // 없는 슬롯 번호
   | 'empty'       // 내보낼 것이 없다
+  | 'conflict'    // 슬롯을 연 뒤에 다른 탭(창)이 그 슬롯에 썼다: 덮어쓰지 않는다
   | 'unknown';
 
-export type WriteResult = { ok: true; savedAt: number; changed: boolean } | { ok: false; reason: FailReason; detail?: string };
+/** stamp 는 쓴 뒤 그 슬롯의 판 표시(stampOf). 다음 쓰기의 expect 로 넘긴다. */
+export type WriteResult = { ok: true; savedAt: number; changed: boolean; stamp: string | null } | { ok: false; reason: FailReason; detail?: string };
 export type ReadResult =
   | { status: 'empty' }
   /** recovered: 본 판이 깨져 직전 판 백업을 돌려준다. lost 는 본 판이 깨진 까닭. */
@@ -177,6 +179,9 @@ export function hash(s: string): string {
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
 }
+
+/** 슬롯 본 판의 판 표시: 저장된 문자열의 해시. 비었으면 null. 다른 탭이 그 사이에 썼는지 가리는 데 쓴다. */
+export function stampOf(raw: string | null): string | null { return raw === null ? null : hash(raw); }
 
 /** 봉투의 체크섬. */
 export function checksumOf(v: number, slot: number, savedAt: number, data: unknown): string {
@@ -360,8 +365,14 @@ export function createSaveStore(opt: StoreOptions) {
     return { status: 'corrupt', reason: main.reason };
   }
 
-  /** 슬롯에 쓴다: 지금 것을 백업으로 옮기고, 새 것을 쓰고, 다시 읽어 확인한다. 실패하면 지금 것을 되돌린다. */
-  function write(slot: number, data: SaveData): WriteResult {
+  /** 슬롯 본 판의 판 표시 (stampOf). 읽을 수 없으면 null. */
+  function stamp(slot: number): string | null { return okSlot(slot) ? stampOf(get(slotKey(slot))) : null; }
+
+  /**
+   * 슬롯에 쓴다: 지금 것을 백업으로 옮기고, 새 것을 쓰고, 다시 읽어 확인한다. 실패하면 지금 것을 되돌린다.
+   * expect 를 주면 본 판의 판 표시가 그것과 같을 때만 쓴다. 다르면 다른 탭이 그 사이에 쓴 것이라 'conflict' 로 멈춘다(본 판·백업 모두 그대로).
+   */
+  function write(slot: number, data: SaveData, expect?: string | null): WriteResult {
     if (!okSlot(slot)) return { ok: false, reason: 'slot' };
     if (!st) return { ok: false, reason: 'unavailable' };
     let copy: SaveData;
@@ -371,9 +382,10 @@ export function createSaveStore(opt: StoreOptions) {
     const key = slotKey(slot);
     let cur: string | null;
     try { cur = st.getItem(key); } catch (e) { return { ok: false, reason: failOf(e) === 'unknown' ? 'unavailable' : failOf(e) }; }
+    if (expect !== undefined && stampOf(cur) !== expect) return { ok: false, reason: 'conflict' };
     const curOk = cur === null ? null : parse(cur);
     // 내용이 그대로면 쓰지 않는다: 같은 것을 두 번 써서 직전 판 백업을 밀어내지 않게
-    if (curOk && curOk.ok && curOk.from === schemaV && stable(curOk.data) === stable(copy)) return { ok: true, savedAt: curOk.savedAt, changed: false };
+    if (curOk && curOk.ok && curOk.from === schemaV && stable(curOk.data) === stable(copy)) return { ok: true, savedAt: curOk.savedAt, changed: false, stamp: stampOf(cur) };
     if (cur !== null && curOk && curOk.ok) put(backupKey(slot), cur); // 깨진 본 판으로 좋은 백업을 덮지 않는다. 백업을 못 써도 본 판은 쓴다
     const savedAt = now(), raw = seal(slot, copy, savedAt);
     const err = put(key, raw);
@@ -382,14 +394,14 @@ export function createSaveStore(opt: StoreOptions) {
       if (cur !== null && back !== cur) put(key, cur); // 되돌리기
       return { ok: false, reason: err || 'verify' };
     }
-    return { ok: true, savedAt, changed: true };
+    return { ok: true, savedAt, changed: true, stamp: stampOf(raw) };
   }
 
   /** 슬롯을 비운다 (본 판과 백업 모두). */
   function remove(slot: number): WriteResult {
     if (!okSlot(slot)) return { ok: false, reason: 'slot' };
     const err = del(slotKey(slot)) || del(backupKey(slot));
-    return err ? { ok: false, reason: err } : { ok: true, savedAt: now(), changed: true };
+    return err ? { ok: false, reason: err } : { ok: true, savedAt: now(), changed: true, stamp: null };
   }
 
   /** 세 슬롯의 요약. */
@@ -457,7 +469,7 @@ export function createSaveStore(opt: StoreOptions) {
   }
   function setActive(slot: number): void { if (okSlot(slot)) put(META_KEY, JSON.stringify({ active: slot })); }
 
-  return { read, write, remove, list, exportSlot, importText, importSlot, migrateLegacy, getActive, setActive, validate, parse };
+  return { read, write, stamp, remove, list, exportSlot, importText, importSlot, migrateLegacy, getActive, setActive, validate, parse };
 }
 
 /** createSaveStore 가 만드는 창구. */

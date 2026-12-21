@@ -40,7 +40,7 @@ export function menuTop(title: Loose, sub: Loose, band: Loose, bandH = 330) {
 export function relLine(id: string, x: number, y: number, align: CanvasTextAlign = 'left') { relLabel(id, x, y, { align }); }
 
 scenes.pick = {
-  keys: { Digit1: 'p0', Digit2: 'p1', Digit3: 'p2', Digit4: 'p3', KeyM: 'me', KeyS: 'shop' },
+  keys: { Digit1: 'p0', Digit2: 'p1', Digit3: 'p2', Digit4: 'p3', KeyE: 'me', KeyS: 'shop' },
   act(id: string) {
     if (id === 'me') { openMe('pick'); return; }
     if (id === 'shop') { openShop('pick'); return; }
@@ -101,7 +101,7 @@ scenes.pick = {
 
 let saidRef: Loose = null, saidAt = 0; // 마감 후: 아래 한마디가 바뀐 때 (살짝 올라오는 연출용)
 scenes.after = { // 마감 후: 누구와 시간을 보낼까
-  keys: { Digit1: 'k1', Digit2: 'k2', Digit3: 'k3', Digit4: 'k4', Digit5: 'k5', Digit6: 'k6', Digit7: 'k7', KeyN: 'no', Escape: 'back', KeyM: 'me', KeyS: 'shop' },
+  keys: { Digit1: 'k1', Digit2: 'k2', Digit3: 'k3', Digit4: 'k4', Digit5: 'k5', Digit6: 'k6', Digit7: 'k7', KeyN: 'no', Escape: 'back', KeyE: 'me', KeyS: 'shop' },
   act(id: string) {
     const a = G.state.after, sv = G.state.save, acts = afterActs();
     if (id[0] === 'k') { const x = acts[Number(id[1]) - 1]; if (!x) return; id = x.id; }

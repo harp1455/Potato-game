@@ -8,7 +8,9 @@ import { STORY } from './story';
 
 STORY.arc.gwangsik.push(
   // 막힘: 거절해 본 기억이 없으면 친밀이 안 쌓인다. 거절할 수 있는 판을 깔아 준다.
-  { id: 'gwangsik_q', slot: 'after', gate: 'blocked', once: true, when: '!flag:gs_refuse,!flag:gs_cant,!flag:gs_wait,!flag:gs_light', loc: 'street', place: '택시 승강장', nodes: [
+  //   once 가 아니다(2026-12-21): 택시비를 받으면 거절 기록이 하나도 없는 플레이어는 답 장면 문이 영영 안 열렸다. 막힘 문이 열려 있고
+  //   거절 기록(gs_refuse2 포함)이 없으면 6근무일마다 다시 나온다(민준 minjun_q 와 같은 간격). 기록이 하나라도 있으면 나오지 않는다.
+  { id: 'gwangsik_q', slot: 'after', gate: 'blocked', gapDays: 6, when: '!flag:gs_refuse,!flag:gs_cant,!flag:gs_wait,!flag:gs_light,!flag:gs_refuse2', loc: 'street', place: '택시 승강장', nodes: [
     { n: '마감 후 택시 승강장. 광식이 택시 한 대를 세워 놓고 뒷문을 열어 둔다. 미터기 옆에 만 원짜리 두 장이 끼워져 있다.' },
     { s: 'gwangsik', t: '기사님한테 미리 줬어. 집까지 이만 원이면 남아. 손익 맞췄어.', f: 'neutral' },
     { s: 'gwangsik', t: '오늘 네가 마감 대신 서 줬잖아. 그 값이야. 받으면 끝나는 거고.', f: 'neutral' },

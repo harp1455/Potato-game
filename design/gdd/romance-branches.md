@@ -117,7 +117,7 @@
 
 | id | slot | 조건 | 요지 | 선택 → 결과 | 기억 갈래 | 줄 |
 |---|---|---|---|---|---|---|
-| gwangsik_q | after | `!any(flag:gs_refuse,flag:gs_cant,flag:gs_wait,flag:gs_light)` | 광식이 주인공 대신 택시비를 계산해 두고 "손익 맞췄어" 한다. 거절할 수 있는 선택지가 있다(이게 친밀의 열쇠). 거절하면 표시 `gs_refuse2` | 받는다(ax trust1) / 돌려준다(ax close2, flag gs_refuse2) | - | 7 |
+| gwangsik_q | after | 막힘 문, `!any(flag:gs_refuse,flag:gs_cant,flag:gs_wait,flag:gs_light,flag:gs_refuse2)` (once 없음, `gapDays: 6`. 2026-12-21: 초안은 once 라 택시비를 받으면 거절 기록이 하나도 없는 플레이어는 답 문이 영영 안 열렸다. 이제 막힘 문이 열려 있고 거절 기록이 없으면 6근무일마다 다시 나오고, 기록이 하나라도 생기면 더 나오지 않는다. 이미 택시비를 받은 옛 저장도 본 날부터 6근무일 뒤에 다시 나온다) | 광식이 주인공 대신 택시비를 계산해 두고 "손익 맞췄어" 한다. 거절할 수 있는 선택지가 있다(이게 친밀의 열쇠). 거절하면 표시 `gs_refuse2` | 받는다(ax trust1) / 돌려준다(ax close2, flag gs_refuse2) | - | 7 |
 | gwangsik_ans | after | `trust>=16, close>=10, any(flag:gs_refuse,flag:gs_cant,flag:gs_wait,flag:gs_light,flag:gs_refuse2)` | 세단 안. 광식이 A4 한 장을 내민다: 주말 시간, 연락 횟수, 차는 내가, 비용은 내가. "제안서" 다. 주인공 얼굴을 보고 본인이 먼저 웃는다. "…또 이러네, 내가" | 받기: 종이를 접어 돌려준다 "조건 빼고요"(ax close2 heart2, dating) → 광식이 종이를 찢지 않고 안주머니에 넣는다 "이건 실패작 기념이야" / 보류(ax trust2, held) → "독촉 안 한다고 했지. 계산기 치우고 기다릴게" / 거절(ax trust1, friend) → "알았어. 거절은 받아." 짧게. 그리고 "손익 맞는 쪽으로 가. 내 계산은 틀린 적이 별로 없어" | `flag:gs_light`(정전 날), `flag:gs_glasses` | 20 |
 | gwangsik_d1 | weekend | - | 첫 데이트를 "예약 없이" 해 보기로 한 광식. 주인공이 고른 분식집에서 메뉴판을 사장처럼 분석하다가 떡볶이 국물에 넥타이를 담근다 | 계산은 반반(close) / 오늘은 내가(heart, 광식이 처음 얻어먹음) | `flag:treated_by_gwangsik` | 18 |
 | gwangsik_d2 | after | `since>=3` | 윤정태 매니저(지문 인물)가 광식에게 그릴 마감을 지시. 주인공 앞이라 체면 때문에 버틸 뻔하다가 "네, 매니저님" 하고 들어간다. 관철이 그걸 보고 웃는다(cast gwangsik·gwancheol) | 수고했다고 말한다 / 모른 척 그릴 같이 닦는다 | `flag:gs_cant`(이야기 6) | 12 |
