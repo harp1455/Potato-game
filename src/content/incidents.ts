@@ -390,7 +390,7 @@ const incidents: Loose = {
     ],
     hud: '그릴 고장',
     choices: REPAIR_CHOICES,
-    say: { seongdo: '어, 불이 왜 안 붙죠? 저 기계는 좀 약한데요…', minjun: '점화기예요. 가스는 나와요.', gwangsik: '기사 불러요. 시간이 돈입니다.', gwancheol: '손님, 패티가 조금 늦어요. 죄송해요.' },
+    say: { seongdo: '어, 불이 왜 안 붙죠? 제가 기계엔 좀 약해요…', minjun: '점화기예요. 가스는 나와요.', gwangsik: '기사 불러요. 시간이 돈입니다.', gwancheol: '손님, 패티가 조금 늦어요. 죄송해요.' },
     handoff: { seongdo: '해, 해 볼게요! 설명서 어디 있죠?', minjun: '…비켜 봐요. 금방 해요.', gwangsik: '기사 불렀어요. 제 카드로요.', gwancheol: '이런 건 좀 만져 봤어요. 줘 봐요.' },
     done: { seongdo: '붙었다! 저 방금 좀 멋있었죠?', minjun: '됐어요. 패티 올리세요.', gwangsik: '됐답니다. 영수증은 제가 챙겨요.', gwancheol: '불 올라왔어요. 손 조심해요.' },
     selfDone: '그릴에 다시 불이 붙었어요. 점화기가 손에 조금 익었어요.',
@@ -468,7 +468,7 @@ const incidents: Loose = {
       seongdo: '성도의 메시지. "후배가 대회장에서 쥐가 났대요! 응급 지원 다녀올게요. 내일 두 배로 뛸게요!"',
       minjun: '민준의 메시지. "열 남. 38.2. 내일 감." 삼 분 뒤에 한 줄이 더 온다. "미안."',
       gwangsik: '광식의 메시지. "세무서. 가게 정리 서류가 하나 남았어. 오늘 빈 만큼은 내가 메울게."',
-      gwancheol: '관철의 메시지. "아들 이사 날인데 용달이 펑크를 냈어요. 미안해요, 짐만 나르고 내일 갈게요."',
+      gwancheol: '관철의 메시지. "집에 물이 새요. 아래층까지 샜대요. 미안해요, 배관만 보고 내일 갈게요."',
     },
     solo: {
       daeheon: '혼자예요? 배달 쪽은 제가 다 칠게요!',
@@ -504,7 +504,7 @@ const incidents: Loose = {
       ],
       gwancheol: [
         { n: '관철이 평소보다 삼십 분 일찍 나와 있다. 홀 의자가 벌써 다 내려져 있다.' },
-        { s: 'gwancheol', t: '어제 미안했어요. 짐은 다 날랐어요. 아들이 냉장고를 혼자 들겠다고 해서 말리느라 혼났네요.', f: 'smile' },
+        { s: 'gwancheol', t: '어제 미안했어요. 물은 잡았어요. 아래층 어르신이 괜찮다고 하셔서, 반찬만 두 통 드리고 왔네요.', f: 'smile' },
         { s: 'gwancheol', t: '대신 나온 분한테는 제가 따로 커피 샀어요. {name} 씨도 한 잔 받아요.', f: 'smile', ifnot: 'inc_absent_solo' },
         { n: '관철이 보자기에 싼 반찬통을 내민다. 아직 따뜻하다.', if: 'inc_absent_solo' },
         { s: 'gwancheol', t: '혼자 했다는 얘기 듣고 잠이 안 와서요. 장조림이에요. 밥은 크루룸 밥솥에 해 놨어요.', f: 'shy', if: 'inc_absent_solo' },
@@ -884,7 +884,7 @@ const growth: Loose = {
     },
     gwancheol: {
       favorite: [
-        { s: 'gwancheol', t: '유자차네요. 이거 제가 겨울마다 사 마시는 건데… 어떻게 알았어요?', f: 'surprised' },
+        { s: 'gwancheol', t: '유자차네요. 겨울마다 제가 담그는데, 올해 건 벌써 떨어졌거든요. 어떻게 알았어요?', f: 'surprised' },
         { s: 'gwancheol', t: '첫 잔은 같이 마셔요. 물 올려놓을게요.', f: 'happy' },
       ],
       liked: [{ s: 'gwancheol', t: '이런 걸 다 챙겨 줘요. 집에 두고 잘 쓸게요.', f: 'smile' }],

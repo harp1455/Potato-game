@@ -40,7 +40,7 @@ STORY.arc.minjun.push(
     { s: 'minjun', t: '부록 다 했어. 작은 약속. 지켰고.', f: 'neutral', alt: [
       { when: 'partner=other', t: '{partner과} 사귄다며. 들었어.' },
       { when: 'route=held', t: '부록 "기다리기" 다 읽었어. 두 번. 매일 체크했어.' } ] },
-    { s: 'minjun', t: '그래서 오늘은 정식으로 할 거야. 10장. "사귀자는 말은 정식으로."', f: 'neutral', alt: [
+    { s: 'minjun', t: '그래서 오늘은 제대로 할 거야. 10장 첫 줄. "사귀자는 말은 정식으로."', f: 'neutral', alt: [
       { when: 'partner=other', t: '그래도 하나는 정식으로 하고 싶어. 끝맺음.' },
       { when: 'route=held', t: '그날 대답 미뤄 달라고 했잖아. 오늘 다시 물어볼게. 정식으로.' } ] },
     { n: '민준이 행주를 개어 놓고 {name} 앞에 선다. 입을 연다.' },
@@ -48,7 +48,7 @@ STORY.arc.minjun.push(
     { s: 'minjun', t: '…청소하느라 돌려놨었지. 다시.', f: 'neutral' },
     { n: '두 번째로 입을 연다. 이번엔 픽업대 벨이 연달아 울린다. 마감 뒤에 들어온 주문 취소 알림이다.' },
     { s: 'minjun', t: '…다시.', f: 'annoyed' },
-    { s: 'daeheon', t: '하민준! 너 헬멧 두고 갔다! …어? 둘이 뭐 해? 아냐, 나 아무것도 못 봤어! 간다!', f: 'surprised' },
+    { s: 'daeheon', t: '하민준! 너 이어폰 두고 갔다! …어? 둘이 뭐 해? 아냐, 나 아무것도 못 봤어! 간다!', f: 'surprised' },
     { n: '뒷문이 쾅 닫히고 바이크 소리가 멀어진다. 그릴 앞에 다시 둘이다.' },
     { s: 'minjun', t: '…조건 맞추는 거, 이번에도 망했네.', f: 'neutral' },
     { s: 'minjun', t: '전에 질투는 7장이라고 했지. 그 장 다 읽었어. 다음 장도 너랑 읽고 싶어.', f: 'shy', when: 'flag:mj_jealous,partner=none,route!=held' },
@@ -122,7 +122,7 @@ STORY.arc.minjun.push(
 
   // 근무 중 숨김: 직원 식사 패티 두 장 (cast 민준·광식)
   { id: 'minjun_rd2', slot: 'before', when: 'route=dating,since>=3', once: true, cast: ['minjun', 'gwangsik'], loc: 'grill', place: '그릴 앞', nodes: [
-    { n: '출근 전, 그릴 앞. 직원 식사 시간이다. 민준이 버거 세 개를 굽는다. 패티는 네 장.' },
+    { n: '출근 전, 그릴 앞. 직원 식사 시간이다. 민준이 버거 세 개를 만든다. 패티는 세 장.' },
     { n: '광식 앞에 하나, 민준 자리에 하나. {name} 앞에 놓인 버거만 높이가 다르다.' },
     { s: 'minjun', t: '먹어. 식기 전에.', f: 'neutral' },
     { s: 'gwangsik', t: '민준아.', f: 'neutral' },
@@ -156,8 +156,8 @@ STORY.arc.minjun.push(
 
   // 갈등: 쉬는 날 메시지 열두 개, 그 뒤 하루 종일 단답
   { id: 'minjun_rd3', slot: 'after', gate: 'conflict', when: 'route=dating,seen:minjun_rd2', once: true, loc: 'alley', place: '뒷문 골목', nodes: [
-    { n: '마감 후 뒷문 골목. 오늘 민준의 말은 전부 한두 글자였다. "네." "응." "알았어."' },
-    { n: '{name}의 폰에는 어제 쉬는 날 온 메시지가 열두 개 쌓여 있다. 오후 두 시부터 밤 열한 시까지. 마지막은 "자?"' },
+    { n: '마감 후 뒷문 골목. 오늘 민준의 말은 전부 한두 글자였다. "네." "응." "그래."' },
+    { n: '{name}의 폰에는 지난 쉬는 날 온 메시지가 열두 개 쌓여 있다. 오후 두 시부터 밤 열한 시까지. 마지막은 "자?"' },
     { s: 'minjun', t: '…봤어?', f: 'neutral' },
     { s: 'minjun', t: '바빴던 거 알아. 쉬는 날이었잖아. 쉬라고 있는 날.', f: 'neutral' },
     { s: 'minjun', t: '근데 세 시간 넘으니까 셀 수밖에 없었어. 열두 개.', f: 'neutral' },
@@ -179,7 +179,7 @@ STORY.arc.minjun.push(
     ] },
     { s: 'minjun', t: '나 원래 이런 거 안 했어. 연락 기다리는 거.', f: 'neutral' },
     { s: 'minjun', t: '전엔 다음 날 보면 됐어. 아무도 안 기다렸고, 아무도 날 안 기다렸어.', f: 'neutral' },
-    { s: 'minjun', t: '사과문 쓸 때 네가 한마디만 더 붙이라고 했잖아. 어제 그걸 못 했어. "보고 싶어" 그 한마디.', f: 'shy', when: 'flag:mj_onemore' },
+    { s: 'minjun', t: '사과문 쓸 때 네가 한마디만 더 붙이라고 했잖아. 열두 번 보내면서 그걸 못 했어. "보고 싶어" 그 한마디.', f: 'shy', when: 'flag:mj_onemore' },
     { n: '민준이 벽에 등을 기댄다. 기름 냄새 밴 소매로 얼굴을 한 번 문지른다.' },
     { c: [
       { t: '저도 보고 싶었어요.', aff: 2, ax: { heart: 2 }, then: [
@@ -289,7 +289,7 @@ STORY.arc.minjun.push(
     { n: '초록불이 깜빡이다 꺼진다. 둘은 그대로 서 있다. 차들이 지나간다.' },
     { c: [
       { t: '그날도 이렇게 보냈죠.', aff: 1, ax: { heart: 1 }, then: [
-        { s: 'minjun', t: '응. 그날은 두 번. 오늘은 한 번만. 지각하면 안 돼.', f: 'smile' } ] },
+        { s: 'minjun', t: '응. 그날은 오래 보냈지. 오늘은 한 번만. 지각하면 안 돼.', f: 'smile' } ] },
       { t: '왜 보내요?', aff: 1, ax: { close: 1 }, then: [
         { s: 'minjun', t: '…그냥. 들어가면 너랑 존댓말 해야 되잖아. 그 전에.', f: 'shy' } ] },
     ] },

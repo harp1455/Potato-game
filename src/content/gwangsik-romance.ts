@@ -98,7 +98,7 @@ STORY.arc.gwangsik.push(
     { n: '광식이 시동을 건다. 라디오에서 교통 정보가 흘러나온다.', alt: [
       { when: 'partner=other', n: '광식이 운전석 문을 연다. 타기 전에 한 번 돌아본다.' } ] },
     { s: 'gwangsik', t: '집까지 데려다줄게. 대답이랑 상관없이 원래 가는 길이야.', f: 'neutral', alt: [
-      { when: 'partner=other', t: '내일 오픈이지. 늦지 마. 그건 동료로서 하는 말이야.' } ] },
+      { when: 'partner=other', t: '다음 출근 때 늦지 마. 그건 동료로서 하는 말이야.' } ] },
   ], bonus: [
     { s: 'gwangsik', t: '평가 A였지. 오늘은 그 얘기 할 틈이 없었네.', f: 'neutral' },
     { s: 'gwangsik', t: '…잘했어. 이건 조건 없이 하는 칭찬이야.', f: 'smile' },
@@ -107,7 +107,7 @@ STORY.arc.gwangsik.push(
   // 사귄 첫 주말: 예약 없는 첫 데이트. 분식집 메뉴판을 사장처럼 읽다가 넥타이를 국물에.
   { id: 'gwangsik_rd1', slot: 'weekend', when: 'route=dating', once: true, loc: 'cafe', place: '시장 분식집', nodes: [
     { n: '쉬는 날 낮, 시장 골목 분식집. 광식이 넥타이까지 매고 나타났다. 예약 없이 가 보자고 한 건 광식이다.' },
-    { s: 'gwangsik', t: '예약 안 하고 식당 들어가는 거, 이십 년 만이야. 자리 없으면 어떡해.', f: 'neutral' },
+    { s: 'gwangsik', t: '예약 안 하고 식당 들어가는 건 아직도 어색해. 자리 없으면 어떡해.', f: 'neutral' },
     { n: '자리는 많다. 테이블 넷에 손님은 둘뿐이다. 광식이 벽에 붙은 메뉴판을 위에서부터 읽는다.' },
     { s: 'gwangsik', t: '떡볶이 사천 원, 순대 오천 원. 이 동네 월세면 하루 백 그릇은 팔아야 남아.', f: 'neutral' },
     { s: 'gwangsik', t: '튀김은 미리 튀겨 놨다가 한 번 더 튀기네. 회전율 좋겠다.', f: 'smile' },
@@ -291,7 +291,7 @@ STORY.arc.gwangsik.push(
         { s: 'gwangsik', t: '아니. 신경 쓰이는 건 따로 있어.', f: 'neutral' },
         { s: 'gwangsik', t: '네가 신경 쓸까 봐. 그건 계산이 안 돼서.', f: 'shy' } ] },
     ] },
-    { s: 'gwangsik', t: '관철 씨랑 민준이한테도 말할 거야. 가게 얘기도, 너 얘기도. 숨기면 또 예전처럼 돼.', f: 'neutral' },
+    { s: 'gwangsik', t: '관철 씨랑 민준이한테는 내 입으로 제대로 말할 거야. 가게 얘기도, 너 얘기도. 숨기면 또 예전처럼 돼.', f: 'neutral' },
     { s: 'gwangsik', t: '관철 씨는 울 거야. 민준이는 안 울고 패티를 한 장 더 굽겠지.', f: 'smile' },
     { s: 'gwangsik', t: '회식 때 네가 내 옆에 앉았지. 관철 씨는 그날부터 눈치챘대. 나만 몰랐어.', f: 'neutral', if: 'hoesik_sat_gwangsik' },
     { c: [
@@ -381,16 +381,16 @@ STORY.arc.gwangsik.push(
 
   // 거절 다음 날: 평소 그대로의 "신입. 계산대." 커피 두 잔 중 하나는 관철 것.
   { id: 'gwangsik_f1', slot: 'before', when: 'route=friend', once: true, loc: 'counter', place: '출근 전 계산대', nodes: [
-    { n: '출근 전 계산대. 광식이 포스기를 켜 놓고 동전을 세고 있다. 어제 일은 없었던 것처럼 손이 빠르다.' },
+    { n: '출근 전 계산대. 광식이 포스기를 켜 놓고 동전을 세고 있다. 아무 일 없었던 것처럼 손이 빠르다.' },
     { s: 'gwangsik', t: '신입. 계산대.', f: 'neutral' },
     { n: '그 말이 끝이다. 광식은 동전을 마저 센다. 백 원짜리 탑이 하나 올라간다.' },
     { s: 'gwangsik', t: '…오늘도 잘 부탁한다는 소리야. 그것도 못 알아들으면 곤란해.', f: 'neutral' },
     { n: '계산대 옆에 커피가 두 잔 놓여 있다. 광식이 한 잔을 {name} 쪽으로 민다.' },
     { s: 'gwangsik', t: '네 거. 하나는 관철 씨 거야. 두 잔 다 너 주는 거 아니야.', f: 'neutral' },
-    { s: 'gwangsik', t: '어제 일로 커피 두 잔 사면 그게 더 이상하잖아. 손익은 맞췄어.', f: 'neutral', alt: [
+    { s: 'gwangsik', t: '그날 일로 커피 두 잔 사면 그게 더 이상하잖아. 손익은 맞췄어.', f: 'neutral', alt: [
       { when: 'partner=other', t: '{partner}한테 눈치 보일 짓은 안 해. 손익은 맞췄어.' } ] },
     { s: 'gwangsik', t: '거절도 받는다고 했지. 받았어. 생각보다 깔끔하더라.', f: 'smile', alt: [
-      { when: 'partner=other', t: '어제 얘기는 끝난 거야. 생각보다 깔끔하더라.' } ] },
+      { when: 'partner=other', t: '그 얘기는 끝난 거야. 생각보다 깔끔하더라.' } ] },
     { c: [
       { t: '잘 마실게요.', aff: 1, ax: { trust: 1 }, then: [
         { s: 'gwangsik', t: '응. 식기 전에 마셔. 아깝잖아.', f: 'neutral' } ] },
