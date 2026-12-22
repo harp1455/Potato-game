@@ -36,7 +36,7 @@ class MemStorage implements StorageLike {
 function blank(name: string): SaveData {
   const zero = () => Object.fromEntries(CREW.map(k => [k, 0]));
   return { v: SCHEMA_V, name: name || '신입', week: 1, day: 1, aff: zero(), count: zero(), seen: zero(), dates: {}, flags: {}, grades: [],
-    sales: 0, total: 0, stamina: STAMINA_START, daily: {}, before: {}, weekend: {}, ...blankGrowth(PROGRESSION, RIDERS, SEED), ...blankBondSave(zero(), BOND_CFG) };
+    sales: 0, total: 0, stamina: STAMINA_START, closing: null, daily: {}, before: {}, weekend: {}, ...blankGrowth(PROGRESSION, RIDERS, SEED), ...blankBondSave(zero(), BOND_CFG) };
 }
 /** v4 가 쓰던 모양의 저장 (성장 필드가 없다). */
 function v4Save(name = '감자', week = 3, day = 2): Record<string, unknown> {
