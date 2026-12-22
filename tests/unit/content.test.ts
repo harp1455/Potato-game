@@ -33,6 +33,17 @@ describe('대본 검사: 실제 대본', () => {
   });
 });
 
+describe('화면 문구의 조사', () => {
+  it('이름이 들어가는 자리 뒤에 조사를 박아 두지 않는다 (부르는 쪽이 pp · ppRo 로 받침에 맞춘다)', () => {
+    const bad: string[] = [], walk = (x: unknown, at: string) => {
+      if (typeof x === 'string') { if (/\{(name|station|who|partner|rider)\}(은|는|이|가|을|를|과|와|로|으로|예요|이에요)(?![가-힣])/.test(x)) bad.push(`${at}: ${x}`); }
+      else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) walk(v, `${at}.${k}`);
+    };
+    walk((STORY as { growthUi: unknown }).growthUi, 'growthUi');
+    expect(bad).toEqual([]);
+  });
+});
+
 describe('대본 검사: 어긋난 대본을 잡는다', () => {
   it('모르는 화자', () => {
     const r = broken(s => { s.events[WHO][LAST].nodes.find(n => n.s)!.s = 'nobody'; });

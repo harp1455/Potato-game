@@ -15,6 +15,8 @@ import { GRADE_COLOR, isOpen, shiftOf } from '../shop/calendar';
 import { BURGERS, ITEMS, JOB_NAMES, TT, ingName, chooseIncident, coneDrop, conePos, demand, doHelp, goalNow, gradeOfDay, hintFor, inPeak, itemName, itemOpen, openPopup, rating, ready, recOf, runs, serve, serveAll, tapIngredient, tapStation, updateDay, useSpecialty } from '../shop/day';
 import { GU, INCIDENTS, SHOP, fmt, incDef, incInfo, incSay } from '../shop/growth';
 import { gearEffect } from '../game/economy';
+import { gainAff } from '../game/bond';
+import { bondCfg, bsave } from '../relationship/bonds';
 import { uiScrim } from '../render/art';
 import { popEnd, popIn } from '../render/widgets';
 import { btn, drawChibiLive, drawPortrait, enter, enterEnd, motionK, popScale, relMark, rollNum, rollSet, staminaRow, uiBtn, uiIconBtn, uiPill } from '../render/widgets';
@@ -46,7 +48,7 @@ scenes.play = {
     else if (id === 'chat0' || id === 'chat1') {
       if (!d.chat || !d.partner) return;
       const [, aff, reply] = d.chat.a[Number(id[4])];
-      G.state.save.aff[d.partner] += aff; d.bubble = { text: reply, t: 4, age: 0 }; d.chat = null;
+      gainAff(bsave(), d.partner, aff, 'chat', bondCfg()); d.bubble = { text: reply, t: 4, age: 0 }; d.chat = null;
       burst('heart', 62, 690, 3 + aff * 2, { g: -120, up: 140 }); floatText(`호감도 +${aff}`, 200, 640, C.pink); sfx.love();
     }
     else if (id === 'trash') tapIngredient(d, 'trash');

@@ -20,6 +20,8 @@ import { emptyTally, shiftDef } from '../game/progression';
 import { riderStyle, specialtyCharges, specialtyEffect, teamworkBonus, teamworkLevel } from '../game/crewskills';
 import { goalProgress } from '../game/goals';
 import { rotate } from '../game/bond';
+import { syncDay } from '../narrative/arc';
+import { persist } from '../save/save';
 import { gearEffect } from '../game/economy';
 import type { Mod, StationId } from '../game/growth-types';
 import { CREW_SKILLS, DIFFICULTY, GROWTH, GU, INCIDENTS, PROGRESSION, SHOP, applyOutcome, dayOver, fmt, pp, incDef, incInfo, incSay, openList, perk, plainTune, recordIncident, riderLine, shiftOfDay, startMods, takeShiftExtra, todayPlan } from './growth';
@@ -264,7 +266,7 @@ export function tapIngredient(d: Loose, what: Loose) {
 }
 export function tapStation(d: Loose, what: Loose) {
   const who = d.partner ? STORY.crew[d.partner].name : '';
-  if (d.down && d.down.station === what) return note(d, fmt(GU().play.down, { station: GU().stationJosa[what] }), 'bad'); // 고장 난 구역은 수리가 끝날 때까지 못 쓴다
+  if (d.down && d.down.station === what) return note(d, fmt(GU().play.down, { station: pp(GU().stationJosa[what], '은', '는') }), 'bad'); // 고장 난 구역은 수리가 끝날 때까지 못 쓴다
   if (what === 'grill') {
     if (runs(d, 'patty')) return note(d, `그릴은 ${who} 담당이에요`);
     if (d.grill > 0) { if (d.queue.grill < d.pk.gq) { d.queue.grill++; note(d, GU().play.queued); sfx.tap(); } return; } // 그릴 Lv2 '패티 미리 올리기'
@@ -292,7 +294,7 @@ export function openPopup(d: Loose, which: Loose) {
   if (which === 'cone') {
     if (!isOpen('cone')) return note(d, `콘 기계는 ${tune.dayCone}일차에 열려요`);
     if (runs(d, 'cone')) return note(d, `콘은 ${STORY.crew[d.partner].name} 담당이에요`);
-    if (d.down && d.down.station === 'cone') return note(d, fmt(GU().play.down, { station: GU().stationJosa.cone }), 'bad');
+    if (d.down && d.down.station === 'cone') return note(d, fmt(GU().play.down, { station: pp(GU().stationJosa.cone, '은', '는') }), 'bad');
   }
   if (d.popup === which) { d.popup = null; return; }
   d.popup = which; d.popT = 0; sfx.tap();
@@ -483,7 +485,7 @@ export function updateDay(d: Loose, dt: number) {
   if (d.big && d.big.left > 0 && !peak && d.time >= tune.peak1Start + d.peakLen && d.time < d.len) spawnBig(d);
   if (d.spec.t > 0) d.spec.t -= dt;
   if (d.freeze > 0) d.freeze -= dt;
-  if (d.down && d.down.t > 0) { d.down.t -= dt; if (d.down.t <= 0) { const st = d.down.station, self = d.down.by === 'self'; d.down = null; note(d, (self && d.inc && incSay(d.inc.id, 'selfDone', null)) || fmt(GU().play.repaired, { station: GU().stationJosa[st] }), 'good'); if (d.inc) sayText(d, incSay(d.inc.id, 'done', d.partner)); sfx.ready(); } } // 직접 고쳤으면 그 지문
+  if (d.down && d.down.t > 0) { d.down.t -= dt; if (d.down.t <= 0) { const st = d.down.station, self = d.down.by === 'self'; d.down = null; note(d, (self && d.inc && incSay(d.inc.id, 'selfDone', null)) || fmt(GU().play.repaired, { station: pp(GU().stationJosa[st], '을', '를') }), 'good'); if (d.inc) sayText(d, incSay(d.inc.id, 'done', d.partner)); sfx.ready(); } } // 직접 고쳤으면 그 지문
   const block: string[] | null = d.down ? BLOCKS[d.down.station] : null, sp = specNow(d), sdt = dt / (sp && sp.cookMul ? sp.cookMul : 1);
   // 손님
   if (d.time < d.len && !d.practice) { // 연습 손님은 단계가 부른다
@@ -576,6 +578,10 @@ function finishDay(d: Loose) {
   for (const f of r.report.flags) sv.flags[f] = true;
   Object.assign(G.state.sum, { growth: r.report, xp0, plan, len: d.shift, wage: PROGRESSION.ranks[sv.rank].wage, hours: shiftDef(d.shift, PROGRESSION).hours, incident: def && happened && def.timing !== 'after' ? def.id : null, inspect, after: d.partner ? relIdx(sv.aff[d.partner]) : 0 });
   void DIFFICULTY;
+  syncDay(d.partner || null, d.rider || null); // 근무에서 오른 호감도는 여기서 축에 나눈다: 저녁에 누구를 고르든 같은 축으로 간다 (relationships.md 3.2)
+  // 정산까지의 하루를 바로 저장한다. 퇴근 후 장면을 끝내기 전에 앱을 닫으면 마감 후 화면에서 이어진다 (vn.ts resumeClosing)
+  sv.closing = { day: totalDay(sv), partner: d.partner || null, rider: d.rider || null, grade, len: d.shift };
+  persist();
   events.push('dayend:' + grade);
   G.scene = 'settle';
 }

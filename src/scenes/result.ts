@@ -214,8 +214,8 @@ scenes.results = { // 주간 평가: 한 주가 끝날 때마다 나오고, 다�
     enter(stagger(8));
     uiCard(24, 842, 672, 150);
     if (top) {
-      drawPortrait(top, 'smile', 40, 858, 118, 118, null, { shadow: 0, r: R.md });
-      const lines = wrap(fill(STORY.crew[top].weekly[relIdx(sv.aff[top])]), 490, FS.md).slice(0, 3);
+      const w = A.weeklyOf(top), lines = wrap(fill(w.text), 490, FS.md).slice(0, 3);
+      drawPortrait(top, w.face, 40, 858, 118, 118, null, { shadow: 0, r: R.md });
       lines.forEach((l, j) => text(l, 178, 918 + (j - (lines.length - 1) / 2) * 34, FS.md, UI.ink, 'left'));
     } else text('이번 주에는 같이 근무한 크루가 없어요', 360, 917, FS.sm, UI.ink2);
     enterEnd();

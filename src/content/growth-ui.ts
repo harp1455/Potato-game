@@ -22,14 +22,14 @@ STORY.growthUi = {
     reward: { wallet: '{won}', xp: '{station} 경험치 +{n}', aff: '파트너 호감도 +{n}' }, fresh: '새로 생겼어요',
     needUnlock: '{rank}부터', needGear: '{gear}이 있으면', needWallet: '{won} 필요', needPartner: '파트너가 있으면',
     plan: '매장 재량', planTitle: '매장 재량', focus: '이번 주 중점', focusSet: '이번 주 중점 · {name}', focusLock: '월요일에 다시 정해요', focusNone: '아직 안 정했어요',
-    rider: '오늘의 라이더', riderSwap: '{name}로 바꾸기', riderBack: '{name}로 되돌리기', riderLeft: '이번 주 {n}번 남았어요', riderNone: '이번 주엔 다 바꿨어요', riderFixed: '오늘은 바꿀 수 없어요',
+    rider: '오늘의 라이더', riderSwap: '{name} 바꾸기', riderBack: '{name} 되돌리기', riderLeft: '이번 주 {n}번 남았어요', riderNone: '이번 주엔 다 바꿨어요', riderFixed: '오늘은 바꿀 수 없어요',
     after: '마감 뒤', close: '닫기',
   },
   pick: { absent: '오늘 결근', rest: '오늘은 쉬어요', teamwork: ' · 호흡 {n}' },
   play: {
     spec: '특기', specN: '특기 {n}', specNone: '오늘은 특기를 다 썼어요', specOff: '지금은 특기를 쓸 수 없어요', solo: '혼자 근무', soloSub: '오늘은 혼자서 해요',
-    goal: '목표 {now}/{need}', goalMax: '목표 유지 중', goalDone: '목표 달성', repairing: '수리 중 {n}초', broken: '고장! 수리 대기', down: '{station}는 수리 중이에요',
-    repaired: '{station}를 다시 쓸 수 있어요', forgive: '이번 한 번은 넘어가요', undo: '맨 위 재료를 뺐어요', undoNone: '되돌리기를 다 썼어요',
+    goal: '목표 {now}/{need}', goalMax: '목표 유지 중', goalDone: '목표 달성', repairing: '수리 중 {n}초', broken: '고장! 수리 대기', down: '{station} 수리 중이에요',
+    repaired: '{station} 다시 쓸 수 있어요', forgive: '이번 한 번은 넘어가요', undo: '맨 위 재료를 뺐어요', undoNone: '되돌리기를 다 썼어요',
     recheck: '레시피와 달라요. 한 번 더 확인해 보세요', again: '한 번 더', againNone: '지금은 다시 쌓을 수 없어요', caught: '떨어지기 전에 다시 잡았어요',
     burnSoon: '감자튀김이 곧 타요!', queued: '다음 것을 예약했어요', serveAll: '모두 내기', express: '급행 팁 +{won}', bundle: '묶음 팁 +{won}',
     group: '단체', groupIn: '단체 주문이 들어왔어요', groupLeft: '단체 손님이 다음에 온대요', away: '{name} 자리 비움', back: '{name} 돌아왔어요',
@@ -47,7 +47,7 @@ STORY.growthUi = {
     wallet: '지갑 {a} → {b}', review: '승진 심사 · {rank}', workPts: '누적 근무', gradeAvg: '이번 주 평가', mastery: '숙련도 합', days: '{a} / {b}일', avg: '평균 {a} / {b} 이상',
     stamp: '승진', fail: '다음 주에 다시 봐요', relief: '점장님이 이번엔 조금 봐줬어요', top: '{rank}이에요. 이번 주도 수고했어요', bonus: '승진 축하금 +{won}',
     unlock: '새 재량 · {name}', ok: '확인',
-    promoPlace: '크루룸', promoBoss: '점장님이 새 명찰을 건넸다. "{name} 씨, 오늘부터 {rank}예요. 수고했어요."', promoCheer: '{name} 박수를 쳐 줬다.',
+    promoPlace: '크루룸', promoBoss: '점장님이 새 명찰을 건넸다. "{name} 씨, 오늘부터 {rank}. 수고했어요."', promoCheer: '{name} 박수를 쳐 줬다.',
   },
   me: {
     title: '내 정보', tabs: ['나', '숙련', '크루'], back: '돌아가기', wage: '시급 {won}', workDays: '누적 근무 {n}일', titleOf: '칭호 · {name}', noTitle: '칭호는 아직 없어요',
@@ -70,8 +70,8 @@ STORY.growthUi = {
 };
 
 // 사건의 안내 요약: src/content/incidents.ts 에 그 키가 없을 때만 쓴다. title = 제목, notice = 안내, hud = 영업 화면 태그, choices = 선택지의 글자와 결과 한 줄.
-const BREAK = (what: string) => ({
-  title: `${what}가 멈췄어요`, notice: `${what}가 갑자기 멈췄어요. 고칠 때까지 그 메뉴를 기다리는 손님은 더 기다려 줘요.`, hud: `${what} 고장`,
+const BREAK = (what: string, name: string) => ({ // what = 조사를 붙인 이름, name = 이름
+  title: `${what} 멈췄어요`, notice: `${what} 갑자기 멈췄어요. 고칠 때까지 그 메뉴를 기다리는 손님은 더 기다려 줘요.`, hud: `${name} 고장`,
   choices: { self: { label: '직접 고친다', result: '직접 고치기 시작했어요' }, partner: { label: '파트너에게 부탁한다', result: '파트너가 고치러 갔어요' }, tech: { label: '수리 기사를 부른다', result: '수리 기사를 불렀어요' } },
 });
 const JINSANG = (title: string, notice: string) => ({
@@ -79,7 +79,7 @@ const JINSANG = (title: string, notice: string) => ({
   choices: { polite: { label: '끝까지 정중하게', result: '정중하게 응대했어요' }, handoff: { label: '파트너에게 넘긴다', result: '파트너가 대신 응대했어요' }, firm: { label: '단호하게 말한다', result: '단호하게 말씀드렸어요' } },
 });
 STORY.growthUi.incFallback = {
-  break_grill: BREAK('그릴'), break_fry: BREAK('프라이어'), break_drink: BREAK('음료 기계'), break_cone: BREAK('콘 기계'),
+  break_grill: BREAK('그릴이', '그릴'), break_fry: BREAK('프라이어가', '프라이어'), break_drink: BREAK('음료 기계가', '음료 기계'), break_cone: BREAK('콘 기계가', '콘 기계'),
   equip_replace: { title: '장비 교체 건의', notice: '같은 장비가 또 고장 났어요. 새것으로 바꾸자고 할까요?', hud: '장비 교체',
     choices: { sign: { label: '교체를 결재한다', result: '새 장비가 들어와요' }, ask: { label: '점장님께 건의한다', result: '점장님께 말씀드렸어요' }, later: { label: '다음에 한다', result: '이번엔 넘어가요' } } },
   absent: { title: '크루 한 명이 결근해요', notice: '오늘 한 명이 못 나온대요. 다른 크루와 일하거나 혼자 해 볼 수 있어요.', hud: '결근',

@@ -76,6 +76,15 @@ describe('왕복', () => {
     expect(env.savedAt).toBeGreaterThan(T0);
     expect(env.checksum).toBe(checksumOf(env.v, env.slot, env.savedAt, env.data));
   });
+  it('정산까지 저장한 하루(closing)도 그대로 읽고, 모양이 틀리면 거른다', () => {
+    const { store } = setup(), s = played(), closing = { day: 12, partner: 'seongdo', rider: 'daeheon', grade: 'A', len: 'normal' as const, request: { id: 'seongdo', type: 'coffee' } };
+    s.closing = closing;
+    expect(store.write(1, s)).toMatchObject({ ok: true });
+    const r = store.read(1);
+    expect(r.status === 'ok' && r.data.closing).toEqual(closing);
+    for (const bad of [{ ...closing, partner: 'nobody' }, { ...closing, len: 'long' }, { ...closing, day: '12' }, { ...closing, request: { id: 'x', type: 'coffee' } }, 'oops'])
+      expect(store.write(1, { ...s, closing: bad as never })).toMatchObject({ ok: false, reason: 'invalid' });
+  });
   it('빈 슬롯은 empty', () => {
     expect(setup().store.read(1)).toEqual({ status: 'empty' });
   });

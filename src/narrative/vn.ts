@@ -168,6 +168,7 @@ export function startDate(id: string, type: Loose, byMe: Loose) { // 퇴근 후 
   const covered = dateCost(type, !!byMe, sv.wallet, SHOP.dateCost).covered, tr = STORY.growth && STORY.growth.date && STORY.growth.date.treated && STORY.growth.date.treated[id];
   const arc = A.pickArc(id, 'date:' + type); // 사귀는 사이의 첫 약속 같은 연애 길 장면이 이 약속 자리에 있으면 그것
   const body = first ? D.nodes : [{ n: fmt(GU().noRepeat.date, { name: pp(cr.name, '과', '와'), type: tname }) }]; // 같은 약속은 두 번째부터 대본을 다시 틀지 않는다
+  BD.pickedOther(bsave(), id, [G.state.sum.partner, G.state.sum.rider].filter(Boolean), bToday(), bondCfg()); // 연인이 근무한 날 다른 크루와 약속을 갔다 (3.6)
   const ev = arc ? { ...arc, nodes: pre.concat(arc.nodes) } : { id: 'date_' + id + '_' + type, loc: D.loc, place: D.place, nodes: pre.concat(body, covered && Array.isArray(tr) ? tr : []) }; // 내 지갑이 모자라 그 크루가 낸 날은 마지막에 그 한마디
   G.state.bondNotes = A.keepPromises('date', id, type); G.state.axesBefore = A.axesNow(id);
   startVN(ev, id, () => {
@@ -219,9 +220,9 @@ export function startWeekend(id: string) { // 주말 약속: 호감 단계의 �
   });
 }
 export function openAfter() { // 정산 뒤: 누구와 시간을 보낼지 고른다. 오늘 같이 일한 파트너와 라이더가 있다
-  const sv = G.state.save, sum = G.state.sum, present = [sum.partner, sum.rider].filter(Boolean);
-  let request = null;
-  for (const id of present) {
+  const sv = G.state.save, sum = G.state.sum, present = [sum.partner, sum.rider].filter(Boolean), saved = sv.closing;
+  let request = saved && saved.request !== undefined ? saved.request : null;
+  if (!saved || saved.request === undefined) for (const id of present) { // 이어 하기로 돌아온 날은 그날 정해진 제안을 그대로 쓴다
     const k = relIdx(sv.aff[id]);
     if (k < 1 || !(!sv.flags['asked_' + id] || rng() < tune.dateChance)) continue;
     const types = STORY.dateTypes.filter((t: Loose) => k >= t.rel && STORY.dates[id][t.id] && !BD.dateLocked(bsave(), id, t.id, bondCfg())), fresh = types.filter((t: Loose) => !sv.dates[id + ':' + t.id]), pool = fresh.length ? fresh : types;
@@ -231,7 +232,17 @@ export function openAfter() { // 정산 뒤: 누구와 시간을 보낼지 고�
   }
   const hd = sum.plan ? incDef(sum.plan.incident) : null;
   G.state.after = { present, request, mode: 'main', who: null, said: null, hoesik: hd && hd.timing === 'after' ? hd.id : null };
+  if (saved && saved.request === undefined) { saved.request = request; persist(); }
   G.scene = 'after';
+}
+/** 정산은 저장됐는데 마감 후를 끝내지 못한 날이면 그 화면으로 돌아간다 (이어 하기). 아니면 false. */
+export function resumeClosing(): boolean {
+  const sv = G.state.save, c = sv.closing;
+  if (!c) return false;
+  if (c.day !== totalDay(sv)) { sv.closing = null; return false; }
+  G.state.sum = { partner: c.partner, rider: c.rider, grade: c.grade, len: c.len, week: sv.week, day: sv.day, plan: todayPlan() };
+  openAfter();
+  return true;
 }
 export function afterActs(): Loose[] { // 지금 고를 수 있는 것들
   const a = G.state.after, sv = G.state.save, out = [], can = a.present.filter((id: Loose) => relIdx(sv.aff[id]) >= 1);
@@ -255,7 +266,7 @@ function endDay() {
   A.closeDay(sum.partner || null, sum.rider || null); // 축 정리(근무·배달·사건에서 오른 몫), 같이 일한 크루의 서운함, 기한 지난 약속
   G.state.after = null;
   sv.stamina = clamp(sv.stamina - (tune.staminaDayCost + shiftDef(sum.len || 'normal', PROGRESSION).staminaCostAdd) + tune.staminaSleep, 1, 5); // 짧은 근무는 덜 지친다
-  sv.day++; persist();
+  sv.day++; sv.closing = null; persist();
   if (sv.day > tune.weekDays) G.scene = 'results'; else goMorning();
 }
 /**
@@ -331,7 +342,7 @@ export function startPromotion(rank: number, done: () => void) {
   const one = (x: Loose) => (Array.isArray(x) ? x[0] : x);
   const top = CREW_IDS.slice().sort((a, b) => sv.aff[b] - sv.aff[a]).slice(0, 3);
   const boss = flt(W && W.boss && W.boss[id]);
-  const nodes: Loose[] = boss.length ? boss.slice() : [{ n: fmt(T.promoBoss, { name: sv.name, rank: rankName(rank) }) }];
+  const nodes: Loose[] = boss.length ? boss.slice() : [{ n: fmt(T.promoBoss, { name: sv.name, rank: pp(rankName(rank), '이에요', '예요') }) }];
   for (const c of top) {
     const x = W && W.cheer && W.cheer[c] && W.cheer[c][id], lines = Array.isArray(x) ? flt(x.filter((n: Loose) => n && typeof n === 'object')) : [];
     if (lines.length) nodes.push(...lines); else nodes.push(typeof one(x) === 'string' && one(x) ? { s: c, t: one(x), f: 'smile' } : { n: fmt(T.promoCheer, { name: pp(STORY.crew[c].name, '이', '가') }) });

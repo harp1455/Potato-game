@@ -29,4 +29,11 @@ describe('관계 단계 (relIdx)', () => {
     expect(STORY.rel).toHaveLength(REL_MAX + 1);
     for (const id of Object.keys(STORY.crew)) expect(STORY.crew[id].mind, id).toHaveLength(REL_MAX + 1);
   });
+  it('길·서운함 판 속마음과 주간 평가가 크루마다 다 있다 (A.4)', () => {
+    for (const id of Object.keys(STORY.crew)) {
+      const c = STORY.crew[id];
+      for (const k of ['held', 'dating', 'friend', 'strain'] as const) expect(c.mindR?.[k], `${id}.mindR.${k}`).toBeTruthy();
+      for (const k of ['dating', 'friend', 'strain'] as const) expect(c.weeklyR?.[k], `${id}.weeklyR.${k}`).toBeTruthy();
+    }
+  });
 });

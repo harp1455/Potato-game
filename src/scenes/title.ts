@@ -19,7 +19,7 @@ import { boot } from '../core/boot';
 import { drawLoading } from '../render/loading';
 import { startTutor } from './tutor';
 import { openDiff } from './growth';
-import { goMorning } from '../narrative/vn';
+import { goMorning, resumeClosing } from '../narrative/vn';
 import { seedGiven } from '../hook';
 import { hash32 } from '../game/rng';
 import { openSettings } from './settings';
@@ -51,7 +51,7 @@ const flow: SlotFlow = {
   resume(slot: number) {
     const s = loadSave(slot); if (!s) return false;
     useSlot(slot); closeSlots(); reset();
-    G.state.save = s; G.curSeason = seasonOf(s); if (s.day > tune.weekDays) G.scene = 'results'; else goMorning();
+    G.state.save = s; G.curSeason = seasonOf(s); if (s.day > tune.weekDays) G.scene = 'results'; else if (!resumeClosing()) goMorning();
     return true;
   },
 };

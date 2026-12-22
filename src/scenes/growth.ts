@@ -22,8 +22,10 @@ import { openMemories } from './memories';
 import { menuNum, menuTop } from './day';
 import { startIntro } from './tutor';
 import { FS, LW, MOTION, R } from '../render/tokens';
-import { CREW_SKILLS, DIFFICULTY, GU, INCIDENTS, PROGRESSION, SHOP, absentToday, beginShift, todayRider, briefIncident, choiceList, fmt, incDef, incInfo, incSay, openList, pp, rankName, shopText, setLen, soloToday, stationName, todayPlan, unlocked, weekMods } from '../shop/growth';
+import { CREW_SKILLS, DIFFICULTY, GU, INCIDENTS, PROGRESSION, SHOP, absentToday, beginShift, todayRider, briefIncident, choiceList, fmt, incDef, incInfo, incSay, openList, pp, ppRo, rankName, shopText, setLen, soloToday, stationName, todayPlan, unlocked, weekMods } from '../shop/growth';
 import { closeWeek, PROMO_FLAG } from '../game/growth';
+import { gainAff } from '../game/bond';
+import { bondCfg, bsave } from '../relationship/bonds';
 import { buyGift, buyOwned, buySnack, giftCheck, ownCheck, snackCheck, treatCheck, canBuy } from '../game/economy';
 import type { BuyCheck } from '../game/economy';
 import { goalTarget, rewardKind } from '../game/goals';
@@ -271,7 +273,7 @@ function drawPlanDlg() {
       const other = RIDERS.find(r => r !== base) || base, left = riderSwapsLeft(sv.rank, sv.weekly.riderSwaps, PROGRESSION), ok = canSwapRider(sv.rank, sv.weekly.riderSwaps, swapped, fixed, PROGRESSION);
       text(T.rider, x + 40, cy, FS.md, UI.ink, 'left', true);
       text(STORY.crew[plan.rider || base].name, x + 560, cy, FS.md, UI.ink, 'right', true);
-      uiBtn('rsw', x + 40, cy + 30, 520, 72, swapped ? fmt(T.riderBack, { name: STORY.crew[base].name }) : fmt(T.riderSwap, { name: STORY.crew[other].name }), 'ghost', { size: FS.md, disabled: !ok });
+      uiBtn('rsw', x + 40, cy + 30, 520, 72, swapped ? fmt(T.riderBack, { name: ppRo(STORY.crew[base].name) }) : fmt(T.riderSwap, { name: ppRo(STORY.crew[other].name) }), 'ghost', { size: FS.md, disabled: !ok });
       text(fixed ? T.riderFixed : left > 0 || swapped ? fmt(T.riderLeft, { n: left }) : T.riderNone, x + 40, cy + 128, FS.xs, UI.ink2, 'left');
     }
     uiBtn('pclose', x + 160, y + h - 96, 280, 72, T.close, 'primary', { size: FS.md });
@@ -405,9 +407,12 @@ scenes.me = {
 // ---- 매점 --------------------------------------------------------------------------------------
 /** 매점을 연다. from = 돌아갈 장면. 마감 후에 열었으면 저장은 하루가 끝날 때 같이 한다. */
 export function openShop(from: string) { ui.shopFrom = from; ui.shopTab = 0; ui.page = 0; ui.dlg = null; ui.msg = ''; sfx.tap(); G.scene = 'shop'; }
-/** 지금 영업 전인가 (브리핑에서 들어왔다): 그때만 산 직후에 저장한다. 마감 후에는 그날의 결과가 아직 저장 전이라 하루가 끝날 때 같이 쓴다. */
+/** 지금 영업 전인가 (브리핑이나 파트너 고르기에서 들어왔다). 아니면 마감 후다. */
 function preShift() { const from = ui.shopFrom === 'me' ? ui.meFrom : ui.shopFrom; return from === 'brief' || from === 'pick'; }
-function saveNow() { if (preShift()) persist(); }
+/** 산 직후에 저장한다. 마감 후에는 정산까지 저장된 날에만 (closing: 이어 하면 마감 후 화면으로 돌아온다). */
+function saveNow() { if (preShift() || G.state.save.closing) persist(); }
+/** 간식·야식으로 오른 호감도: 바로 친밀로 나눈다 (data/bonds.json sources.snack). */
+function snackAff(id: string, n: number) { gainAff(bsave(), id, n, 'snack', bondCfg()); }
 function snackState() { const sv = G.state.save; return { wallet: sv.wallet, rank: sv.rank, stamina: sv.stamina, week: sv.week, bought: sv.bought }; }
 function whyText(c: BuyCheck, needRank?: number): string {
   const S = GU().shop; if (c.ok) return '';
@@ -429,8 +434,8 @@ function shopRow(id: string, y: number, h: number, name: string, desc: string, p
 const GIFT_PAGE = 6;
 function affToday(n: number) { // '오늘 같이 일하는 크루': 마감 후면 오늘의 파트너와 라이더, 출근 전이면 오늘의 라이더와(파트너는 정해질 때 받는다)
   const sv = G.state.save;
-  if (preShift()) { const r = todayRider(); sv.aff[r] += n; sv.flags.share_day = totalDay(sv); }
-  else { const s = G.state.sum || {}; for (const id of [s.partner, s.rider]) if (id && sv.aff[id] !== undefined) sv.aff[id] += n; }
+  if (preShift()) { const r = todayRider(); snackAff(r, n); sv.flags.share_day = totalDay(sv); }
+  else { const s = G.state.sum || {}; for (const id of [s.partner, s.rider]) if (id) snackAff(id, n); }
 }
 function buy(d: Loose) { // 확인 창에서 '사기'
   const sv = G.state.save, S = GU().shop, td = totalDay(sv), before = sv.wallet;
@@ -441,7 +446,7 @@ function buy(d: Loose) { // 확인 창에서 '사기'
     say(fmt(S.bought, { name: pp(shopText(it).name, '을', '를') }));
   } else if (d.kind === 'treat') {
     const t = SHOP.treat; if (!treatCheck(snackState(), t).ok) return;
-    sv.wallet -= t.price; sv.bought = { ...sv.bought, treatWeek: sv.week }; sv.flags[t.flag] = true; for (const id of CREW_IDS) sv.aff[id] += t.aff.n;
+    sv.wallet -= t.price; sv.bought = { ...sv.bought, treatWeek: sv.week }; sv.flags[t.flag] = true; for (const id of CREW_IDS) snackAff(id, t.aff.n);
     sv.flags.treat_day = preShift() ? totalDay(sv) : totalDay(sv) + 1; // 출근 전 장면에서 크루가 한마디 한다 (마감 뒤에 샀으면 다음 근무)
     say(fmt(S.bought, { name: pp(shopText(t).name, '을', '를') }));
   } else if (d.kind === 'gift') {

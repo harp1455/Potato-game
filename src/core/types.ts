@@ -1,8 +1,20 @@
-import type { GrowthSave } from '../game/growth-types';
+import type { GrowthSave, ShiftLen } from '../game/growth-types';
 
 // 이관 단계의 느슨한 타입. 필드를 그때그때 붙이는 객체(하루 상태, 주문, 대화 상태, 입자)는 아직 모양을 적지 않았다.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Loose = any;
+
+/** 정산을 마치고 저장해 둔 하루: 이어 하면 마감 후 화면에서 시작한다. */
+export interface ClosingDay {
+  /** 그날 (totalDay). 지금 날과 다르면 버린다. */
+  day: number;
+  partner: string | null;
+  rider: string | null;
+  grade: string;
+  len: ShiftLen;
+  /** 마감 후에 크루가 청한 약속. 아직 정하지 않았으면 없다. */
+  request?: { id: string; type: string } | null;
+}
 
 /** 저장 데이터 (save/save.ts 의 newSave 가 만든다). v5 에서 더해진 성장 필드는 game/growth-types.ts 의 GrowthSave. */
 export interface SaveData extends GrowthSave {
@@ -26,6 +38,8 @@ export interface SaveData extends GrowthSave {
   daily: Record<string, number>;
   before: Record<string, number>;
   weekend: Record<string, number>;
+  /** 정산은 끝났고 퇴근 후가 남은 날. 하루를 닫으면 null (narrative/vn.ts). */
+  closing: ClosingDay | null;
   [key: string]: Loose;
 }
 

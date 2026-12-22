@@ -26,6 +26,8 @@ export function GU(): Loose { return STORY.growthUi; }
 export function fmt(s: string, v: Record<string, string | number>): string { return String(s).replace(/\{(\w+)\}/g, (m, k: string) => (v[k] !== undefined ? String(v[k]) : m)); }
 /** 받침에 맞는 조사를 붙인다: pp('도시락', '을', '를') → '도시락을'. */
 export function pp(word: string, a: string, b: string): string { const c = word.charCodeAt(word.length - 1) - 0xAC00; return word + (c >= 0 && c < 11172 && c % 28 ? a : b); }
+/** '으로/로' 를 붙인다: 받침이 없거나 ㄹ 받침이면 '로' (대헌으로, 성도로, 그릴로). */
+export function ppRo(word: string): string { return (word.charCodeAt(word.length - 1) - 0xAC00) % 28 === 8 ? word + '로' : pp(word, '으로', '로'); }
 /** 매점 물건의 이름과 설명: 작성 담당의 글(STORY.growth.shop)이 먼저, 없으면 data/shop.json 의 것. */
 export function shopText(it: { id: string; name: string; desc?: string; title?: string }): { name: string; desc: string; title: string } {
   const w = (STORY.growth && STORY.growth.shop && STORY.growth.shop[it.id]) || {};

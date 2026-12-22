@@ -25,7 +25,7 @@ export function newSave(name: string, seedBase?: number): SaveData {
   const zero = () => Object.fromEntries(CREW_IDS.map(k => [k, 0]));
   const who = name || '신입';
   return { v: SAVE_V, name: who, week: 1, day: 1, aff: zero(), count: zero(), seen: zero(), dates: {}, flags: {}, grades: [], sales: 0, total: 0, stamina: tune.staminaStart,
-    daily: {}, before: {}, weekend: {}, // daily, before, weekend = 그 장면을 본 횟수 (장면 id 별)
+    closing: null, daily: {}, before: {}, weekend: {}, // closing = 정산은 끝났고 퇴근 후가 남은 날. daily, before, weekend = 그 장면을 본 횟수 (장면 id 별)
     ...blankGrowth(PROGRESSION, RIDERS, seedBase ?? hash32(who + ':new')), // v5: 직급, 숙련, 지갑, 사건의 기억 …
     ...blankBondSave(zero(), bondCfg()) }; // v6: 관계 축, 크루 사이, 연애 길, 기억의 날짜, 본 장면의 날 (game/bond.ts)
 }
@@ -166,7 +166,7 @@ export function patchSave(fix: (s: SaveData) => void): WriteResult | null {
 }
 /**
  * 백그라운드 전환·종료 직전에 부른다: 실패했던 저장이 있으면 다시 쓴다.
- * 영업 도중의 상태는 쓰지 않는다. 저장은 하루가 끝날 때마다 바로(동기) 쓰므로 강제 종료에도 그날 시작 시점은 남아 있다.
+ * 영업 도중의 상태는 쓰지 않는다. 저장은 정산이 나올 때와 하루가 끝날 때 바로(동기) 쓰므로, 강제 종료에도 그날 시작이나 마감 후 화면은 남아 있다.
  */
 export function flushSave(): WriteResult | null { return pending && session && !blocked && !stale ? persist() : null; }
 

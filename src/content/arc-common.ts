@@ -12,6 +12,58 @@ import { STORY } from './story';
   const S: Loose = STORY, ids = Object.keys(S.crew);
   S.arc = {}; S.react = {}; S.ensemble = [];
   for (const id of ids) { S.arc[id] = []; S.react[id] = []; }
+  // 길이 정해진 뒤의 속마음과 주간 평가 (근무 밖 혼잣말이라 반말). 사귀는데 "나 게이 아닌데" 가 다시 나오지 않게 한다
+  const road: Record<string, Loose> = {
+    seongdo: {
+      mindR: { held: '천천히 해도 돼. 나 잘 기다려.', dating: '모자 고쳐 줄 핑계, 이제 필요 없네.', friend: '1호 회원은 그대로 1호 회원이지.', strain: '괜찮은 척, 들켰으려나.' },
+      weeklyR: {
+        dating: '성도가 스케줄표의 {name} 칸에 작은 별을 그렸다가 문질러 지운다. 자국이 조금 남는다.',
+        friend: '성도의 회원 명단 맨 위 칸은 이번 주도 {name}이다. 지울 생각은 없어 보인다.',
+        strain: '성도는 이번 주도 웃으면서 인사했다. {name} 앞에서만 웃음이 조금 빨리 끝났다.',
+      },
+    },
+    minjun: {
+      mindR: { held: '기다리기. 책 부록에 있던 거.', dating: '오늘도 셌어. 같이 퇴근한 거.', friend: '친구. 이 말도 꽤 좋네.', strain: '서운하다. …이 말, 맞나.' },
+      weeklyR: {
+        dating: '민준이 폰 메모의 숫자를 하나 올린다. {name과} 같이 퇴근한 횟수다.',
+        friend: '민준이 책의 친구 장에 형광펜을 긋는다. 여백에 작게 {name}의 이름이 적혀 있다.',
+        strain: '이번 주 민준의 대답은 전부 한 글자였다. 연락처를 열었다가 닫은 횟수는 말하지 않는다.',
+      },
+    },
+    gwangsik: {
+      mindR: { held: '기한 없는 계약은 처음인데.', dating: '손익이 안 맞는데, 상관없네.', friend: '남는 장사였어. 그렇게 치자.', strain: '따질까. …아니, 말을 하자.' },
+      weeklyR: {
+        dating: '광식이 정산을 끝내고도 자리에 앉아 있다. {name을} 기다리는 시간은 장부에 안 적는다.',
+        friend: '광식이 커피를 두 잔 산다. 한 잔은 {name}의 것이다. 영수증은 버린다.',
+        strain: '광식이 같은 영수증을 세 번 센다. {name} 쪽은 보지 않는다.',
+      },
+    },
+    gwancheol: {
+      mindR: { held: '버스는 또 오니까.', dating: '이 나이에 설레도 되더라.', friend: '밥은 계속 같이 먹으니까.', strain: '서운하다고 말해도 되나.' },
+      weeklyR: {
+        dating: '관철의 달력에 동그라미가 늘었다. 전부 {name과} 같이 밥 먹은 날이다.',
+        friend: '관철의 반찬통에 쪽지가 붙어 있다. "{name} 씨 몫. 천천히 먹어요."',
+        strain: '이번 주에 하루, 관철이 밥은 먹었냐고 묻지 않았다. {name}에게만.',
+      },
+    },
+    daeheon: {
+      mindR: { held: '재촉 안 한다. 안 해. …아직인가?', dating: '자기라고 부르고 싶다. 참자.', friend: '그래, 친구! 친구 좋지. 진짜로.', strain: '나 좀 서운한데. 말해, 말아?' },
+      weeklyR: {
+        dating: '대헌이 바이크 헬멧 두 개를 닦는다. {name}의 것을 두 번 더 닦는다.',
+        friend: '대헌이 {name}에게 국밥 사진을 보낸다. 숟가락이 두 개 놓여 있다.',
+        strain: '이번 주 대헌의 인사는 목소리가 보통 크기였다. 다들 어디 아프냐고 물었다.',
+      },
+    },
+    taebeom: {
+      mindR: { held: '조르지 말자. 껌이나 씹자.', dating: '장난 다 빼도 남는 게 있네.', friend: '장난 없는 친구. 할 만하네.', strain: '껌이 빨리 줄어드네.' },
+      weeklyR: {
+        dating: '태범이 정비 일지 귀퉁이에 {name}의 이름을 적는다. 하루에 한 번, 아껴서.',
+        friend: '태범이 픽업대에 껌 하나를 올려 둔다. 말없이 {name} 쪽으로 밀어 놓는다.',
+        strain: '이번 주 태범은 {name}에게 장난을 한 번도 안 쳤다. 껌만 빨리 줄었다.',
+      },
+    },
+  };
+  for (const id of ids) Object.assign(S.crew[id], road[id]);
   S.arcUi = {
     // 관계 표시 옆 꼬리표 (짧은 화면 글자, 대사 아님)
     routeTag: { dating: '사귀는 중', held: '대답 대기', friend: '친구', best: '절친', strain: '서운함' },
