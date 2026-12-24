@@ -196,6 +196,7 @@ export function finishScene(id: string, kind: Kind | null, varyKeys: readonly st
   const sv = bsave(), d = today();
   B.markSeen(sv, id, d, kind === 'arc' || kind === 'react' ? sv.arcSeen : kind === 'ens' ? sv.ensSeen : undefined);
   if (kind === 'ens') B.setFlag(sv, id, d); // 다인 장면을 본 것도 기억 (ens_<id>)
+  if (/_rd4$/.test(id) && sv.bond[id.slice(0, -4)]) sv.bond[id.slice(0, -4)].strain = 0; // 화해 장면의 끝: 어떤 말을 골랐든 서운함은 남지 않는다 (relationships.md 3.6)
   for (const k of new Set(varyKeys)) sv.lineSeen[k] = (sv.lineSeen[k] || 0) + 1;
   stampFlags();
 }
@@ -267,11 +268,12 @@ export function strainLine(before: { strain: number } | null, crew: string, wasT
 export function nextHint(crew: string): string | null {
   const T: Loose = (STORY.arcUi && STORY.arcUi.nextHint) || {}, sv = bsave(), cfg = bondCfg(), k = relStage(crew), n = sv.seen[crew] || 0, evs: Loose[] = STORY.events[crew], r = sv.route[crew] || 'none';
   const put = (x: Loose, v: Record<string, string> = {}) => (typeof x === 'string' ? josaTo(x, STORY.crew[crew].name).replace(/\{(\w+)\}/g, (m, key: string) => (v[key] !== undefined ? v[key] : m)) : null);
-  if (tense(crew)) return put(T.tense);
+  const hints: Loose[] = (STORY.arcUi.gateHint && STORY.arcUi.gateHint[crew]) || [];
+  if (tense(crew)) { const h = r === 'dating' ? null : hints.find(x => /strain|tense/.test(x.when || '') && when(x.when, crew)); return put(h ? h.t : T.tense); } // 서먹할 때 그 크루의 줄이 있으면 그것 (사귀는 사이는 화해 장면이 따로 있다)
   if (r === 'dating' || r === 'friend') return null;
   if (n < evs.length) return pick.nextStory<Loose>(evs, n, k) ? put(T.story) : put(T.locked, { stage: STORY.rel[evs[n].rel || 0].label });
   const g = B.ansGate(sv, crew, ctxFor(crew), cfg);
-  if (g === 'blocked') { const h = ((STORY.arcUi.gateHint && STORY.arcUi.gateHint[crew]) || []).find((x: Loose) => when(x.when, crew)); return h ? put(h.t) : put(T.blocked); }
+  if (g === 'blocked') { const h = hints.find(x => when(x.when, crew)); return h ? put(h.t) : put(T.blocked); }
   if (g) return put(T.ready);
   return (sv.aff[crew] || 0) < B.cutsOf(crew, cfg)[3] ? put(T.closer) : put(T.wait);
 }

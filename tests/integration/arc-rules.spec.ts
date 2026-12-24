@@ -14,7 +14,7 @@ type Sv = { week: number; day: number; partner: string | null; partnerSince: num
 type Gb = {
   G: { scene: string; state: { save: Sv; sum: unknown; vn: { nodes: Node[]; place: string } } }; tune: Record<string, number>; STORY: { arc: Record<string, Scene[]>; ensemble: Scene[]; crew: Record<string, { name: string }>; arcUi: Record<string, string>; incidents: { hoesik: { editions: { id: string; place: string }[] } } };
   newSave(n: string, s: number): Sv; ensurePlan(): Record<string, unknown>; forceIncident(id: string): void;
-  arc: { pickArc(c: string, s: string): Scene | null; pickEns(s: string, p: string[]): Scene | null; startHoesik(): void; numbered(n: Node[], tag?: string): Node[]; prepNodes(n: Node[], o: null, id: string, path: string, keys: string[]): Node[]; finishScene(id: string, k: null, keys: string[]): void; strainLine(b: { strain: number }, c: string, was: boolean): string | null; dailyLine(c: string, k: string, pool: string[]): string; lineState(c: string): { stage: number } };
+  arc: { pickArc(c: string, s: string): Scene | null; pickEns(s: string, p: string[]): Scene | null; startHoesik(): void; numbered(n: Node[], tag?: string): Node[]; prepNodes(n: Node[], o: null, id: string, path: string, keys: string[]): Node[]; nextHint(c: string): string | null; finishScene(id: string, k: null, keys: string[]): void; strainLine(b: { strain: number }, c: string, was: boolean): string | null; dailyLine(c: string, k: string, pool: string[]): string; lineState(c: string): { stage: number } };
 };
 declare global { interface Window { __arc: () => { gb: Gb; sv: Sv; quarrel(c: string, day: number): void } } }
 
@@ -115,4 +115,25 @@ test('노래방 회식은 호프집에서 열리고, 그 자리에서 말한 크
   expect(r.text).not.toContain('조금 늦게 들어서니');
   expect(r.seats.some(s => s.length === 3 && s.every(t => t.includes('옆에 앉는다')))).toBe(true);
   expectNoErrors(errors);
+});
+
+test('화해 장면이 끝나면 고른 말과 상관없이 서운함이 0 이 되고 더는 서먹하지 않다', async ({ page }) => {
+  const r = await page.evaluate(({ crews, fight }) => crews.map(c => {
+    const { gb, sv, quarrel } = window.__arc();
+    quarrel(c, fight); sv.bond[c].strain = 8; gb.arc.finishScene(c + '_rd4', null, []);
+    return { c, strain: sv.bond[c].strain, line: gb.arc.strainLine({ strain: 8 }, c, true) };
+  }), { crews: CREWS, fight: FIGHT });
+  for (const x of r) { expect(x.strain, x.c).toBe(0); expect(x.line, x.c).toContain('화해했어요'); }
+});
+
+test('서먹한 동안의 귀띔은 그 크루의 줄이 먼저다', async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const { gb, sv } = window.__arc(), hint = (c: string) => gb.arc.nextHint(c);
+    for (const c of ['daeheon', 'taebeom', 'gwangsik', 'seongdo']) sv.bond[c].strain = 6;
+    const own = ['daeheon', 'taebeom', 'gwangsik'].map(hint), common = hint('seongdo');
+    sv.route.daeheon = 'dating'; sv.partner = 'daeheon'; sv.partnerSince = 1;
+    return { own, common, dating: hint('daeheon') };
+  });
+  for (const t of r.own) expect(t).not.toBe(r.common);
+  expect(r.dating).toBe(r.common); // 사귀는 사이의 다툼은 화해 장면이 따로 있다
 });

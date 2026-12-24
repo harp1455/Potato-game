@@ -46,6 +46,12 @@ describe('웹 뒤로 가기', () => {
     const t = world('key'); startWebBack(t.h, t.win, false);
     t.tap(); t.tap(); t.tap(); expect(t.stack).toHaveLength(2);
   });
+  it('시작 화면에서 한 번 눌러 들어온 화면에서도 빠져나가지 않는다', () => {
+    const t = world('leave'), later: (() => void)[] = []; startWebBack(t.h, t.win, false, fn => later.push(fn));
+    t.tap(); expect(t.stack).toHaveLength(1); // 누른 순간에는 아직 시작 화면이다
+    t.w.back = 'key'; later.forEach(f => f()); // 화면이 바뀐 뒤에 한 번 더 본다
+    t.userBack(); expect(t.w.left).toBe(false); expect(t.log).toEqual(['Escape']);
+  });
   it('새로고침으로 문지기 위에서 다시 시작해도 또 쌓지 않는다', () => {
     const t = world('key', null, { [GUARD]: true }); startWebBack(t.h, t.win, false);
     t.tap(); expect(t.stack).toHaveLength(1);

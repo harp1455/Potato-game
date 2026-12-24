@@ -384,7 +384,7 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
       if (typeof pr.id !== 'string' || !/^[a-z0-9_]+$/.test(pr.id)) errs.push(`${ow}.promise: id 는 영문 소문자·숫자·_`);
       if (pr.crew !== undefined && !CREW.includes(pr.crew as string)) errs.push(`${ow}.promise: 모르는 크루 ${pr.crew}`);
       const kp = typeof pr.keep === 'string' ? pr.keep.split(':') : [];
-      if (!['pick', 'after', 'date', 'weekend'].includes(kp[0]) || !CREW.includes(kp[1])) errs.push(`${ow}.promise: keep 은 pick|after|date|weekend:<크루>[:<종류>]`);
+      if (!['pick', 'after', 'date'].includes(kp[0]) || !CREW.includes(kp[1])) errs.push(`${ow}.promise: keep 은 pick|after|date:<크루>[:<종류>]. weekend 는 쓰지 않는다: 주말 장면은 한 번씩만 나와서 지킬 길이 없을 수 있다`);
       if (kp[0] === 'date' && kp[2] && !S.dateTypes.some(t => t.id === kp[2])) errs.push(`${ow}.promise: 모르는 약속 종류 ${kp[2]}`);
       if (!Number.isInteger(pr.days) || (pr.days as number) < 1 || (pr.days as number) > 30) errs.push(`${ow}.promise: days 는 1~30`);
       if (pr.memo !== undefined) checkText(ow + '.promise.memo', pr.memo, MAX_OPT, false);

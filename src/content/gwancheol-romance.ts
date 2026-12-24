@@ -67,6 +67,7 @@ STORY.arc.gwancheol.push(
     ] },
     { n: '관철이 앞치마를 맨다. 끈을 두 번 만에 묶는다. 평소엔 한 번이다.' },
     { s: 'gwancheol', t: '자, 출근해요. 대답은 제가 들으러 갈게요. 정류장으로요.', f: 'smile', alt: [
+      { when: 'partner=other', t: '자, 출근해요. 들어 줘서 고마워요. 남은 얘기는 이따 정류장에서 할게요.' },
       { when: 'flag:gc_said', t: '자, 출근해요. 정해 놨다는 대답은 제가 들으러 갈게요. 정류장으로요.' } ] },
   ] },
 
@@ -189,7 +190,7 @@ STORY.arc.gwancheol.push(
     { c: [
       { t: '그 사진, 배경 화면 해도 돼요?', aff: 2, ax: { heart: 2 }, then: [
         { s: 'gwancheol', t: '제 얼굴 나온 걸로요? …그럼 저도 할게요. 공평하게요.', f: 'shy' } ] },
-      { t: '다음엔 제가 도시락 싸 올게요.', aff: 2, ax: { close: 1, trust: 1 }, promise: { id: 'gc_lunch', keep: 'weekend:gwancheol', days: 14, memo: '관철에게 도시락 싸 가기' }, then: [
+      { t: '다음엔 제가 도시락 싸 올게요.', aff: 2, ax: { close: 1, trust: 1 }, promise: { id: 'gc_lunch', keep: 'date:gwancheol', days: 14, memo: '관철에게 도시락 싸 가기' }, then: [
         { s: 'gwancheol', t: '{name} 씨가요? 계란말이 할 줄 알아요?', f: 'surprised' },
         { s: 'gwancheol', t: '못해도 돼요. 탄 것도 다 먹을게요. 약속이에요.', f: 'smile' } ] },
     ] },

@@ -117,7 +117,7 @@ cr.weeklyR = {
 STORY.arcUi.gateHint.gwangsik = [
   { when: 'tense', t: '서운한 게 남았어요. 출근 전에 먼저 말을 걸어 보세요.' },
   { when: '!flag:gs_refuse,!flag:gs_cant,!flag:gs_wait,!flag:gs_light,!flag:gs_refuse2', t: '{name이} 돈을 내밀면 한 번은 거절해 보세요.' },
-  { when: 'trust<24', t: '같이 근무하면서, 돌려 말하지 말고 솔직하게 답해 보세요.' },
+  { when: 'trust<24', t: '마감 후에 {name과} 남아서, 돈 말고 속마음을 물어보세요.' },
   { when: 'close<10', t: '약속을 잡고 일 말고 사는 얘기를 해 보세요.' },
   { t: '퇴근 뒤에 시간을 내 보세요. {name이} 할 말이 있어 보여요.' },
 ];

@@ -46,7 +46,7 @@ import { REPLAY, vnLog } from './narrative/vnlog';
 import { beginShift, ensurePlan, forceIncident } from './shop/growth';
 import { TT } from './shop/day';
 import { goMorning, startHoesik, startVN, startWeekendEns } from './narrative/vn';
-import { castOfEns, finishScene, numbered, pickArc, pickEns, prepNodes, sceneOk, strainLine } from './narrative/arc';
+import { castOfEns, finishScene, nextHint, numbered, pickArc, pickEns, prepNodes, sceneOk, strainLine } from './narrative/arc';
 import { dailyLine, lineState } from './relationship/lines';
 import { setRoute } from './game/bond';
 import { bondCfg, bsave, today as bToday } from './relationship/bonds';
@@ -166,7 +166,7 @@ if (!__GB_RELEASE__) install({
 // 개발·점검용: 모듈 안의 것들을 콘솔과 점검 스크립트에서 볼 수 있게 한다. 개발 서버이거나 주소에 ?debug=1 이 있을 때만.
 if (!__GB_RELEASE__ && (import.meta.env.DEV || params.get('debug') === '1')) {
   (window as Loose).__gb = { G, scenes, goBack, STORY, tune, CONFIG, ART, imgs, imageStats, prefetch, drawStats, view, frame, stageRect, boot, reset, rng, step, drawFrame, startDay, newSave, loadSave, persist, wipeSave, useSlot, saveStale, relIdx, relOf, forceIncident, ensurePlan, beginShift, goMorning, TT,
-    arc: { startVN, startHoesik, startWeekendEns, pickArc, pickEns, castOfEns, sceneOk, prepNodes, numbered, finishScene, strainLine, dailyLine, lineState, setRoute: (crew: string, to: string) => setRoute(bsave(), crew, to as Parameters<typeof setRoute>[2], bToday(), bondCfg()) },
+    arc: { startVN, startHoesik, startWeekendEns, pickArc, pickEns, castOfEns, sceneOk, prepNodes, numbered, finishScene, nextHint, strainLine, dailyLine, lineState, setRoute: (crew: string, to: string) => setRoute(bsave(), crew, to as Parameters<typeof setRoute>[2], bToday(), bondCfg()) },
     p5: { openMemories, openBacklog, memCatalog, memClear, memSize, memHas, memSetReview, noteScene, REPLAY, vnLog, memUI } }; // 5단계: 추억·대화 기록을 띄워 찍고 시험하는 창구 // 4단계: 연애 길·다인 장면을 띄워 찍는 창구 (tools/qa/shots.mjs)
 }
 

@@ -414,11 +414,11 @@ export function conflictGate(sv: BondSave, crew: string, today: number, cfg: Bon
   return (today - sv.partnerSince >= cfg.conflictAfter && sv.seenAt[crew + '_rd2'] !== undefined) || (!!b && b.strain >= cfg.conflictStrain);
 }
 
-/** 기념일 문: 사귄 날부터 anniversaryEvery 일마다, 그 회차를 아직 안 봤으면. */
+/** 기념일 문: 사귄 날부터 anniversaryEvery 일마다 한 회차. 마지막으로 본 회차보다 뒤면 연다: 못 보고 지나간 회차는 한 번으로 합쳐진다. */
 export function annivGate(sv: BondSave, crew: string, today: number, cfg: BondCfg): boolean {
   if (sv.partner !== crew || sv.partnerSince === null || cfg.anniversaryEvery <= 0) return false;
-  const n = Math.floor((today - sv.partnerSince) / cfg.anniversaryEvery);
-  return n >= 1 && (sv.arcSeen[crew + '_anniv'] || 0) < n;
+  const since = sv.partnerSince, round = (day: number) => Math.floor((day - since) / cfg.anniversaryEvery), at = sv.seenAt[crew + '_anniv'], n = round(today);
+  return n >= 1 && (at === undefined ? 0 : round(at)) < n;
 }
 
 /** 관계 이모지 (4.6). 단계 이모지(relEmoji[k])는 받는다. */

@@ -151,7 +151,7 @@ STORY.arc.seongdo.push(
     { n: '성도의 젖은 앞머리에서 물방울이 떨어진다. 컵라면 뚜껑 위로 똑.' },
     { c: [
       { t: '다음 계획은 제가 짜 올게요.', aff: 3, ax: { trust: 2, close: 1 },
-        promise: { id: 'sd_plan', keep: 'weekend:seongdo', days: 10, memo: '다음 데이트는 내가 짜 오기' }, then: [
+        promise: { id: 'sd_plan', keep: 'date:seongdo', days: 10, memo: '다음 데이트는 내가 짜 오기' }, then: [
         { s: 'seongdo', t: '진짜? 그럼 나 그날은 아무것도 안 챙겨 간다. 물통도.', f: 'happy' },
         { s: 'seongdo', t: '…물통은 챙길게. 그건 버릇이라.', f: 'smile' } ] },
       { t: '(앞머리 물기를 털어 준다)', aff: 3, ax: { heart: 3 }, then: [

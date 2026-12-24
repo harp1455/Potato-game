@@ -303,9 +303,20 @@ describe('갈등·기념일 문, 이모지, 속마음', () => {
     B.setRoute(sv, 'seongdo', 'dating', 31, cfg);
     expect(B.annivGate(sv, 'seongdo', 31 + e - 1, cfg)).toBe(false);
     expect(B.annivGate(sv, 'seongdo', 31 + e, cfg)).toBe(true);
-    sv.arcSeen.seongdo_anniv = 1;
+    sv.arcSeen.seongdo_anniv = 1; sv.seenAt.seongdo_anniv = 31 + e;
     expect(B.annivGate(sv, 'seongdo', 31 + 2 * e - 1, cfg)).toBe(false);
     expect(B.annivGate(sv, 'seongdo', 31 + 2 * e, cfg)).toBe(true);
+  });
+  it('기념일: 못 보고 지나간 회차는 한 번으로 합쳐진다', () => {
+    const sv = bsaveOf(), e = cfg.anniversaryEvery, late = 31 + 3 * e + 2;
+    B.setRoute(sv, 'seongdo', 'dating', 31, cfg);
+    expect(B.annivGate(sv, 'seongdo', late, cfg)).toBe(true);
+    B.markSeen(sv, 'seongdo_anniv', late, sv.arcSeen);
+    expect(B.annivGate(sv, 'seongdo', late + 1, cfg)).toBe(false);
+    expect(B.annivGate(sv, 'seongdo', 31 + 4 * e, cfg)).toBe(true);
+  });
+  it('답 장면의 문: 여섯 명 모두 서먹한 동안(tenseAt)에는 열리지 않는다', () => {
+    for (const c of cfg.crewIds) { const m = /(?:^|,)strain<(\d+)/.exec(String(cfg.gate[c])); expect(m && +m[1], c).toBeLessThanOrEqual(cfg.conflictStrain); expect(m, c).toBeTruthy(); }
   });
   it('이모지 (4.6): 서운함 → 사귐 → 친구/절친 → 단계', () => {
     const sv = bsaveOf({ minjun: 0 }), st = ['a', 'b', 'c', 'd'];

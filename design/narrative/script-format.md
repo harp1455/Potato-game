@@ -146,7 +146,7 @@ gate:
 ```
 
 - 축 값은 −4~4 정수, 한 선택지의 양수 합은 4 이하.
-- `promise.keep`: `pick:<크루>` (출근 파트너로 고름), `after:<크루>` (퇴근 후 고름), `date:<크루>[:<종류>]`, `weekend:<크루>`. `days` 1~30. 지키면 신뢰 `promiseKeepTrust` 와 `<id>_kept`, 기한을 넘기면 서운함 +1 과 `<id>_broken`.
+- `promise.keep`: `pick:<크루>` (출근 파트너로 고름), `after:<크루>` (퇴근 후 고름), `date:<크루>[:<종류>]` (퇴근 후 약속). 주말(`weekend`)은 쓰지 않는다: 주말 장면은 한 번씩만 나와서 지킬 길이 없을 수 있다. `days` 1~30. 지키면 신뢰 `promiseKeepTrust` 와 `<id>_kept`, 기한을 넘기면 서운함 +1 과 `<id>_broken`.
 - `route`: `dating` 에는 `when: 'partner=none'`, `held` 에는 `when: 'route=none'` (보류는 크루당 한 번). 답 장면에는 받기(dating)와 거절(friend)이 둘 다 있어야 한다. 거절은 사이를 깨지 않는다: 동료·친구 길로 이어진다.
 - 연인은 한 번에 한 사람. 엔진이 지킨다 (연인이 있는데 다른 크루가 dating 을 고르면 friend 가 된다).
 
