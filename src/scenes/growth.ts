@@ -326,7 +326,8 @@ function reviewRows(y0: number, gap: number, small: boolean) { // 다음 심사�
   const c = rv.checks, GR = ['D', 'C', 'B', 'A', 'S'], gname = (v: number) => GR[clamp(Math.round(v), 0, 4)], fs = small ? FS.xs : FS.sm, bx = small ? 260 : 290, bw = small ? 200 : 180;
   const rows: [string, number, number, boolean, string][] = [
     [T.workPts, c.workPts.now, c.workPts.need, c.workPts.ok, fmt(T.pts, { a: c.workPts.now, b: c.workPts.need })],
-    [T.gradeAvg, c.gradeAvg.now, c.gradeAvg.need, c.gradeAvg.ok, sv.grades.length || pd ? fmt(T.avg, { a: gname(c.gradeAvg.now), b: gname(c.gradeAvg.need) }) : gname(c.gradeAvg.need) + ' 이상'],
+    // 평균과 기준을 반올림한 등급이 같은데 모자라면 '-' 를 붙인다 (2.6 과 2.8 이 둘 다 A 로 보이지 않게)
+    [T.gradeAvg, c.gradeAvg.now, c.gradeAvg.need, c.gradeAvg.ok, sv.grades.length || pd ? fmt(T.avg, { a: gname(c.gradeAvg.now) + (!c.gradeAvg.ok && gname(c.gradeAvg.now) === gname(c.gradeAvg.need) ? '-' : ''), b: gname(c.gradeAvg.need) }) : gname(c.gradeAvg.need) + ' 이상'],
     [T.mastery, c.mastery.now, c.mastery.need, c.mastery.ok, `${c.mastery.now} / ${c.mastery.need}`],
   ];
   const day = (g: string) => dayWork(g, 'normal', PROGRESSION);
@@ -722,8 +723,8 @@ scenes.payday = {
     if (more) {
       enter(stagger(2));
       uiCard(24, 972, 672, 96, { fill: UI.paper2, shadow: false });
-      const u = PROGRESSION.unlocks[rv.unlocks[0] as keyof typeof PROGRESSION.unlocks];
-      text(fmt(T.unlock, { name: u.name }), 56, 1004, FS.md, UI.ink, 'left', true); menuText(wrap(u.desc, 608, FS.xs)[0], 56, 1040, FS.xs, UI.ink2, 'left', false, 608);
+      const us = (rv.unlocks as (keyof typeof PROGRESSION.unlocks)[]).map(k => PROGRESSION.unlocks[k]), many = us.length > 1; // 한꺼번에 여러 개가 열리면(트레이너) 이름을 모두 적는다
+      text(fmt(T.unlock, { name: many ? `${us.length}가지` : us[0].name }), 56, 1004, FS.md, UI.ink, 'left', true); menuText(many ? us.map(u => u.name).join(', ') : wrap(us[0].desc, 608, FS.xs)[0], 56, 1040, FS.xs, UI.ink2, 'left', false, 608);
       enterEnd();
     }
     if (cards.includes('keep')) keepCard(p.keep, at('keep'));
