@@ -240,7 +240,7 @@ STORY.events.taebeom.push(
       { t: '이름, 한 번만 더 불러 봐요.', aff: 3, then: [
         { s: 'taebeom', t: '…{name} 씨.', f: 'shy' },
         { n: '두 번째는 처음보다 작다. 태범이 뒷목을 문지른다.' },
-        { s: 'taebeom', t: '세 번째는 내일 해요. 하루에 두 번이 한계예요.', f: 'smile' } ] },
+        { s: 'taebeom', t: '세 번째는 다음에요. 하루에 두 번이 한계예요.', f: 'smile' } ] },
     ] },
     { s: 'taebeom', t: '오늘 뭘 정하자는 건 아니에요. 금연도 오늘만 참자, 오늘만 참자 하다가 된 거라.', f: 'neutral' },
     { s: 'taebeom', t: '이것도 하루씩 가요. 기다리는 건 내가 잘해요. 조르는 것만큼.', f: 'smile' },

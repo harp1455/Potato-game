@@ -8,7 +8,7 @@ import { UI, clamp } from '../render/art';
 import { sfx } from '../audio/sfx';
 import { banner, burst, flyTo, fxClock, sceneWipe } from '../render/fx';
 import { persist } from '../save/save';
-import { CREW_IDS, bm, relIdx, relStage } from '../relationship/rel';
+import { CREW_IDS, bm, byCloseness, relIdx, relStage } from '../relationship/rel';
 import { seasonOf, totalDay } from '../shop/calendar';
 import { fill } from './text';
 import { vnChoiceY } from '../render/vn-layout';
@@ -31,7 +31,7 @@ export const vnPref = { auto: false }; // '자동' 은 장면이 바뀌어도 �
 export function startVN(ev: Loose, owner: Loose, after: Loose) {
   const fl = G.state.save.flags, varyKeys: string[] = [];
   // 4단계 키 (부록 A): when 이 거짓인 노드·선택지는 빠지고, alt 는 첫 맞는 갈래, vary 는 본 횟수의 판 (narrative/arc.ts prepNodes)
-  const nodes = A.prepNodes(ev.nodes.filter((n: Loose) => (!n.if || fl[n.if]) && (!n.ifnot || !fl[n.ifnot])), owner || null, ev.id || '', '', varyKeys);
+  const nodes = A.prepNodes(A.numbered(ev.nodes).filter((n: Loose) => (!n.if || fl[n.if]) && (!n.ifnot || !fl[n.ifnot])), owner || null, ev.id || '', '', varyKeys);
   const prev = G.scene === 'event' ? G.state.vn : null, aff = owner ? G.state.save.aff[owner] : 0;
   const done = ev.tail ? after : () => {
     A.finishScene(ev.id, A.kindOf(ev.id), varyKeys); for (const g of G.state.vn.goIds || []) A.finishScene(g, A.kindOf(g), []); // 장면이 끝나면 본 날·횟수·기억 날짜 (결과 줄 장면은 세지 않는다)
@@ -169,13 +169,13 @@ export function startCard(cardId: string) {
 }
 export function startDate(id: string, type: Loose, byMe: Loose) { // 퇴근 후 약속: 크루가 청했거나(byMe 아님) 내가 청했다
   const sv = G.state.save, D = STORY.dates[id][type], cr = STORY.crew[id], key = id + ':' + type, first = !sv.dates[key];
-  const tname = STORY.dateTypes.find((t: Loose) => t.id === type).name, short: string = GU().noRepeat.typeName[type] || tname, before = relStage(id);
+  const NR = GU().noRepeat, dating = sv.partner === id, short: string = (dating && NR.typeDating[type]) || NR.typeName[type] || STORY.dateTypes.find((t: Loose) => t.id === type).name, before = relStage(id);
   const pre = byMe ? [{ s: id, t: cr.accept, tb: cr.acceptB, f: 'smile' }] : [];
   const covered = dateCost(type, !!byMe, sv.wallet, SHOP.dateCost).covered, tr = STORY.growth && STORY.growth.date && STORY.growth.date.treated && STORY.growth.date.treated[id];
   const arc = A.pickArc(id, 'date:' + type); // 사귀는 사이의 첫 약속 같은 연애 길 장면이 이 약속 자리에 있으면 그것
-  const again: string[] = sv.partner === id ? GU().noRepeat.dateDating : GU().noRepeat.date, body = first ? D.nodes : [{ n: fmt(BD.rotate<string>(again, (sv.dates[key] || 1) - 1 + totalDay(sv)) || '', { name: pp(cr.name, '과', '와'), type: short }) }]; // 같은 약속은 두 번째부터 대본을 다시 틀지 않는다
+  const again: string[] = dating ? NR.dateDating : NR.date, body = first ? D.nodes : [{ n: fmt(BD.rotate<string>(again, (sv.dates[key] || 1) - 1 + totalDay(sv)) || '', { name: pp(cr.name, '과', '와'), type: short }) }]; // 같은 약속은 두 번째부터 대본을 다시 틀지 않는다
   BD.pickedOther(bsave(), id, [G.state.sum.partner, G.state.sum.rider].filter(Boolean), bToday(), bondCfg()); // 연인이 근무한 날 다른 크루와 약속을 갔다 (3.6)
-  const ev = arc ? { ...arc, nodes: pre.concat(arc.nodes) } : { id: 'date_' + id + '_' + type, loc: D.loc, place: D.place, nodes: pre.concat(body, covered && Array.isArray(tr) ? tr : []) }; // 내 지갑이 모자라 그 크루가 낸 날은 마지막에 그 한마디
+  const ev = arc ? { ...arc, nodes: A.numbered(pre, 'p').concat(A.numbered(arc.nodes)) } : { id: 'date_' + id + '_' + type, loc: D.loc, place: D.place, nodes: pre.concat(body, covered && Array.isArray(tr) ? tr : []) }; // 내 지갑이 모자라 그 크루가 낸 날은 마지막에 그 한마디
   G.state.bondNotes = A.keepPromises('date', id, type); G.state.axesBefore = A.axesNow(id);
   startVN(ev, id, () => {
     const g = first ? tune.affDate : tune.affDateAgain, sta = type === 'meal' ? tune.dateStaMeal : type === 'drink' ? tune.dateStaDrink : 0;
@@ -183,8 +183,9 @@ export function startDate(id: string, type: Loose, byMe: Loose) { // 퇴근 후 
     sv.stamina = clamp(sv.stamina + sta, 1, 5);
     const cost = dateCost(type, !!byMe, sv.wallet, SHOP.dateCost); // 약속 비용: 지갑이 모자라면 있는 만큼만 내고 약속은 그대로 간다
     sv.wallet -= cost.pay; if (cost.covered) sv.flags['treated_by_' + id] = true;
-    const paid = cost.pay > 0 ? ' ' + fmt(GU().shop.datePaid, { won: won(cost.pay) }) : '', cov = cost.covered ? ' ' + fmt(GU().shop.dateCovered, { name: pp(cr.name, '이', '가') }) : '';
-    sceneTail(id, before, ev, `${tname} 약속을 다녀왔어요.` + paid + cov + (sta > 0 ? ' 든든하게 먹어서 체력 +1' : sta < 0 ? ' 내일은 조금 피곤할 거예요. 체력 -1' : ''));
+    const came = arc || first ? fmt(NR.went[dating ? 1 : 0], { type: short }) : ''; // 되풀이 날은 바로 앞 지문이 이미 다녀왔다고 말했다
+    const line = [came, cost.pay > 0 ? fmt(GU().shop.datePaid, { won: won(cost.pay) }) : '', cost.covered ? fmt(GU().shop.dateCovered, { name: pp(cr.name, '이', '가') }) : '', sta > 0 ? NR.fed : sta < 0 ? NR.drunk : ''].filter(Boolean).join(' ');
+    sceneTail(id, before, ev, line);
   });
 }
 export function startBefore(id: string) { // 출근 전: 파트너와의 짧은 장면. 며칠에 한 번은 오늘의 라이더와 마주친다. 끝나면 영업 시작
@@ -198,16 +199,17 @@ export function startBefore(id: string) { // 출근 전: 파트너와의 짧은 
   if (!ev) ev = pickScene(STORY.before[id], id, sv.before, 'before');
   if (!ev && reacts.length) ev = { id: 'react_' + id, loc: 'counter', place: '출근', nodes: [] };
   if (!ev) { G.scene = 'play'; return; }
-  if (reacts.length) ev = { ...ev, nodes: reacts.concat(ev.nodes) };
+  if (reacts.length) ev = { ...ev, nodes: A.numbered(reacts, 'r').concat(A.numbered(ev.nodes)) }; // 앞에 줄이 붙어도 장면 안의 줄 번호(vary 의 본 횟수)는 그대로
   const tr = sv.flags.treat_day === totalDay(sv) && STORY.growth && STORY.growth.treat && STORY.growth.treat[who]; // 야식을 쏜 날: 장면 앞에 그 크루의 인사
-  if (Array.isArray(tr)) { delete sv.flags.treat_day; ev = { ...ev, nodes: tr.concat(ev.nodes) }; }
-  const tail = who === id ? (rc.hello ? [{ s: rid, t: dailyLine(helloLines(rid), totalDay(sv)), f: 'work' }] : []) : [{ s: id, t: dailyLine(workLines(id, 'start'), totalDay(sv)), f: 'work' }]; // 장면에 없던 쪽이 마지막에 한마디 (목록이면 날마다 돌림)
+  if (Array.isArray(tr)) { delete sv.flags.treat_day; ev = { ...ev, nodes: A.numbered(tr, 't').concat(A.numbered(ev.nodes)) }; }
+  const tail = who === id ? (rc.hello ? [{ s: rid, t: dailyLine(rid, 'hello', helloLines(rid)), f: 'work' }] : []) : [{ s: id, t: dailyLine(id, 'start', workLines(id, 'start')), f: 'work' }]; // 장면에 없던 쪽이 마지막에 한마디 (목록이면 날마다 돌림)
   startVN({ ...ev, nodes: ev.nodes.concat(tail) }, who, () => { if (!ev.slot) sv.before[ev.id] = (sv.before[ev.id] || 0) + 1; G.scene = 'play'; });
 }
 export function weekendCrew() { // 주말 약속을 잡을 수 있는 크루: 관계 단계에 맞는(장면의 rel) 볼 장면이 있고 다투지 않는 사람, 가까운 순서로 셋까지
   const sv = G.state.save;
   const lock = (id: string) => BD.dateLocked(bsave(), id, 'weekend', bondCfg()); // 사귀는 동안 다른 크루의 주말 약속은 잠긴다 (연애 길 장면은 예외: 친구 길의 주말)
-  return CREW_IDS.filter(id => A.pickArc(id, 'weekend') || (!lock(id) && !tense(id) && pickScene(STORY.weekend[id], id, sv.weekend, 'weekend'))).sort((a, b) => sv.aff[b] - sv.aff[a]).slice(0, 3);
+  const can = CREW_IDS.filter(id => A.pickArc(id, 'weekend') || (!lock(id) && !tense(id) && pickScene(STORY.weekend[id], id, sv.weekend, 'weekend'))), arc = (id: string) => (A.pickArc(id, 'weekend') ? 0 : 1);
+  return byCloseness(can).sort((a, b) => arc(a) - arc(b)).slice(0, 3); // 사귀는 사이의 주말처럼 이야기가 이어지는 약속이 먼저
 }
 /** 주말 첫머리의 다인 장면 (slot 'weekend', 예: 한강 공원 소풍). 있으면 틀고 끝나면 then, 없으면 false. */
 export function startWeekendEns(then: () => void): boolean {
@@ -253,8 +255,10 @@ export function resumeClosing(): boolean {
   openAfter();
   return true;
 }
+/** 오늘 마감 후에 내가 먼저 약속을 청할 수 있는 크루. 다투는 동안에는 청할 수 없다. */
+export function canInvite(): string[] { return G.state.after.present.filter((id: string) => relStage(id) >= 1 && !tense(id)); }
 export function afterActs(): Loose[] { // 지금 고를 수 있는 것들
-  const a = G.state.after, sv = G.state.save, out = [], can = a.present.filter((id: Loose) => relStage(id) >= 1 && !tense(id)); // 다투는 동안에는 약속을 청할 수 없다
+  const a = G.state.after, sv = G.state.save, out = [], can = canInvite();
   if (a.mode === 'main') {
     if (a.hoesik) out.push({ id: 'hoesik', kind: 'hoesik' });
     for (const c of A.afterCards(a.present)) out.push({ id: c.id, kind: 'card', who: c.owner, cast: c.cast, label: (c.scene.card && c.scene.card.label) || '' }); // 내가 먼저 꺼내는 답, 다 같이 남은 장면
@@ -317,8 +321,10 @@ const flt = (nodes: Loose): Loose[] => { const fl = G.state.save.flags; return (
  */
 export function startHoesik() {
   const sv = G.state.save, sum = G.state.sum, plan = sum.plan, def = incDef(plan.incident)!, AU = GU().after, info = incInfo(def.id), W: Loose = (STORY.incidents && STORY.incidents[def.id]) || {};
-  const cast = castOf(def, plan.param, sum.partner, sum.rider), picks: string[] = [];
-  const eds: Loose[] = Array.isArray(W.editions) && W.editions.length ? W.editions : [W], ed = eds[(sv.inc.count[def.id] || 0) % eds.length] || {};
+  const base = castOf(def, plan.param, sum.partner, sum.rider), picks: string[] = [];
+  const ens = A.pickEns('hoesik', base), talk: Loose[] = ens ? A.prepNodes(ens.nodes, null, ens.id, '', []) : []; // 크루끼리 회식 장면이 있으면 여는 장면 대신 (옆자리·2차 선택은 그대로)
+  const cast = ens ? [...new Set<string>([...A.castOfEns(ens, base), ...talk.map(n => n.s).filter(Boolean), ...base])] : base; // 그 장면에서 말한 크루는 회식에 온 사람이다: 옆자리에도 앉을 수 있다
+  const eds: Loose[] = Array.isArray(W.editions) && W.editions.length ? W.editions : [W], ed = (ens && eds.find(e => e.id === ens.edition)) || eds[(sv.inc.count[def.id] || 0) % eds.length] || {}; // 장면이 정한 가게가 있으면 그 편
   const of = (m: Loose, id: string): Loose[] => flt(m && m[id]);
   const pick = (cid: string, extra: Record<string, string>) => () => { picks.push(cid); applyOutcome(resolveChoice(def, cid, { ...plan.param, ...extra }, sv.flags), sum.partner, sum.rider, cast); };
   const open = def.choices.filter(c => !c.pick && (!c.need || c.need.wallet === undefined || sv.wallet >= c.need.wallet));
@@ -331,14 +337,13 @@ export function startHoesik() {
   const after = (cid: string): Loose[] => { // 2차 선택의 뒤
     const r = info.choice(cid).result;
     if (cid === 'home') return flt(W.home && W.home.open).concat(cast.slice(0, 2).flatMap(id => of(W.home, id)), r ? [{ n: r }] : []);
-    const m = cid === 'secondTreat' ? W.treat : ed.second, lines = cast.slice(0, 3).flatMap(id => of(m, id));
+    const m = cid === 'secondTreat' ? W.treat : (ens && ens.second) || ed.second, lines = cast.slice(0, 3).flatMap(id => of(m, id));
     return lines.length ? lines : [{ n: r || AU.hoesikEnd }];
   };
-  const ens = A.pickEns('hoesik', cast); // 크루끼리 회식 장면이 있으면 여는 장면 대신 (옆자리·2차 선택은 그대로)
   if (ens) A.finishScene(ens.id, 'ens', []);
-  const nodes: Loose[] = (ens ? A.prepNodes(ens.nodes, null, ens.id, '', []) : flt(ed.open).length ? flt(ed.open) : [{ n: (GU().incFallback[def.id] || {}).scene || info.notice }]).concat(
-    cast.flatMap(id => of(ed.arrive, id)), pairKey ? flt(ed.pair[pairKey]) : [], sv.flags.promo_party ? cast.slice(0, 2).flatMap(id => of(W.promo, id)) : [],
-    flt(W.seatAsk).length ? flt(W.seatAsk) : [{ n: AU.seatQ }],
+  const nodes: Loose[] = (ens ? talk : flt(ed.open).length ? flt(ed.open) : [{ n: (GU().incFallback[def.id] || {}).scene || info.notice }]).concat(
+    ens ? [] : cast.flatMap(id => of(ed.arrive, id)), !ens && pairKey ? flt(ed.pair[pairKey]) : [], sv.flags.promo_party ? cast.slice(0, 2).flatMap(id => of(W.promo, id)) : [],
+    ens && flt(W.seatAskEns).length ? flt(W.seatAskEns) : flt(W.seatAsk).length ? flt(W.seatAsk) : [{ n: AU.seatQ }],
     [{ c: cast.slice(0, 3).map(id => ({ t: fmt(AU.seat, { name: STORY.crew[id].name }), run: pick('seat', { pick: id }), then: seatOf(id) })) }],
     flt(W.secondAsk).length ? flt(W.secondAsk) : [{ n: AU.secondQ }],
     [{ c: open.slice(0, 3).map(c => ({ t: info.choice(c.id).label, run: pick(c.id, {}), then: after(c.id) })) }],
@@ -349,7 +354,7 @@ export function startHoesik() {
 export function startPromotion(rank: number, done: () => void) {
   const sv = G.state.save, T = GU().payday, id = PROGRESSION.ranks[rank].id, W = STORY.growth && STORY.growth.promote;
   const one = (x: Loose) => (Array.isArray(x) ? x[0] : x);
-  const top = CREW_IDS.slice().sort((a, b) => sv.aff[b] - sv.aff[a]).slice(0, 3);
+  const top = byCloseness(CREW_IDS).slice(0, 3);
   const boss = flt(W && W.boss && W.boss[id]);
   const nodes: Loose[] = boss.length ? boss.slice() : [{ n: fmt(T.promoBoss, { name: sv.name, rank: pp(rankName(rank), '이에요', '예요') }) }];
   for (const c of top) {

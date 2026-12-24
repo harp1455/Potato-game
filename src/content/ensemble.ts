@@ -45,7 +45,7 @@ STORY.ensemble.push(
   ] },
 
   // E02 갈등→화해: 옛 사장이 버릇대로 지시한 날
-  { id: 'ens_old_boss', slot: 'card', cast: ['gwangsik', 'gwancheol', 'minjun'], when: `rival(gwancheol,gwangsik)>=4,week>=3,${calm('gwangsik', 'gwancheol', 'minjun')}`, once: true, card: { label: '정산하는 셋 사이에 끼기' }, loc: 'hall', place: '마감한 홀', nodes: [
+  { id: 'ens_old_boss', slot: 'card', cast: ['gwangsik', 'gwancheol', 'minjun'], when: `rival(gwancheol,gwangsik)>=4,week>=3,!seen:ens_gs_truth,${calm('gwangsik', 'gwancheol', 'minjun')}`, once: true, card: { label: '정산하는 셋 사이에 끼기' }, loc: 'hall', place: '마감한 홀', nodes: [
     { n: '마감 정산. 광식이 포스 앞에서 영수증 롤을 감으며 고개도 들지 않는다.' },
     { s: 'gwangsik', t: '관철 씨, 트레이 닦아요. 민준아, 냉동창고 재고 다시 세요. 신입은 바닥 부탁합니다.', f: 'neutral' },
     { n: '관철의 손은 벌써 행주로 가 있다. 민준은 움직이지 않는다.' },
@@ -232,7 +232,7 @@ STORY.ensemble.push(
         { s: 'gwangsik', t: '밥. 그건 생각 못 했네.', f: 'surprised' } ] },
     ] },
     { s: 'gwangsik', t: '그럼 밥. 밥은 거절하는 거 아니다. 다음 근무 끝나고 남아.', f: 'neutral' },
-    { s: 'daeheon', t: '형이 사는 밥이면 곱빼기로 먹을게요! 그날은 점심 굶고 와야지!', f: 'happy' },
+    { s: 'daeheon', t: '형이 사는 밥이면 곱빼기로 먹을게요! 그날은 쫄쫄 굶고 와야지!', f: 'happy' },
     { n: '광식이 봉투를 안주머니에 넣는다. 구겨진 모서리를 한 번 편다.' },
     { s: 'gwangsik', t: '거절당했는데 기분이 안 나빠. 저것도 재주야.', f: 'smile' },
   ] },
@@ -270,7 +270,7 @@ STORY.ensemble.push(
   ] },
 
   // E09 질투(다인): 회식 옆자리 쟁탈. 설렘 높은 크루마다 자기 방식으로 자리를 맡는다
-  { id: 'ens_seat_war', slot: 'hoesik', castRule: 'top2heart', when: 'top2(heart)>=12,partner=none', once: true, loc: 'bar', place: '회식 자리', nodes: [
+  { id: 'ens_seat_war', slot: 'hoesik', edition: 'gogi', castRule: 'top2heart', when: 'top2(heart)>=12,partner=none', once: true, loc: 'bar', place: '회식 자리', nodes: [
     { n: '회식 자리. 다들 신발을 벗는 사이, {name} 옆 빈자리 하나로 손이 여러 개 간다.' },
     { s: 'seongdo', when: 'heart@seongdo>=12', t: '여기 방석 깔아 놨어요! 허리 받쳐 주는 쪽이에요. 자세가 중요하거든요!', f: 'happy', alt: [
       { when: BM_SD, t: '여기 방석 깔아 놨어! 허리 받쳐 주는 쪽이야. 자세가 중요하거든!' } ] },
@@ -293,14 +293,23 @@ STORY.ensemble.push(
       { t: '일단 먹고 정해요', aff: 0, then: [
         { n: '다들 못 이긴 척 젓가락을 든다. 빈자리는 일단 빈자리로 남는다.' } ] },
     ] },
-  ] },
+  ], second: { // 2차를 가면: 자리 다툼이 이어진다 (고깃집 편의 2차 대사 대신). 설렘이 낮아 앞에서 말하지 않은 크루는 조용히 따라온다
+    seongdo: [{ s: 'seongdo', when: 'heart@seongdo>=12', t: '2차는 제 옆이에요! 방석은 없는데 어깨는 있어요!', f: 'happy', alt: [
+      { when: BM_SD, t: '2차는 내 옆이야! 방석은 없는데 어깨는 있어!' } ] }],
+    minjun: [{ s: 'minjun', when: 'heart@minjun>=12', t: '이번에도 먼저 앉았어.', f: 'neutral' }],
+    gwangsik: [{ s: 'gwangsik', when: 'heart@gwangsik>=12', t: '2차 자리는 방금 전화로 잡았어. 이번엔 진짜 예약이야.', f: 'neutral' }],
+    gwancheol: [{ s: 'gwancheol', when: 'heart@gwancheol>=12', t: '{name} 씨, 여기 따뜻한 물이요. …아, 이것도 반칙인가요.', f: 'flustered' }],
+    daeheon: [{ s: 'daeheon', when: 'heart@daeheon>=12', t: '헬멧 벌써 놔뒀어요! 이번엔 진짜 제 옆자리예요!', f: 'happy', alt: [
+      { when: BM_DH, t: '헬멧 벌써 놔뒀다! 이번엔 진짜 내 옆자리야!' } ] }],
+    taebeom: [{ s: 'taebeom', when: 'heart@taebeom>=12', t: '앉는 자리는 다들 맡아요. 걸어가는 동안 옆자리는 내가 할게요.', f: 'smile' }],
+  } },
 
   // E10 갈등(다인): 사귄다는 소문. 연인 크루별 반응을 when 으로 갈랐다
   { id: 'ens_rumor', slot: 'card', castRule: 'partner+2', when: `partner!=none,since>=5,any(partner!=taebeom,seen:taebeom_rd5),${calm(...ALL)}`, once: true, card: { label: '크루룸이 시끄럽다' }, loc: 'crewroom', place: '크루룸', nodes: [
     { n: '마감 후 크루룸. 문을 여는 순간 안에서 하던 말이 뚝 끊긴다.' },
     { s: 'taebeom', when: 'partner!=taebeom', t: '왔네요, 주인공. 요즘 크루룸에 소문이 하나 돌아요. 우리 신입이 누구랑 사귄다던데.', f: 'smile' },
-    { s: 'daeheon', when: 'partner=taebeom', t: '{name} 씨! 저 진짜 아무한테도 말 안 했거든요? 근데 다들 알아요, 형님 얘기!', f: 'flustered', alt: [
-      { when: BM_DH, t: '{name}! 나 진짜 아무한테도 말 안 했거든? 근데 다들 알아, 형님 얘기!' } ] },
+    { s: 'daeheon', when: 'partner=taebeom', t: '{name} 씨! 저 진짜 아무한테도 말 안 했거든요? 근데 소문 다 났어요, 형님 얘기!', f: 'flustered', alt: [
+      { when: BM_DH, t: '{name}! 나 진짜 아무한테도 말 안 했거든? 근데 소문 다 났어, 형님 얘기!' } ] },
     { s: 'daeheon', when: 'partner=daeheon', t: '누, 누가 사귀어! 아니야! 우리는 그냥… 라면을 매일 같이 먹는 사이야!', f: 'flustered' },
     { n: '대헌의 귀가 헬멧 색만큼 빨갛다. 아무도 안 믿는다.', when: 'partner=daeheon' },
     { s: 'seongdo', when: 'partner=seongdo', t: '에이, 소문은 소문이죠! …근데 처음 말한 사람 누구예요? 자세 교정해 드리게.', f: 'smile' },
@@ -474,7 +483,7 @@ STORY.ensemble.push(
   ] },
 
   // E14 우정·경쟁(다인): 회식 자리에서 2차 노래방 작전 (뒤에 회식의 옆자리·2차 선택이 그대로 붙는다)
-  { id: 'ens_karaoke', slot: 'hoesik', castRule: 'today+2', when: `inc:hoesik>=2,week>=4,${calm(...ALL)}`, once: true, loc: 'bar', place: '회식 자리', nodes: [
+  { id: 'ens_karaoke', slot: 'hoesik', edition: 'hof', castRule: 'today+2', when: `inc:hoesik>=2,week>=4,${calm(...ALL)}`, once: true, loc: 'bar', place: '회식 자리', nodes: [
     { n: '회식 자리. 앉자마자 대헌이 폰으로 근처 노래방 위치부터 찍는다.' },
     { s: 'daeheon', t: '오늘 2차는 노래방이다! 나 오늘 목 최상이야. 콜 받으면서 계속 풀었어!', f: 'happy' },
     { s: 'gwangsik', t: '노래방 계산은 내가 해. 그건 양보 못 해.', f: 'neutral' },
@@ -498,8 +507,15 @@ STORY.ensemble.push(
       { t: '관철 씨 옛날 노래요', aff: 0, axTo: { gwancheol: { close: 1 } }, then: [
         { s: 'gwancheol', t: '진짜요? 그럼 목 좀 풀어 둘게요. 웃으면 안 돼요.', f: 'shy' } ] },
     ] },
-    { n: '고기가 나오기도 전에 예약 목록이 다섯 곡으로 찬다.' },
-  ] },
+    { n: '안주가 나오기도 전에 예약 목록이 다섯 곡으로 찬다.' },
+  ], second: { // 2차를 가면: 앞에서 정한 노래방 (호프집 편의 2차 대사 대신)
+    seongdo: [{ s: 'seongdo', t: '첫 곡 제 거예요! 전주 나가는 동안 다들 어깨부터 풀어요!', f: 'happy' }],
+    minjun: [{ s: 'minjun', t: '내 건 여섯 번째야. 앞에 다섯 곡이 다 대헌이 거고.', f: 'neutral' }],
+    gwangsik: [{ s: 'gwangsik', t: '방값은 들어오면서 냈어. 이번에도 내가 이겼다, 관철 씨.', f: 'smile' }],
+    gwancheol: [{ s: 'gwancheol', t: '다들 모르는 얼굴이네요. …박수는 아직 치지 마요. 간주예요, 이거.', f: 'shy' }],
+    daeheon: [{ s: 'daeheon', t: '목 풀었다 그랬죠! 고음 갑니다! 다들 귀 조심해요!', f: 'happy' }],
+    taebeom: [{ s: 'taebeom', t: '관철 씨, 화음 넣기로 했잖아요. 박자는 내가 맞출게요.', f: 'smile' }],
+  } },
 
   // E15 갈등→화해: 같은 사람을 좋아하는 친구 둘
   { id: 'ens_rivals_friends', slot: 'card', cast: ['minjun', 'daeheon'], when: `heart@minjun>=12,heart@daeheon>=12,rival(daeheon,minjun)>=2,partner=none,route@minjun!=friend,route@daeheon!=friend,${calm('minjun', 'daeheon')}`, once: true, card: { label: '대헌이 민준을 불렀다' }, loc: 'alley', place: '뒷문 골목', nodes: [
@@ -530,7 +546,7 @@ STORY.ensemble.push(
   ] },
 
   // E16 화해: 옛 사장의 사과
-  { id: 'ens_sorry_ten_years', slot: 'card', cast: ['gwangsik', 'gwancheol'], when: `seen:ens_old_boss,bond(gwancheol,gwangsik)>=6,shift!=open,${calm('gwangsik', 'gwancheol')}`, once: true, card: { label: '광식과 관철, 술 한 잔' }, loc: 'bar', place: '포장마차', nodes: [
+  { id: 'ens_sorry_ten_years', slot: 'card', cast: ['gwangsik', 'gwancheol'], when: `seen:ens_old_boss,!seen:ens_gs_truth,bond(gwancheol,gwangsik)>=6,shift!=open,${calm('gwangsik', 'gwancheol')}`, once: true, card: { label: '광식과 관철, 술 한 잔' }, loc: 'bar', place: '포장마차', nodes: [
     { n: '마감 후 골목 끝 포장마차. 광식이 소주 한 병과 잔 세 개를 시킨다. 관철의 잔은 광식이 먼저 채운다.' },
     { s: 'gwancheol', t: '광식 씨가 따라 주는 건 이걸로 두 번째네요.', f: 'smile' },
     { s: 'gwangsik', t: '관철 씨. 할 말이 있어. 오늘은 계산 안 하고 말할게.', f: 'neutral' },
@@ -554,7 +570,7 @@ STORY.ensemble.push(
   ] },
 
   // E17 우정: 성도의 금연 PT
-  { id: 'ens_quit_smoking_pt', slot: 'morning', cast: ['taebeom', 'seongdo'], when: `flag:tb_cup,week>=3,${calm('taebeom', 'seongdo')}`, once: true, loc: 'alley', place: '뒷문 골목', nodes: [
+  { id: 'ens_quit_smoking_pt', slot: 'morning', cast: ['taebeom', 'seongdo'], when: `flag:tb_cup,seen:taebeom9,${calm('taebeom', 'seongdo')}`, once: true, loc: 'alley', place: '뒷문 골목', nodes: [
     { n: '출근 전 뒷문. 태범이 빈 손가락 두 개를 입가에 댔다가 내린다.' },
     { s: 'seongdo', t: '태범 씨! 지금 그거 담배 생각이죠? 딱 걸렸어요!', f: 'happy' },
     { s: 'taebeom', t: '손이 심심해서 그래요. 금연하는 중이거든요. 칭찬해 줘요.', f: 'smile' },
@@ -577,7 +593,7 @@ STORY.ensemble.push(
   ] },
 
   // E19 고백(다인): 광식이 가게를 접은 진짜 이유 (gwangsik9 뒤). 사귀는 길은 "내 입으로 말할 거야"(gwangsik_rd5), 친구 길은 "아직."(gwangsik_f2) 뒤에만 열리고, 아직 정하지 않았으면 9편에서 20일 뒤에 열린다
-  { id: 'ens_gs_truth', slot: 'card', cast: ['gwangsik', 'gwancheol', 'minjun'], when: `seen:gwangsik9,shift!=open,ago:gwangsik9>=8,any(route@gwangsik!=dating,seen:gwangsik_rd5),any(route@gwangsik!=friend,seen:gwangsik_f2),any(route@gwangsik=dating,route@gwangsik=friend,ago:gwangsik9>=20),${calm('gwangsik', 'gwancheol', 'minjun')}`, once: true, card: { label: '광식이 두 사람을 불러 세웠다' }, loc: 'street', place: '옛 가게 앞', nodes: [
+  { id: 'ens_gs_truth', slot: 'card', rel: 1, cast: ['gwangsik', 'gwancheol', 'minjun'], when: `seen:gwangsik9,shift!=open,ago:gwangsik9>=8,any(route@gwangsik!=dating,seen:gwangsik_rd5),any(route@gwangsik!=friend,seen:gwangsik_f2),any(route@gwangsik=dating,route@gwangsik=friend,ago:gwangsik9>=20),${calm('gwangsik', 'gwancheol', 'minjun')}`, once: true, card: { label: '광식이 두 사람을 불러 세웠다' }, loc: 'street', place: '옛 가게 앞', nodes: [
     { n: '마감 후 길 건너. 간판 뗀 자리에 스터디카페 간판이 켜져 있다. 광식이 관철과 민준을 세워 놓고 구두 끝만 본다.' },
     { s: 'gwangsik', t: '오래 안 걸려. 서서 들어.', f: 'neutral', to: 'gwancheol', alt: [
       { when: 'flag:gs_truth_go', t: '{name이} 같이 와 줬어. 혼자였으면 오늘도 차만 대 놓고 그냥 갔을 거야.' } ] },
@@ -612,7 +628,7 @@ STORY.ensemble.push(
   ] },
 
   // E20 고백(다인): 태범이 밤일을 대헌에게 말한다 (taebeom4 "대헌이도 몰라요, 이건." 의 끝). 무슨 일인지는 이름을 대지 않는다. 사귀는 길이면 taebeom_rd5 뒤에만 열린다
-  { id: 'ens_tb_truth', slot: 'card', cast: ['taebeom', 'daeheon'], when: `seen:taebeom9,any(route@taebeom!=dating,seen:taebeom_rd5),any(route@taebeom=friend,seen:taebeom_rd5,ago:taebeom9>=8),${calm('taebeom', 'daeheon')}`, once: true, card: { label: '태범이 대헌을 계단에 앉혔다' }, loc: 'alley', place: '뒷문 계단', nodes: [
+  { id: 'ens_tb_truth', slot: 'card', rel: 1, cast: ['taebeom', 'daeheon'], when: `seen:taebeom9,any(route@taebeom!=dating,seen:taebeom_rd5),any(route@taebeom=friend,seen:taebeom_rd5,ago:taebeom9>=8),${calm('taebeom', 'daeheon')}`, once: true, card: { label: '태범이 대헌을 계단에 앉혔다' }, loc: 'alley', place: '뒷문 계단', nodes: [
     { n: '마감 후 뒷문. 태범이 계단 옆자리를 두드리자 대헌이 영문도 모르고 앉는다. 태범은 껍질 깐 껌을 씹지 않고 쥐고만 있다.' },
     { s: 'taebeom', t: '대헌아. 너 나 쉬는 날 밤에 전화 안 받는 거 알지.', f: 'neutral', to: 'daeheon' },
     { s: 'daeheon', t: '알죠! 형님 한번 잠들면 못 일어나는 거잖아요. …아니에요?', f: 'smile', to: 'taebeom' },
@@ -631,9 +647,9 @@ STORY.ensemble.push(
         { s: 'daeheon', t: '헬멧 썼는데 어떻게 봐요! …보여요?', f: 'flustered', alt: [
           { when: BM_DH, t: '헬멧 썼는데 어떻게 봐! …보여?' } ] },
         { s: 'taebeom', t: '그렇죠? 저거 나 혼자 보기 아까웠어요.', f: 'smile' } ] },
-      { t: '태범 씨, 오래 고민했어요', aff: 0, axTo: { taebeom: { trust: 1 } }, pairTo: { 'daeheon|taebeom': { bond: 1 } }, then: [
-        { s: 'taebeom', t: '신입, 그건 못 본 걸로 해 주기로 했잖아요.', f: 'shy', alt: [
-          { when: 'route@taebeom=dating', t: '{name} 씨, 그건 못 본 걸로 해 주기로 했잖아요.' } ] },
+      { t: '대헌 씨, 태범 씨 오래 고민했어요', aff: 0, axTo: { taebeom: { trust: 1 } }, pairTo: { 'daeheon|taebeom': { bond: 1 } }, then: [
+        { s: 'taebeom', t: '신입, 그런 건 모르는 척해 주는 거예요.', f: 'shy', alt: [
+          { when: 'route@taebeom=dating', t: '{name} 씨, 그런 건 모르는 척해 주는 거예요.' } ] },
         { s: 'daeheon', t: '고민을 왜 해요, 형님! 저한테 말하는 건데!', f: 'surprised', to: 'taebeom' } ] },
     ] },
     { s: 'daeheon', t: '저 첫 바이크 끌고 갔을 때요. 돈 없다니까 앞타이어 그냥 갈아 줬잖아요. 저한테 형님은 계속 그 형님이에요.', f: 'neutral', to: 'taebeom' },

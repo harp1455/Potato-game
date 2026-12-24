@@ -11,6 +11,7 @@ import { menuText, uiBtn, uiDialog } from '../render/widgets';
 import { Capacitor } from '@capacitor/core';
 import { checkImport, exportSave, failText, importSave, slotList, storageReady, wasRecovered, wipeSave } from '../save/save';
 import type { SlotInfo } from '../save/save';
+import { CREW_IDS, byCloseness } from '../relationship/rel';
 import { FS, MOTION } from '../render/tokens';
 
 type DlgKind = 'new' | 'delete' | 'importOver' | 'export' | 'import';
@@ -132,10 +133,9 @@ export function slotsAct(id: string, flow: SlotFlow) {
 function when(ms: number) { const d = new Date(ms), p = (n: number) => String(n).padStart(2, '0'); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${p(d.getHours())}:${p(d.getMinutes())}`; }
 /** 저장이 어디까지 왔는지 한마디. 예: '8주차 3일째' (시작 화면의 이어하기도 쓴다) */
 export function progress(s: SlotInfo) { return (s.day || 1) > tune.weekDays ? `${s.week}주차 마감` : `${s.week}주차 ${s.day}일째`; }
-function closest(s: SlotInfo): string { // 호감도가 가장 높은 크루의 이름. 아직 아무와도 가까워지지 않았으면 ''
-  let best = '', top = 0;
-  for (const id in (s.aff || {})) if (STORY.crew[id] && s.aff![id] > top) { top = s.aff![id]; best = STORY.crew[id].name; }
-  return best;
+function closest(s: SlotInfo): string { // 가장 가까운 크루의 이름. 아직 아무와도 가까워지지 않았으면 ''
+  const aff = s.aff || {}, best = byCloseness(CREW_IDS, aff)[0];
+  return best && aff[best] > 0 ? STORY.crew[best].name : '';
 }
 function drawSlot(s: SlotInfo, y: number, on: boolean) {
   const x = 32, w = W - 64, h = 190;

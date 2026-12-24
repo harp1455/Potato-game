@@ -116,7 +116,7 @@ export function drawFx() { // 장면 위에 그리는 입자들 (화면과 같�
       const k = easeBack(p.t / MOTION.base); setFont(FS.lg, true);
       const w = ctx.measureText(p.txt).width + 36;
       ctx.globalAlpha = clamp((1 - u) * 3, 0, 1);
-      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k);
+      ctx.save(); ctx.translate(clamp(p.x, w / 2 + 12, W - w / 2 - 12), p.y); ctx.scale(k, k); // 화면 끝의 자리에서도 글자가 잘리지 않게
       ctx.fillStyle = rgbA(UI.navy, darkA(tune.pillAlpha)); ctx.beginPath(); ctx.roundRect(-w / 2, -22, w, 44, R.pill); ctx.fill();
       text(p.txt, 0, 1, FS.lg, !p.c || p.c === C.ink ? UI.white : p.c, 'center', true); ctx.restore();
     }

@@ -19,3 +19,6 @@ export function relIdx(aff: number, t: RelTune, rider = false): number {
   const [a, b, c] = relCuts(t, rider);
   return aff >= c ? 3 : aff >= b ? 2 : aff >= a ? 1 : 0;
 }
+
+/** 누가 더 가까운지 견줄 때의 값: 라이더는 문턱이 낮은 만큼(relRiderMul) 호감도를 키워 파트너와 같은 자로 잰다. */
+export function closeness(aff: number, t: RelTune, rider = false): number { return aff / (rider ? t.relRiderMul || 1 : 1); }

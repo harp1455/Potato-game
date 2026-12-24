@@ -18,6 +18,7 @@ import { gearEffect } from '../game/economy';
 import { gainAff } from '../game/bond';
 import { bondCfg, bsave } from '../relationship/bonds';
 import { uiScrim } from '../render/art';
+import { salesShort } from '../game/money';
 import { popEnd, popIn } from '../render/widgets';
 import { btn, drawChibiLive, drawPortrait, fitSize, enter, enterEnd, motionK, popScale, relMark, rollNum, rollSet, staminaRow, uiBtn, uiIconBtn, uiPill } from '../render/widgets';
 import { scenes } from './registry';
@@ -172,7 +173,7 @@ function stationTile(id: string, x: number, y: number, w: number, h: number, lab
       if (st.dark) steam(x + w / 2, y + 100, t, UI.ink3); // 탄 것: 흐린 그림 위로 짙은 연기
     }
     const bar2 = st.prog >= 0, size = playFs(FS.sm), one = !st.sub && fitSize(st.status, size, w - 24, true) >= FS.xs, lines = st.sub ? [st.status, st.sub] : one ? [st.status] : wrap(st.status, w - 24, size, true).slice(0, 2), gap = size + 3, ty = bar2 && lines.length > 1 ? y + h - 38 - size / 2 - gap / 2 : y + h - (bar2 ? 58 : 44); // 두 줄이면 진행 막대 바로 위에 앉힌다
-    const col = st.alert ? (st.hot ? UI.mintD : UI.cherryD) : st.dark || st.down ? UI.cherryD : st.locked ? UI.ink3 : UI.ink;
+    const col = st.alert ? (st.hot ? UI.mintD : UI.cherryD) : st.dark || st.down ? UI.cherryD : st.locked ? UI.ink2 : UI.ink;
     lines.forEach((l, j) => ptext(l, x + w / 2, ty + (j - (lines.length - 1) / 2) * gap, FS.sm, st.sub && !j ? UI.ink2 : col, 'center', true, w - 24));
     if (bar2) uiBar(x + 20, y + h - 32, w - 40, 12, st.prog, st.pc || UI.mint);
   }, { r: R.lg, stroke: UI.line, lw: LW.hair, shadow: st.locked ? 0 : 6 });
@@ -304,7 +305,7 @@ function drawBurgerPopup(d: Loose, oy = (1 - easeOut(d.popT)) * POPUP_H) {
     btn(zid, x, y, 166, 90, off ? UI.off : mend ? UI.cherryL : UI.card, null, () => {
       ctx.globalAlpha = off ? 0.35 : 1; drawItem(id, x + 83, y + 34, 0.5); ctx.globalAlpha = 1;
       if (locked) uiIcon('lock', x + 144, y + 22, 20, UI.ink3);
-      ptext(label, x + 83, y + 71, FS.sm, off ? UI.ink3 : mend ? UI.cherryD : UI.ink, 'center', true, 152);
+      ptext(label, x + 83, y + 71, FS.sm, off ? UI.ink2 : mend ? UI.cherryD : UI.ink, 'center', true, 152);
     }, { r: R.md, stroke: mend ? UI.cherry : hot ? UI.brand : UI.line, lw: mend || hot ? 3.5 : 1.5 });
     if (hot && note) ptag(x + 158, y + 16, GU().play.next, UI.brand, UI.ink, { align: 'right', h: 28 }); // 메모 수첩: 다음 재료에 '다음' 딱지
   });
@@ -380,9 +381,9 @@ function drawHud(d: Loose, V: Loose, peak: Loose) { // 위 표시줄(0~118)과 �
   drawStar(366, 35, 26, GRADE_COLOR[gr], -0.15); textO(gr, 366, 38, FS.sm, UI.white, UI.ink, 2);
   const fn = Math.min(26, playFs(FS.sm)), sw = uiNum(Math.round(rollNum('rate', sc, MOTION.base)), 398, 37, fn, UI.white, 'left'); setFont(fn, true); text('점', 398 + sw + 3, 37, fn, UI.white, 'left', true);
   if (!d.practice) { // 연습에서는 매출 칸과 일시정지 자리에 '건너뛰기'가 온다 (js/scenes-tutor.js)
-    // 매출 칸: 오른쪽 끝은 일시정지 앞(608)에 붙고, 폭은 숫자에 맞춰 왼쪽으로 자란다. 점수 글자와 8px 안으로 붙으면 숫자를 줄인다
-    const sales = rollNum('sales', d.income + d.tips, 0.5), scoreEnd = 398 + sw + 3 + ctx.measureText('점').width;
-    const right = 608, pad = 42, maxNum = right - 16 - (scoreEnd + 8) - pad, nwS = Math.min(numWidth(sales, fn), maxNum), pw = Math.max(Math.min(140, right - scoreEnd - 8), pad + nwS + 16);
+    // 매출 칸: 오른쪽 끝은 일시정지 앞(608)에 붙고, 폭은 숫자에 맞춰 왼쪽으로 자란다. 점수 글자와 8px 안으로 붙으면 글자를 줄이지 않고 '17.2만'처럼 만 단위로 적는다
+    const sum = rollNum('sales', d.income + d.tips, 0.5), scoreEnd = 398 + sw + 3 + ctx.measureText('점').width;
+    const right = 608, pad = 42, maxNum = right - 16 - (scoreEnd + 8) - pad, sales = numWidth(sum, fn) > maxNum ? salesShort(sum) : sum, nwS = Math.min(numWidth(sales, fn), maxNum), pw = Math.max(Math.min(140, right - scoreEnd - 8), pad + nwS + 16);
     at(right - pw / 2, 36, popScale(fxClock - V.pill, MOTION.pop, 0.08), () => { rr(-pw / 2, -22, pw, 44, R.pill, UI.card, null); drawCoin(-pw / 2 + 21, 0, 13); uiNum(sales, pw / 2 - 16, 1, fn, UI.ink, 'right', maxNum); });
     uiIconBtn('pause', 620, 6, 88, 56, 'pause', 'primary', { now: true });
   }
@@ -403,14 +404,14 @@ function drawHud(d: Loose, V: Loose, peak: Loose) { // 위 표시줄(0~118)과 �
     const left = 50 + nowW + 12, g = goalNow(d), P = GU().play, tags: [string, string, string, string | undefined][] = [['오늘 A 이상', UI.mintL, UI.mintD, undefined]];
     if (d.lost > 0) tags.push([`클레임 ${d.lost}`, UI.cherry, UI.white, undefined]);
     if (g) tags.push([g.done ? (g.def.max !== undefined ? P.goalMax : P.goalDone) : g.def.max !== undefined ? P.goalMax : fmt(P.goal, { now: Math.min(g.now, g.need), need: g.need }), UI.mintL, UI.mintD, g.done ? 'check' : undefined]);
-    if (d.incHud) tags.push([d.incHud, UI.skyL, UI.sky, undefined]);
+    if (d.incHud) tags.push([d.incHud, UI.skyL, UI.ink, undefined]);
     const tagW = (f: number, [l, , , icon]: typeof tags[0]) => { setFont(f, true); return Math.ceil(ctx.measureText(l).width + Math.round((f + 14) * 0.42) * 2 + (icon ? f + 6 : 0)) + 8; };
     let f = Math.min(26, playFs(FS.xs)); while (f > FS.xs && 708 - tags.reduce((n, tg) => n + tagW(f, tg), 0) < left) f--;
     let x = 708;
     tags.forEach((tg, i) => { if (i && x - tagW(f, tg) + 8 < left && !tg[0].startsWith('클레임')) return; x -= uiTag(x, 138, tg[0], tg[1], tg[2], { align: 'right', size: f, icon: tg[3] }) + 8; });
   }
 }
-const CAT_TAG: Record<string, string[]> = { weather: [UI.skyL, UI.sky], promo: [UI.skyL, UI.sky], equipment: [UI.cherryL, UI.cherryD], stock: [UI.cherryL, UI.cherryD] };
+const CAT_TAG: Record<string, string[]> = { weather: [UI.skyL, UI.ink], promo: [UI.skyL, UI.ink], equipment: [UI.cherryL, UI.cherryD], stock: [UI.cherryL, UI.cherryD] };
 /** 영업 중 사건의 창: 뒤를 가리고 카드가 제자리에서 커지며 뜬다. 영업은 멈춰 있다(shop/day.ts 의 updateDay). 선택지는 1·2·3. */
 function drawIncident(d: Loose) {
   const m = d.modal, def = incDef(m.id); if (!def) return;
@@ -459,7 +460,7 @@ export function drawPlay() {
     ctx.save(); ctx.translate(0, 5); ticketPath(x - 80, ty, 160, 108); ctx.fillStyle = UI.shadow; ctx.fill(); ctx.restore();
     ticketPath(x - 80, ty, 160, 108); ctx.fillStyle = UI.card; ctx.fill();
     if (o.delivery) { ctx.beginPath(); ctx.roundRect(x - 80, ty, 160, 28, [14, 14, 0, 0]); ctx.fillStyle = UI.mint; ctx.fill(); ptext('배달', x, ty + 15, FS.xs, UI.ink, 'center', true, 130); }
-    else if (o.big) { ctx.beginPath(); ctx.roundRect(x - 80, ty, 160, 28, [14, 14, 0, 0]); ctx.fillStyle = UI.brand; ctx.fill(); ptext(P.group, x, ty + 15, FS.xs, UI.ink, 'center', true, 130); }
+    else if (o.big) { ctx.beginPath(); ctx.roundRect(x - 80, ty, 160, 28, [14, 14, 0, 0]); ctx.fillStyle = UI.brand; ctx.fill(); if (!rdy) ptext(P.group, x, ty + 15, FS.xs, UI.ink, 'center', true, 130); } // 다 만들면 이 자리에 '터치!'가 뜬다
     else fillRect(x - 62, ty + 15, 124, 2, UI.line);
     ticketPath(x - 80, ty, 160, 108); ctx.strokeStyle = rdy ? UI.mint : UI.line; ctx.lineWidth = rdy ? 3 : 1.5; ctx.lineJoin = 'round'; ctx.stroke();
     const n = o.items.length, sp = n > 4 ? 30 : n > 3 ? 37 : 46, sc = n > 4 ? 0.36 : n > 3 ? 0.42 : 0.52, iy = ty + (o.delivery || o.big ? 58 : 50);
@@ -512,7 +513,7 @@ export function drawPlay() {
   ctx.globalAlpha = 1;
   const nameW = ptext(cr.name, 150, 667, FS.md, UI.ink, 'left', true, 110); relMark(relStage(d.partner), 150 + nameW + 20, 666, FS.sm);
   const duty = d.practice ? STORY.tutorial.ui.role : d.away > 0 ? fmt(P.away, { name: cr.name }).replace(cr.name + ' ', '') + ` ${Math.ceil(d.away)}초` : d.ptask ? `${JOB_NAMES[d.ptask.id]} 준비 중` : cr.station.split(' · ')[0];
-  text(duty, 150, 694, fitSize(duty, Math.min(24, playFs(FS.xs)), 164, false, MIN_FS), d.away > 0 ? UI.cherryD : UI.ink2, 'left'); // 바로 아래에 도움 버튼이 온다: 24 까지만
+  text(duty, 150, 692, fitSize(duty, Math.min(22, playFs(FS.xs)), 164, false, MIN_FS), d.away > 0 ? UI.cherryD : UI.ink2, 'left'); // 바로 아래에 도움 버튼이 온다: 22 까지만
   if (d.help >= 1 && !(d.away > 0)) { // 다 찬 도움 게이지는 버튼이 된다 (살짝 숨쉰다)
     const k = 1 + 0.03 * Math.sin(t * 5);
     ctx.save(); ctx.translate(233, 727); ctx.scale(k, k); ctx.translate(-233, -727);

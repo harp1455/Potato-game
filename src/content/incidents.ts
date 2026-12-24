@@ -237,13 +237,15 @@ for (const ed of [HOESIK_GOGI, HOESIK_HOF, HOESIK_GUKBAP]) for (const k of Objec
 // ---- 회식에서 세 편이 같이 쓰는 조각 ----
 const HOESIK_SHARED: Loose = {
   seatAsk: [{ n: '조금 늦게 들어서니 사람마다 옆자리가 하나씩 비어 있다. 손 여러 개가 동시에 자기 옆을 가리킨다.' }],
+  // 크루끼리 떠드는 장면(ensemble 의 slot 'hoesik')이 앞에 나온 날: 이미 앉아 있다
+  seatAskEns: [{ n: '주문이 들어간 사이 자리가 한 번 섞인다. 손 여러 개가 동시에 자기 옆을 가리킨다.' }],
   // 옆자리: rel = 그 벌을 볼 수 있는 가장 낮은 관계 단계 (0 직장동료·신뢰, 2 친근함·호감)
   seat: {
     seongdo: [
       { rel: 0, nodes: [
         { n: '성도가 옆자리를 손으로 탁탁 털어 준다.' },
-        { s: 'seongdo', t: '여기 앉아요! 굽는 건 제가 할게요. 집게질도 유산소예요.', f: 'smile', ifnot: 'banmal_seongdo' },
-        { s: 'seongdo', t: '여기 앉아! 굽는 건 내가 할게. 집게질도 유산소야.', f: 'smile', if: 'banmal_seongdo' },
+        { s: 'seongdo', t: '여기 앉아요! 덜어 주는 건 제가 할게요. 집게질도 유산소예요.', f: 'smile', ifnot: 'banmal_seongdo' },
+        { s: 'seongdo', t: '여기 앉아! 덜어 주는 건 내가 할게. 집게질도 유산소야.', f: 'smile', if: 'banmal_seongdo' },
         { s: 'seongdo', t: '오늘 프라이어 앞에서 손목 쓰는 거 봤어요. 많이 늘었어요, 진짜로요.', f: 'smile', ifnot: 'banmal_seongdo' },
         { s: 'seongdo', t: '오늘 프라이어 앞에서 손목 쓰는 거 봤어. 많이 늘었어, 진짜로.', f: 'smile', if: 'banmal_seongdo' },
       ] },
@@ -259,8 +261,8 @@ const HOESIK_SHARED: Loose = {
     minjun: [
       { rel: 0, nodes: [
         { n: '민준이 말없이 옆으로 반 뼘 비킨다. 젓가락은 놓지 않는다.' },
-        { s: 'minjun', t: '여기가 제일 따뜻해. 연기는 저쪽으로 가.', f: 'neutral', alt: [{ when: 'season=summer', t: '여기가 제일 시원해. 연기는 저쪽으로 가.' }] },
-        { s: 'minjun', t: '먹어. 이쪽은 다 됐어. 저쪽은 아직이니까 건드리지 마.', f: 'neutral' },
+        { s: 'minjun', t: '여기가 제일 따뜻해. 문 바람은 저쪽으로 가.', f: 'neutral', alt: [{ when: 'season=summer', t: '여기가 제일 시원해. 에어컨 바람이 이쪽으로 와.' }] },
+        { s: 'minjun', t: '먹어. 이건 네 거야. 저쪽은 뜨거우니까 건드리지 마.', f: 'neutral' },
       ] },
       { rel: 2, nodes: [
         { n: '민준이 자기 앞접시에 쌓아 둔 걸 통째로 옆으로 민다.' },
@@ -542,8 +544,8 @@ const incidents: Loose = {
     card: { go: '회식 가기', sub: '오늘은 다 같이', skip: '오늘은 먼저 들어가기' },
     choices: {
       seat: { label: '옆자리에 앉는다', result: '옆자리 크루와 가까워져요.' },
-      second: { label: '2차 간다', result: '다 같이 가까워져요. 체력을 1 써요.' },
-      secondTreat: { label: '2차는 내가 쏜다', result: '40,000원을 내요. 다들 좋아해요.' },
+      second: { label: '2차 간다 (체력 -1)', result: '다 같이 가까워져요. 체력을 1 써요.' },
+      secondTreat: { label: '2차는 내가 쏜다 (4만 원, 체력 -1)', result: '40,000원과 체력 1을 써요. 다들 좋아해요.' },
       home: { label: '먼저 들어간다', result: '오늘은 여기까지 해요.' },
     },
     // 기본 조각은 1편(고깃집). editions 는 세 편 전부: 겪은 횟수로 돌려 쓴다 (편마다 open, arrive, pair, second 가 다르다)
@@ -829,7 +831,7 @@ const growth: Loose = {
     // 어려운 난이도로 한 주를 A 평균 이상으로 마친 주급날, 점장의 한마디 (처음 한 번)
     honor: {
       hard: '점장이 평가표를 다시 넘겨 본다. "제일 붐비는 주였는데요. 이건 명찰에 적어도 돼요."',
-      expert: '점장이 평가표를 접어 주머니에 넣는다. "본사에 보내려고요. 이런 주는 저도 처음 봐요."',
+      expert: '점장이 평가표를 접어 주머니에 넣는다. "본사에 보내려고요. 이런 주는 나도 처음 봐요."',
     },
   },
   v5hello: [
@@ -954,10 +956,10 @@ const growth: Loose = {
   // 난이도 (이름과 설명)
   difficulty: {
     title: '난이도',
-    note: '난이도는 언제든 바꿀 수 있어요. 어느 쪽이든 게임오버는 없어요.',
+    note: '어느 쪽이든 게임오버는 없어요.',
     normal: { name: '보통', desc: '손님도 평가도 딱 기본이에요. 처음이라면 여기서 시작해요.' },
-    hard: { name: '어려움', desc: '손님이 더 자주 오고 덜 기다려요. 평가 기준도 2점 높아요. 한 주 평균이 A면 전용 명찰 문구가 열려요.' },
-    expert: { name: '아주 어려움', desc: '피크타임이 정말 바쁘고 평가 기준도 4점 높아요. 한 주 평균이 A면 더 귀한 명찰 문구가 열려요.' },
+    hard: { name: '어려움', desc: '손님이 더 자주 오고 덜 기다려요. 평가 기준도 2점 높아요. 한 주 내내 평균 A면 전용 명찰 문구가 열려요.' },
+    expert: { name: '아주 어려움', desc: '피크타임이 정말 바쁘고 평가 기준도 4점 높아요. 한 주 내내 평균 A면 더 귀한 명찰 문구가 열려요.' },
   },
   // 매점의 물건 (이름과 한 줄 설명. 값과 효과는 data/shop.json)
   shop: {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { wonFull, wonShort } from '../../src/game/money';
+import { salesShort, wonFull, wonShort } from '../../src/game/money';
 
 describe('좁은 칸의 금액 (wonShort)', () => {
   it('백만 원부터는 만 원 단위로 줄인다', () => {
@@ -15,4 +15,13 @@ describe('좁은 칸의 금액 (wonShort)', () => {
     expect(wonShort(500, 0)).toBe('500원'); // 만 원 아래는 언제나 원 단위
   });
   it('원 단위 금액은 반올림한다', () => expect(wonFull(1234.6)).toBe('1,235원'));
+});
+
+describe('영업 화면 매출 칸 (salesShort)', () => {
+  it('만 단위로 한 자리까지 적고 버린다', () => {
+    expect(salesShort(172_500)).toBe('17.2만');
+    expect(salesShort(300_000)).toBe('30.0만');
+    expect(salesShort(1_184_999)).toBe('118.4만');
+  });
+  it('만 원 아래는 원 단위 그대로', () => expect(salesShort(9_800)).toBe('9,800'));
 });

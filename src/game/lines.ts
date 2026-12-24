@@ -5,7 +5,7 @@
 export type LineList = string | readonly string[];
 /**
  * 사이에 따라 달라지는 줄. base 는 처음부터, r1~r3 은 그 관계 단계부터, dating 은 사귀는 동안, tense 는 다투는 동안.
- * 없는 판은 바로 아래 단계의 것을 쓴다.
+ * 없는 판은 바로 아래 단계의 것을 쓴다. 다투는 동안에는 tense 만 쓴다: 없으면 말하지 않는다 (다툰 날에 다정한 말이 나오지 않게).
  */
 export interface LineSet { base?: LineList; r1?: LineList; r2?: LineList; r3?: LineList; dating?: LineList; tense?: LineList }
 /** 줄을 고를 때 보는 사이. */
@@ -13,11 +13,18 @@ export interface LineState { stage: number; dating: boolean; tense: boolean }
 
 function listOf(x: LineList | undefined | null): readonly string[] { return x === undefined || x === null ? [] : typeof x === 'string' ? [x] : x; }
 
-/** 지금 사이에 맞는 줄의 목록. 다툼 → 연인 → 관계 단계 → 처음 순서로 찾는다. */
+/** 친구로 정한 사이가 쓰는 가장 높은 단계: r3 은 설레는 줄이라 친구에게는 쓰지 않는다. */
+export const FRIEND_STAGE = 2;
+/** 줄을 고를 때 쓰는 단계: 친구로 정했으면 FRIEND_STAGE 까지, 아니면 관계 단계 그대로. */
+export function lineStage(stage: number, route: string): number { return route === 'friend' ? Math.min(FRIEND_STAGE, stage) : stage; }
+
+/** 지금 사이에 맞는 줄의 목록. 다투는 동안에는 tense 만, 아니면 연인 → 관계 단계 → 처음 순서로 찾는다. */
 export function linePool(x: LineList | LineSet | null | undefined, st: LineState): readonly string[] {
   if (x === null || x === undefined) return [];
   if (typeof x === 'string' || Array.isArray(x)) return listOf(x as LineList);
-  const s = x as LineSet, tries: (LineList | undefined)[] = [st.tense ? s.tense : undefined, st.dating && !st.tense ? s.dating : undefined, st.stage >= 3 ? s.r3 : undefined, st.stage >= 2 ? s.r2 : undefined, st.stage >= 1 ? s.r1 : undefined, s.base];
+  const s = x as LineSet;
+  if (st.tense) return listOf(s.tense);
+  const tries: (LineList | undefined)[] = [st.dating ? s.dating : undefined, st.stage >= 3 ? s.r3 : undefined, st.stage >= 2 ? s.r2 : undefined, st.stage >= 1 ? s.r1 : undefined, s.base];
   for (const t of tries) { const l = listOf(t); if (l.length) return l; }
   return [];
 }

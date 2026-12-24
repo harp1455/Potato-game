@@ -34,7 +34,7 @@ STORY.daily.gwancheol.push(
     { s: 'gwancheol', t: '칭찬은 보이는 데 둬야 돼요. 그래야 힘든 날 한 번씩 보죠.', f: 'smile' },
     { s: 'gwancheol', t: '아, 그리고 그 양말이요. 어제 찾아가셨어요. 콘은 내일 사 줘요.', f: 'smile', if: 'gc_bet' },
   ] },
-  { id: 'gwancheol_d5', rel: 3, loc: 'street', place: '퇴근길 육교', nodes: [
+  { id: 'gwancheol_d5', rel: 3, when: 'route!=friend', loc: 'street', place: '퇴근길 육교', nodes: [
     { n: '퇴근길 육교 위. 먼저 나간 관철이 난간에 팔꿈치를 대고 폰을 하늘로 들고 있다.' },
     { n: '달이다. 화면 속 달은 번진 점인데, 관철은 세 장째 다시 찍는다.' },
     { s: 'gwancheol', t: '어, 벌써 나왔어요? …이건 그냥, 달이 커서요.', f: 'surprised' },
@@ -50,7 +50,7 @@ STORY.daily.gwancheol.push(
     ] },
     { n: '육교를 다 내려올 때까지 둘 다 폰을 주머니에 넣지 않는다.' },
   ] },
-  { id: 'gwancheol_d6', rel: 3, loc: 'hall', place: '마감 후 홀', nodes: [
+  { id: 'gwancheol_d6', rel: 3, when: 'route!=friend', loc: 'hall', place: '마감 후 홀', nodes: [
     { n: '마감 후 홀. 소독제로 테이블을 다 닦고 나니 {name}의 손등이 하얗게 일어나 있다.' },
     { s: 'gwancheol', t: '손 좀 봐요. 다 텄네. 잠깐만요, 가방에 핸드크림 있어요.', f: 'neutral' },
     { n: '관철이 {name}의 손등에 크림을 짠다. 펴 바르려던 손이 한 뼘 앞에서 멈춘다.', alt: [
@@ -113,18 +113,22 @@ STORY.before.gwancheol.push(
     ] },
     { s: 'gwancheol', t: '가요. 오늘은 줄이 좀 길 거예요.', f: 'smile' },
   ] },
-  // 신뢰: 뒷문 골목, 몰래 키우는 방울토마토 (겨울에는 비닐)
+  // 신뢰: 뒷문 골목, 몰래 키우는 방울토마토 (겨울에는 비닐. 태범이 담배를 끊은 뒤에는 담뱃재 얘기가 지난 일이 된다)
   { id: 'gwancheol_b3', rel: 1, loc: 'alley', place: '뒷문 골목', nodes: [
     { n: '뒷문 골목. 관철이 페트병으로 스티로폼 상자에 물을 주고 있다. 방울토마토 모종이 세 줄이다.', alt: [
       { when: 'season=winter', n: '뒷문 골목. 관철이 스티로폼 상자에 비닐을 두 겹으로 덮고 있다. 안에 방울토마토 모종이 세 줄이다.' } ] },
     { s: 'gwancheol', t: '아, 들켰다. 점장님한테는 비밀이에요. 이 골목에서 여기만 볕이 들어서요.', f: 'smile' },
     { s: 'gwancheol', t: '집 베란다가 북향이라 뭘 심어도 안 커요. 태범 씨가 담뱃재만 안 털면 다음 달엔 열릴 거예요.', f: 'neutral', alt: [
+      { when: 'seen:taebeom9,season=winter', t: '집 베란다가 북향이라 뭘 심어도 안 커요. 태범 씨가 담배를 끊어서, 얘들은 이제 겨울만 넘기면 돼요.' },
+      { when: 'seen:taebeom9', t: '집 베란다가 북향이라 뭘 심어도 안 커요. 이제 태범 씨 담뱃재 걱정도 없으니까 다음 달엔 열릴 거예요.' },
       { when: 'season=winter', t: '집 베란다가 북향이라 뭘 심어도 안 커요. 얘들은 겨울이랑 태범 씨 담뱃재만 넘기면 돼요.' } ] },
     { c: [
       { t: '열리면 저도 하나 주세요.', aff: 2, flag: 'gc_tomato', then: [
         { s: 'gwancheol', t: '하나요? 첫 줄은 통째로 줄게요. 대신 물 주는 것만 가끔 도와줘요.', f: 'smile' } ] },
-      { t: '태범 씨한테 제가 말해 둘게요.', aff: 1, then: [
+      { t: '태범 씨한테 제가 말해 둘게요.', aff: 1, when: '!seen:taebeom9', then: [
         { s: 'gwancheol', t: '하하, 벌써 말했어요. "거름이에요" 하고 웃길래 재떨이를 하나 갖다 놨어요.', f: 'smile' } ] },
+      { t: '물 주는 건 저도 도울게요.', aff: 1, when: 'seen:taebeom9', then: [
+        { s: 'gwancheol', t: '그럼 이쪽 줄 맡아 줘요. 뿌리 쪽에 천천히요. 잎에 닿으면 싫어해요.', f: 'smile' } ] },
     ] },
     { n: '관철이 상자를 벽 쪽으로 바짝 밀어 넣고 손을 턴다. 유리문 너머로 손님 줄이 서기 시작한다.' },
     { s: 'gwancheol', t: '들어가요. 토마토는 제가 지킬 테니까, 주방 좀 지켜 줘요.', f: 'smile' },
@@ -178,14 +182,14 @@ STORY.before.gwancheol.push(
     { s: 'gwancheol', t: '자, 불 다 켤게요. 모닝번은 계란이랑 우유예요. 그것만 외우면 돼요.', f: 'smile' },
   ] },
   // 호감: 야간 출근길, 역 출구에서 기다린 우연
-  { id: 'gwancheol_b7', rel: 3, when: 'shift=night', loc: 'street', place: '역 3번 출구', nodes: [
+  { id: 'gwancheol_b7', rel: 3, when: 'shift=night,route!=friend', loc: 'street', place: '역 3번 출구', nodes: [
     { n: '밤 아홉 시 반, 이태원역 출구. 놀러 나온 사람들이 쏟아져 나오는 틈에 관철이 기둥 옆에 서 있다.' },
     { s: 'gwancheol', t: '어, {name} 씨. 우연이네요. 저도 방금 왔어요.', f: 'smile' },
     { n: '관철의 손에 클럽 전단지가 일곱 장 들려 있다. 방금 온 사람이 받을 수 있는 양이 아니다.' },
     { s: 'gwancheol', t: '이십 분쯤 된 우연이에요. 거절을 못 해서 주는 대로 다 받았어요.', f: 'shy' },
     { s: 'gwancheol', t: '야간 날은 이 길이 시끄럽잖아요. 같이 걸어가면 좋을 것 같아서요.', f: 'neutral' },
     { c: [
-      { t: '내일은 제가 먼저 와서 기다릴게요.', aff: 2, then: [
+      { t: '다음 야간엔 제가 먼저 와 있을게요.', aff: 2, then: [
         { s: 'gwancheol', t: '그럼 저는 더 일찍 올 텐데요. 이러다 둘 다 한 시간 먼저 출근하겠네.', f: 'smile' } ] },
       { t: '(말없이 옆에 붙어 걷는다)', aff: 2, then: [
         { n: '취한 무리가 지나가자 관철이 바깥쪽으로 자리를 바꾼다. 그 뒤로는 소매가 스칠 만큼만 떨어져 걷는다.' },
@@ -195,7 +199,7 @@ STORY.before.gwancheol.push(
     { s: 'gwancheol', t: '자, 여기서부터는 동료예요. 오늘도 잘 부탁해요.', f: 'smile' },
   ] },
   // 호감: 소나기, 처마 밑 손수건
-  { id: 'gwancheol_b8', rel: 3, loc: 'eaves', place: '뒷문 처마 밑', nodes: [
+  { id: 'gwancheol_b8', rel: 3, when: 'route!=friend', loc: 'eaves', place: '뒷문 처마 밑', nodes: [
     { n: '갑자기 쏟아진 소나기. {name이} 뒷문 처마 밑으로 뛰어든다. 머리에서 물이 떨어진다.', alt: [
       { when: 'season=winter', n: '눈인 줄 알았던 게 비다. {name이} 뒷문 처마 밑으로 뛰어든다. 머리에서 찬물이 떨어진다.' } ] },
     { s: 'gwancheol', t: '우산은요! 오늘 비 온다고 했잖아요. 제가 문자도 보냈는데.', f: 'surprised' },
@@ -214,9 +218,15 @@ STORY.before.gwancheol.push(
 );
 
 // ---------------------------------------------------------------------------------------------
-// 주말 약속: 호감 단계부터
+// 주말 약속: w1 은 친근함, w2 는 호감 단계부터. 둘 다 설레는 장면이라 친구로 정한 뒤에는 나오지 않는다 (친구 길의 주말은 gwancheol_f2)
+// w2 의 끝: 이름을 쓰거나 빈 통을 갖다주겠다고 한 사람에게만 계란말이가 한 줄 더 간다. 반찬값을 내겠다고 하면 이름 없는 통으로 끝난다.
+const w2Bags = [
+  { n: '현관에 쇼핑백이 두 개 놓인다. 관철이 양손에 하나씩 들어 보더니, 한쪽에 계란말이를 한 줄 더 넣는다.' },
+  { s: 'gwancheol', t: '아들한테는 비밀이에요. 걔 것보다 무겁거든요.', f: 'shy' },
+  { s: 'gwancheol', t: '밥 먹고 가요. 방금 한 반찬은 방금 먹어야 제일 맛있어요.', f: 'smile' },
+];
 STORY.weekend.gwancheol.push(
-  { id: 'gwancheol_w1', rel: 2, loc: 'park', place: '재래시장', ask: '일요일 오전에 시장 가는데, 같이 갈래요? 국수는 제가 살게요.', nodes: [
+  { id: 'gwancheol_w1', rel: 2, when: 'route!=friend', loc: 'park', place: '재래시장', ask: '일요일 오전에 시장 가는데, 같이 갈래요? 국수는 제가 살게요.', nodes: [
     { n: '일요일 오전, 재래시장 입구. 관철이 바퀴 달린 장바구니를 끌고 서 있다.' },
     { s: 'gwancheol', t: '왔어요? 시장은 오전에 와야 돼요. 오후엔 좋은 게 다 빠져요.', f: 'smile' },
     { n: '관철이 들어서자 가게마다 인사가 날아온다. 생선가게 사장님이 소리친다. "오늘은 누구랑 왔대! 얼굴이 폈네!"' },
@@ -252,7 +262,7 @@ STORY.weekend.gwancheol.push(
     { s: 'gwancheol', t: '국수 먹고 가요. 저기 끝 집이 멸치 육수를 제대로 내요.', f: 'smile' },
     { n: '좁은 국숫집. 관철이 카트를 둘 사이가 아니라 자기 바깥쪽에 세운다. 어깨가 닿는 자리다.' },
   ] },
-  { id: 'gwancheol_w2', rel: 3, loc: 'home', place: '관철네 부엌', ask: '일요일에 반찬 하는데, 와서 간 좀 봐 줄래요? 손이 모자라서요.', nodes: [
+  { id: 'gwancheol_w2', rel: 3, when: 'route!=friend', loc: 'home', place: '관철네 부엌', ask: '일요일에 반찬 하는데, 와서 간 좀 봐 줄래요? 손이 모자라서요.', nodes: [
     { n: '일요일 낮, 관철네 부엌. 식탁에 빈 반찬통 열두 개가 뚜껑을 열고 줄 서 있다.' },
     { s: 'gwancheol', t: '일요일엔 일주일 치를 한 번에 해요. 오늘은 조수가 있어서 진미채까지 욕심냈어요.', f: 'smile' },
     { n: '{name}의 몫은 메추리알 까기다. 관철은 프라이팬 세 개를 한꺼번에 돌린다. 매장에서보다 손이 빠르다.' },
@@ -272,17 +282,19 @@ STORY.weekend.gwancheol.push(
     { c: [
       { t: '(펜을 가져가 이름을 쓴다)', aff: 4, then: [
         { n: '네 개 전부에 {name}, 또박또박. 관철이 테이프 끝을 하나씩 손끝으로 꾹꾹 눌러 붙인다.' },
-        { s: 'gwancheol', t: '그럼 일요일은 계속 비워 둘게요. 제가요. 제가 비워 둔다고요.', f: 'shy' } ] },
+        { s: 'gwancheol', t: '그럼 일요일은 계속 비워 둘게요. 제가요. 제가 비워 둔다고요.', f: 'shy' }, ...w2Bags ] },
       { t: '빈 통은 꼭 갖다드릴게요.', aff: 3, then: [
-        { s: 'gwancheol', t: '네, 꼭요. 통은 집에 스무 개쯤 더 있지만… 그래도 직접 갖다줘요.', f: 'smile' } ] },
+        { s: 'gwancheol', t: '네, 꼭요. 통은 집에 스무 개쯤 더 있지만… 그래도 직접 갖다줘요.', f: 'smile' }, ...w2Bags ] },
       { t: '받기만 해서요. 반찬값 드릴게요.', aff: 0, ax: { strain: 2 }, flag: 'gc_miss3', then: [
         { n: '테이프를 누르던 손가락이 멈춘다. 관철이 빈 뚜껑 하나를 덮었다가 다시 연다.' },
         { s: 'gwancheol', t: '…값이요. 값 받으려고 볶은 건 아닌데요.', f: 'neutral' },
-        { s: 'gwancheol', t: '이름은 안 써도 되겠네요. 그냥 가져가요.', f: 'neutral' } ] },
+        { s: 'gwancheol', t: '이름은 안 써도 되겠네요. 그냥 가져가요.', f: 'neutral' },
+        { n: '반찬통 네 개가 쇼핑백에 담겨 현관에 놓인다. 뚜껑의 테이프는 끝까지 비어 있다.' },
+        { s: 'gwancheol', t: '밥은 먹고 가요. …밥값도 안 받아요.', f: 'neutral' } ] },
     ] },
-    { n: '현관에 쇼핑백이 두 개 놓인다. 관철이 양손에 하나씩 들어 보더니, 한쪽에 계란말이를 한 줄 더 넣는다.' },
-    { s: 'gwancheol', t: '아들한테는 비밀이에요. 걔 것보다 무겁거든요.', f: 'shy' },
-    { s: 'gwancheol', t: '밥 먹고 가요. 방금 한 반찬은 방금 먹어야 제일 맛있어요.', f: 'smile' },
+    { n: '밥솥이 칙칙거리다 멎는다. 관철이 밥그릇을 두 개 꺼낸다.' },
+    { n: '반찬이 한 가지씩 상에 올라온다. 관철이 자기 수저도 같이 놓는다.' },
+    { n: '한동안 젓가락 소리만 난다. 어묵 접시가 제일 먼저 빈다.' },
   ] },
 );
 
@@ -297,17 +309,23 @@ STORY.dates.gwancheol.night = { loc: 'rooftop', place: '빌라 옥상', ask: '�
   { s: 'gwancheol', t: '오늘은 저 창문들 안 봐도 되겠네요.', f: 'smile' },
   { c: [
     { t: '(담요 반쪽을 관철의 어깨에 덮는다)', aff: 4, then: [
-      { n: '관철이 굳는다. 어깨가 닿는다. 한참 있다가 담요 끝을 자기 쪽으로 조금 더 당긴다.' },
-      { s: 'gwancheol', t: '…안 추운데요. 안 추운데 좋네요, 이거.', f: 'shy' } ] },
+      { n: '관철이 굳는다. 어깨가 닿는다. 한참 있다가 담요 끝을 자기 쪽으로 조금 더 당긴다.', alt: [
+        { when: 'route=friend', n: '관철이 담요 끝을 받아 쥔다. 평상이 한 번 삐걱거린다.' } ] },
+      { s: 'gwancheol', t: '…안 추운데요. 안 추운데 좋네요, 이거.', f: 'shy', alt: [
+        { when: 'route=friend', t: '고마워요. 아들이랑도 이렇게 덮었는데, 걔가 크고 나서는 발이 다 나왔어요.', f: 'smile' } ] } ] },
     { t: '오늘은 저도 누구랑 있는 사람이에요.', aff: 3, then: [
-      { s: 'gwancheol', t: '저도요. 저도 오늘은 그러네요.', f: 'shy' },
-      { s: 'gwancheol', t: '이상하다. 남의 창문 볼 때는 부럽기만 했는데, 막상 되니까 떨려요.', f: 'shy' } ] },
+      { s: 'gwancheol', t: '저도요. 저도 오늘은 그러네요.', f: 'shy', alt: [
+        { when: 'route=friend', t: '저도요. 저도 오늘은 밥 친구랑 있네요.', f: 'smile' } ] },
+      { s: 'gwancheol', t: '이상하다. 남의 창문 볼 때는 부럽기만 했는데, 막상 되니까 떨려요.', f: 'shy', alt: [
+        { when: 'route=friend', t: '저 아래서 누가 여기를 보면 부러워하겠어요. 담요도 있고, 상추도 있고.', f: 'smile' } ] } ] },
   ] },
-  { n: '타워 불빛이 초록에서 파랑으로 바뀐다. 관철은 그쪽을 보고 있지 않다.' },
+  { n: '타워 불빛이 초록에서 파랑으로 바뀐다. 관철은 그쪽을 보고 있지 않다.', alt: [
+    { when: 'route=friend', n: '타워 불빛이 초록에서 파랑으로 바뀐다. 관철이 봤냐고 손가락으로 가리킨다.' } ] },
   { s: 'gwancheol', t: '내려가면 아들이 누가 왔었냐고 물을 텐데. 뭐라고 할지 아직 못 정했어요.', f: 'shy', alt: [
+    { when: 'route=friend', t: '내려가면 아들이 누가 왔었냐고 물을 거예요. 밥 친구 왔었다고 할래요.', f: 'smile' },
     { when: 'seen:gwancheol_pre', t: '아들이 또 물어볼 거예요. 오늘은 뭐 했냐고. 창문 안 보고 왔다고 할래요.', f: 'smile' } ] },
   { s: 'gwancheol', t: '정할 때까지만 조금 더 있다 가요. 금방은 못 정할 것 같지만.', f: 'smile', alt: [
-    { when: 'seen:gwancheol_pre', t: '조금만 더 있다 가요. 급할 거 없잖아요.' } ] },
+    { when: 'any(seen:gwancheol_pre,route=friend)', t: '조금만 더 있다 가요. 급할 거 없잖아요.' } ] },
 ] };
 STORY.dates.gwancheol.cinema = { loc: 'cinema', place: '심야 영화관', ask: '심야 영화 볼래요? 극장은 십 년 만이라, 좀 데려가 줘요.', nodes: [
   { n: '심야 영화관. 관객은 여섯 명쯤. 관철이 제일 큰 팝콘을 사서 {name} 쪽으로 기울여 들고 있다.' },
@@ -316,7 +334,10 @@ STORY.dates.gwancheol.cinema = { loc: 'cinema', place: '심야 영화관', ask: 
   { s: 'gwancheol', t: '저 사람은 왜 혼자 가요. 불도 안 켜고….', f: 'flustered' },
   { n: '음악이 커진다. 팔걸이를 쥔 관철의 손등에 힘줄이 선다. 진상 손님 앞에서도 멀쩡하던 손이다.' },
   { c: [
-    { t: '(팔걸이 위의 손을 덮는다)', aff: 4, then: [
+    { t: '(팝콘 통을 대신 들어 준다)', aff: 3, when: 'route=friend', then: [
+      { n: '관철의 두 손이 빈다. 그 두 손으로 눈을 가린다. 손가락 사이가 벌어져 있다.' },
+      { s: 'gwancheol', t: '고마워요. 이게 훨씬 낫네요. 끝날 때까지 좀 들어 줘요.', f: 'flustered' } ] },
+    { t: '(팔걸이 위의 손을 덮는다)', aff: 4, when: 'route!=friend', then: [
       { n: '관철의 손이 뒤집힌다. 손바닥이 맞닿는다. 엔딩 크레디트가 올라갈 때까지 그대로다.' },
       { s: 'gwancheol', t: '이제 영화는 하나도 안 무섭네요. 손이 문제지.', f: 'shy' } ] },
     { t: '눈 감아요. 끝나면 말해 줄게요.', aff: 3, then: [

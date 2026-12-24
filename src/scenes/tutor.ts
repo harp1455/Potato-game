@@ -113,7 +113,7 @@ const TUT_RULES: Record<string, Loose> = {
   // 7. 도움 게이지: 가득 채워 주고 직접 불러 본다
   help_intro: { kind: 'say', fill: true, enter: (d: Loose) => { d.popup = null; d.help = 0; d.helped = 0; for (const k in d.shelf) d.shelf[k] = 0; tutCall(d, ['burger', 'fries', 'drink']); } /* 선반을 비워 둔다: 다 준비돼 있으면 도울 것이 없어 단계가 막힌다 */, spot: () => [8, 646, 312, 102] },
   help: { kind: 'do', fill: true, target: () => 'help', spot: () => [8, 646, 312, 102], done: (d: Loose) => d.helped >= 1 },
-  serve3: TUT_SERVE,
+  serve3: { ...TUT_SERVE, at: 'low' }, // 도우러 온 파트너의 상반신을 안내 창이 가리지 않게
   // 8. 콘: 내일부터 팔지만 미리 한 번만. 떨어뜨려도 다시
   cone_intro: { kind: 'say', enter: (d: Loose) => { d.popup = null; d.practice.cone = true; tutCall(d, ['cone']); }, spot: tutSlotRect },
   cone_open: { kind: 'do', target: () => 'open_cone', done: (d: Loose) => d.popup === 'cone' },
@@ -123,7 +123,7 @@ const TUT_RULES: Record<string, Loose> = {
   serve4: TUT_SERVE,
   // 9. 마무리 설명: 진짜 화면의 하루 막대와 평가를 짚는다
   peak: { kind: 'say', at: 'top', enter: (d: Loose) => { d.popup = null; }, spot: () => [158, 68, 554, 46] },
-  grade: { kind: 'say', at: 'top', spot: () => [334, 4, 130, 62] },
+  grade: { kind: 'say', at: 'top', spot: () => [334, 4, 146, 62] },
 };
 const TUT_SAY = { kind: 'say' }; // 규칙이 없는 단계는 설명으로 본다
 const TUT_VARS: Record<string, () => Loose> = { coneDay: () => tune.dayCone, grillBatch: () => tune.grillBatch };

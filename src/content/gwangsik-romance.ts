@@ -11,7 +11,7 @@ STORY.arc.gwangsik.push(
   // 막힘: 거절해 본 기억이 없거나(표시 다섯) 신뢰·친밀이 모자라면 답 장면이 안 열린다. 문은 엔진이 본다(gate blocked), 막혀 있는 동안 3근무일마다.
   //   줄은 무엇이 모자란지(when)와 몇 번째 보는지(vary: 택시비 → 봉투 → 송금 화면)로 갈리고, 선택지 둘이 모자란 것을 바로 채운다.
   { id: 'gwangsik_q', slot: 'after', gate: 'blocked', gapDays: 3, loc: 'alley', place: '뒷문 골목', nodes: [
-    { n: '뒷문 골목. 광식이 택시를 세워 놓고 뒷문을 열어 둔다. 기사 손에는 벌써 만 원짜리 두 장이 들려 있다.', vary: [
+    { n: '뒷문 골목. 광식이 만 원짜리 두 장을 반으로 접어 내민다. 큰길 쪽에 택시 한 대가 서 있다.', vary: [
       { n: '뒷문 골목. 광식이 흰 봉투를 내민다. 겉에 볼펜으로 "식비"라고 적혀 있다.' },
       { n: '뒷문 골목. 광식이 휴대폰을 돌려서 보여 준다. 송금 화면에 {name}의 이름이 떠 있다. 누르기 직전이다.' } ] },
     { s: 'gwangsik', t: '오늘 네가 내 몫까지 뛰었잖아. 그 값이야. 택시비 하고 남는 건 너 가져.', f: 'neutral', vary: [
@@ -20,21 +20,21 @@ STORY.arc.gwangsik.push(
     { s: 'gwangsik', t: '받으면 끝나는 거야. 깔끔하잖아. 안 받는 사람은 아직 못 봤어.', f: 'neutral', when: '!flag:gs_refuse,!flag:gs_cant,!flag:gs_wait,!flag:gs_light,!flag:gs_refuse2', vary: [
       { t: '이번에도 그냥 받으면 돼. 다들 그렇게 했어.' },
       { t: '싫으면 싫다고 해. 그런 말 하는 사람이 없어서 나는 그만두는 법을 몰라.' } ] },
-    { s: 'gwangsik', t: '너한테 어디까지 말해도 되는지 모르겠어. 그럴 때 나는 지갑부터 꺼내.', f: 'neutral', when: 'any(flag:gs_refuse,flag:gs_cant,flag:gs_wait,flag:gs_light,flag:gs_refuse2),trust<24', vary: [
-      { t: '일은 네가 잘하는 거 알아. 속을 얘기해도 되는 사람인지는 아직 모르겠고.' },
+    { s: 'gwangsik', t: '가게 얘기까지 다 해 놓고, 그다음에 뭘 말해야 되는지 모르겠어. 그래서 또 이거야.', f: 'neutral', when: 'any(flag:gs_refuse,flag:gs_cant,flag:gs_wait,flag:gs_light,flag:gs_refuse2),trust<24', vary: [
+      { t: '좋아한다는 말은 했는데, 힘들다는 말은 아직 안 나와. 이러고 있으면 알아줄 줄 알았나 봐, 내가.' },
       { t: '솔직하게 말해 주는 사람이 필요한데, 그건 돈 주고도 못 구하더라.' } ] },
-    { s: 'gwangsik', t: '너랑은 일 얘기밖에 한 게 없더라. 뭘 좋아하는지 몰라서 또 이거야.', f: 'neutral', when: 'any(flag:gs_refuse,flag:gs_cant,flag:gs_wait,flag:gs_light,flag:gs_refuse2),trust>=24,close<10', vary: [
+    { s: 'gwangsik', t: '내 얘기는 다 해 놓고, 네가 뭘 좋아하는지는 안 물어봤더라. 그래서 또 이거야.', f: 'neutral', when: 'any(flag:gs_refuse,flag:gs_cant,flag:gs_wait,flag:gs_light,flag:gs_refuse2),trust>=24,close<10', vary: [
       { t: '쉬는 날 뭐 하는지도 몰라, 내가. 물어보면 되는데 돈이 먼저 나와.' },
       { t: '밥 한번 같이 먹으면 될 걸, 나는 밥값을 주고 있네.' } ] },
     { s: 'gwangsik', t: '요즘 너랑 좀 서먹하잖아. 그거 돈으로 때우려는 거 맞아.', f: 'neutral', when: 'strain>=2', vary: [
       { t: '저번 일이 계속 걸려서. 이거 말고는 할 줄 아는 게 없네.' },
       { t: '아직 좀 서먹하지. 얼마면 풀리냐고 물으면 더 화낼 거고.' } ] },
-    { n: '광식이 문손잡이를 잡은 채 기다린다. 대답까지 미리 계산해 둔 얼굴이다.', vary: [
+    { n: '광식이 지폐를 내민 채 기다린다. 대답까지 미리 계산해 둔 얼굴이다.', vary: [
       { n: '봉투를 내민 손이 그대로 떠 있다. 광식은 {name}의 손만 본다.' },
       { n: '엄지가 화면 위에 떠 있다. 광식이 누르지는 않고 {name을} 본다.' } ] },
     { c: [
       { t: '안 받아요. 대신 같이 걸어요.', aff: 4, ax: { close: 4 }, flag: 'gs_refuse2', then: [
-        { n: '광식이 안주머니를 한 번 만지고 손을 내린다. 할 일이 없어진 손이다.', vary: [
+        { n: '광식이 지폐를 안주머니에 도로 넣고 손을 내린다. 할 일이 없어진 손이다.', vary: [
           { n: '광식이 뭐라고 하려다 만다. 구두코로 바닥을 한 번 민다.' },
           { n: '광식이 짧게 웃는다. 이번엔 이럴 줄 알았다는 얼굴이다.' } ] },
         { s: 'gwangsik', t: '안 받는 사람은 계산이 안 돼. 진짜로 어떻게 해야 되는지 몰라.', f: 'neutral', vary: [
@@ -72,7 +72,7 @@ STORY.arc.gwangsik.push(
     { n: '광식이 조수석 의자 위의 서류 가방을 뒷자리로 옮긴다.', alt: [
       { when: 'partner=other', n: '광식이 차 열쇠를 손가락에 건 채 돌리지 않는다.' },
       { when: 'route=held', n: '조수석 의자가 비어 있다. 서류 가방은 미리 뒷자리로 치워 두었다.' } ] },
-    { s: 'gwangsik', t: '너도 계산이 안 됐다고 했지. 대답으로 안 친다고 해 놓고 며칠 후회했어.', f: 'shy', when: 'flag:gs_said,partner=none,route=none' },
+    { s: 'gwangsik', t: '너도 계산이 안 됐다고 했지. 대답으로 안 친다고 해 놓고 집에 가는 길에 바로 후회했어.', f: 'shy', when: 'flag:gs_said,partner=none,route=none' },
     { n: '광식이 안주머니에서 A4 한 장을 꺼낸다. 반듯하게 세 번 접힌 종이다.', alt: [
       { when: 'partner=other', n: '광식이 휴대폰 화면을 끈다. 아까부터 같은 메시지 창이 떠 있었다.' },
       { when: 'route=held', n: '광식이 서랍 열쇠를 집어 {name}의 손바닥에 올려놓는다.' } ] },
@@ -139,7 +139,7 @@ STORY.arc.gwangsik.push(
           { when: 'partner=other', n: '광식이 휴대폰을 다시 켠다. 띄워 뒀던 메시지 창을 지우고 주머니에 넣는다.' },
           { when: 'seen:gwangsik_ans', n: '광식이 열쇠를 돌려받는다. 묶어 둔 보관증을 떼어 따로 접는다.' } ] },
         { s: 'gwangsik', t: '솔직하게 말해 줘서 고마워. 듣기 좋은 말로 끌었으면 더 비쌌을 거야.', f: 'neutral', alt: [
-          { when: 'partner=other', t: '{partner}한테 잘해. 전 사장으로 말고, 친구로서 하는 소리야.' } ] },
+          { when: 'partner=other', t: '그 사람한테 잘해. 그쪽도 너한테 잘해야 되고. 그건 내가 볼 거야.' } ] },
         { s: 'gwangsik', t: '친구는 해 본 적이 없어. 그것도 배워 볼게.', f: 'smile', alt: [
           { when: 'partner=other', t: '친구는 해 본 적이 없으니까 서툴러도 좀 봐줘.' } ] },
         { n: '광식이 차에서 내려 조수석 문을 열어 준다.', alt: [
@@ -164,7 +164,7 @@ STORY.arc.gwangsik.push(
       { t: '오늘은 손님만 해요.', aff: 2, ax: { close: 2 }, then: [
         { s: 'gwangsik', t: '손님만.', f: 'neutral' },
         { s: 'gwangsik', t: '알았어. 손님은 메뉴판 안 읽지. 시키기만 하지.', f: 'smile' } ] },
-      { t: '저 집 장사 잘될까요?', aff: 1, ax: { trust: 1 }, then: [
+      { t: '이 집 장사 잘될까요?', aff: 1, ax: { trust: 1 }, then: [
         { s: 'gwangsik', t: '잘돼. 아주머니가 단골 이름을 다 불러.', f: 'neutral' },
         { s: 'gwangsik', t: '그건 숫자로 안 나오는데, 그게 제일 커.', f: 'neutral' } ] },
     ] },
@@ -241,7 +241,7 @@ STORY.arc.gwangsik.push(
   { id: 'gwangsik_rd6', slot: 'after', once: true, when: 'route=dating,any(seen:gwangsik_rd1,since>=10),since>=5,!tense', loc: 'street', place: '집 앞 골목', nodes: [
     { n: '집 앞 골목. 세단이 비상등을 켜고 선다. 광식이 먼저 내려 조수석 문을 열어 준다.', alt: [
       { when: 'flag:life_room', n: '집 앞 골목. 걸어서 십 분 거리를 빙 돌아온 세단이 비상등을 켜고 선다. 광식이 조수석 문을 열어 준다.' } ] },
-    { s: 'gwangsik', t: '다 왔네. 오늘은 신호를 한 번도 안 걸렸어. 좀 걸려도 되는데.', f: 'neutral' },
+    { s: 'gwangsik', t: '다 왔네. 오늘은 신호에 한 번도 안 걸렸어. 좀 걸려도 되는데.', f: 'neutral' },
     { n: '문을 닫는다는 게 덜 닫혔다. 광식은 모르고 서 있다. 운전석으로 갈 생각은 없어 보인다.' },
     { s: 'gwangsik', t: '그럼. 들어가.', f: 'neutral' },
     { n: '그러면서 광식이 오른손을 내민다. 악수하자는 손이다.' },
@@ -256,7 +256,7 @@ STORY.arc.gwangsik.push(
     ] },
     { s: 'gwangsik', t: '사실 안아도 되냐고 물으려고 했는데, 손이 먼저 나갔어.', f: 'shy' },
     { n: '골목 위쪽에서 오토바이가 한 대 내려온다. 광식은 그게 다 지나가고 나서야 입을 연다.' },
-    { s: 'gwangsik', t: '안아 봐도 돼? 묻는 거야. 악수로 끝내도 되고.', f: 'shy' },
+    { s: 'gwangsik', t: '안아 봐도 돼? 악수로 끝내도 되고.', f: 'shy' },
     { c: [
       { t: '안아 주세요.', aff: 3, ax: { heart: 3 }, then: [
         { n: '광식이 고개를 끄덕인다. 한 발이면 되는 거리를 두 번에 나눠서 온다.' } ] },
@@ -269,7 +269,7 @@ STORY.arc.gwangsik.push(
     { s: 'gwangsik', t: '나가라 그래.', f: 'smile' },
     { n: '경고음이 저 혼자 그친다. 그제야 광식이 한 발 물러나 재킷 깃을 만진다.' },
     { s: 'gwangsik', t: '이건 뭘로 갚아야 되는지 모르겠네. 영수증도 없고.', f: 'flustered' },
-    { n: '광식이 운전석으로 간다더니 조수석 문을 연다. 잠깐 서 있다가 이번엔 제대로 닫는다.' },
+    { n: '광식이 운전석으로 가다 말고 조수석 문을 연다. 잠깐 서 있다가 이번엔 제대로 닫는다.' },
     { s: 'gwangsik', t: '문 닫으러 온 거야. 다음에 내려 줄 때는 악수 안 해.', f: 'shy' },
   ], bonus: [
     { n: '현관 앞에서 휴대폰이 울린다. 광식이다. 골목에 세단이 아직 그대로 있다.' },
@@ -283,7 +283,7 @@ STORY.arc.gwangsik.push(
     { n: '신청한 건 오픈 조였다. 칸 옆에 정태의 메모가 있다. "신광식 크루 요청으로 조정."' },
     { s: 'gwangsik', t: '봤어? 마감 조로 맞춰 놨어. 오픈은 새벽 다섯 시에 나와야 되잖아.', f: 'neutral' },
     { s: 'gwangsik', t: '미리 말 안 한 건 놀래 주려고 그랬어. 좋은 소식이잖아.', f: 'smile', alt: [
-      { when: 'flag:gs_ask', t: '물어보기로 한 건 알아. 근데 이건 좋은 소식이잖아. 놀래 주려고 그랬지.' } ] },
+      { when: 'any(flag:gs_ask,flag:gs_ask_ok)', t: '물어보기로 한 건 알아. 근데 이건 좋은 소식이잖아. 놀래 주려고 그랬지.' } ] },
     { s: 'gwangsik', t: '마감이면 내가 차로 데려다주면 돼. 택시비도 안 들고. 계산 다 해 봤어.', f: 'neutral' },
     { s: 'gwangsik', t: '네 몸 생각한 거야. 오픈 조 두 달 하면 얼굴 상해.', f: 'neutral', alt: [
       { when: 'flag:life_room', t: '가까운 데로 옮긴 건 알아. 그래도 오픈 조 두 달이면 걸어와도 얼굴 상해.' } ] },
@@ -295,8 +295,10 @@ STORY.arc.gwangsik.push(
         { n: '말해 놓고 광식이 입을 다문다. 표를 짚던 손가락이 떨어진다.' } ] },
       { t: '고마운데, 다음엔 먼저 물어봐요.', aff: 1, ax: { close: 1, strain: 1 }, flag: 'gs_ask2', then: [
         { s: 'gwangsik', t: '물어보면 싫다고 할 거잖아.', f: 'annoyed', alt: [
-          { when: 'flag:gs_ask', t: '그 말, 저번에도 네가 했지. 스케줄표 앞에서.', f: 'neutral' } ] },
-        { s: 'gwangsik', t: '근데 물어보고 하면 늦잖아. 그새 자리가 차 버려.', f: 'neutral' } ] },
+          { when: 'flag:gs_ask', t: '그 말, 저번에도 네가 했지. 스케줄표 앞에서.', f: 'neutral' },
+          { when: 'flag:gs_ask_ok', t: '매번 물어본다고 했지, 내가. 스케줄표 앞에서.', f: 'neutral' } ] },
+        { s: 'gwangsik', t: '물어보고 하면 늦기도 하고. 그새 자리가 차 버려.', f: 'neutral', alt: [
+          { when: 'any(flag:gs_ask,flag:gs_ask_ok)', t: '근데 물어보고 하면 늦잖아. 그새 자리가 차 버려.' } ] } ] },
       { t: '(웃으며) 알았어요, 사장님.', aff: 0, ax: { strain: 2 }, then: [
         { n: '광식의 얼굴이 굳는다. 화낼 때보다 더 굳는다.' },
         { s: 'gwangsik', t: '사장님 소리는 하지 마. 그게 제일 무서워.', f: 'neutral' } ] },
@@ -321,15 +323,16 @@ STORY.arc.gwangsik.push(
     { n: '골목을 나서는데 뒤에서 전조등이 켜진다. 세단은 따라오지 않는다. 골목이 끝날 때까지 길만 비춰 준다.' },
   ] },
 
-  // 화해: 계산이 안 되는 말이라 영수증 뒷면에 써 온 사과.
-  { id: 'gwangsik_rd4', slot: 'after', when: 'route=dating,tense,seen:gwangsik_rd3', once: true, loc: 'counter', place: '마감한 계산대', nodes: [
+  // 화해(다툰 지 이틀 뒤부터): 계산이 안 되는 말이라 영수증 뒷면에 써 온 사과.
+  { id: 'gwangsik_rd4', slot: 'after', when: 'route=dating,tense,seen:gwangsik_rd3,ago:gwangsik_rd3>=2', once: true, loc: 'counter', place: '마감한 계산대', nodes: [
     { n: '마감한 계산대. 포스기 불이 꺼진 자리에 광식이 서 있다. 손에 영수증 한 장을 쥐고 있다.' },
-    { s: 'gwangsik', t: '그날 이후로 너한테 제대로 한 말이 "계산대 확인합니다"뿐이더라.', f: 'neutral' },
+    { s: 'gwangsik', t: '요 며칠 근무 내내 "계산대 확인합니다"만 했더라. 할 말은 따로 있었는데.', f: 'neutral' },
     { s: 'gwangsik', t: '정태한테 말했어. 스케줄 원래대로. 내가 잘못 넣은 거라고.', f: 'neutral' },
     { s: 'gwangsik', t: '정태는 "네" 하고 끝이더라. 잘못했다는 말이 그렇게 금방 끝나는 건 줄 몰랐어.', f: 'neutral' },
     { n: '광식이 목덜미를 문지르다가 영수증을 계산대에 내려놓는다. 앞면은 오늘 마지막 주문, 뒷면은 볼펜 글씨로 빼곡하다.' },
     { s: 'gwangsik', t: '사과는 계산이 안 되는 말이라서. 써 왔어. 말로 하면 틀릴 것 같아서.', f: 'neutral' },
-    { s: 'gwangsik', t: '다음엔 먼저 물어보라고 했지. 그 말도 여기 적었어. 맨 밑에.', f: 'neutral', when: 'any(flag:gs_ask,flag:gs_ask2)' },
+    { s: 'gwangsik', t: '다음엔 먼저 물어보라고 했지. 그 말도 여기 적었어. 맨 밑에.', f: 'neutral', when: 'any(flag:gs_ask,flag:gs_ask2,flag:gs_ask_ok)', alt: [
+      { when: '!flag:gs_ask,!flag:gs_ask2', t: '물어봐 주면 싫지 않다고 했지. 그 말도 여기 적었어. 맨 밑에.' } ] },
     { c: [
       { t: '(영수증을 받아 든다)', aff: 2, ax: { heart: 2, strain: -2 }, then: [
         { n: '{name이} 영수증을 집는다. 광식의 손가락이 끝까지 붙잡고 있다가 놓는다.' },
@@ -420,7 +423,7 @@ STORY.arc.gwangsik.push(
       { t: '나갈게요.', aff: 1, ax: { heart: 1 }, then: [
         { s: 'gwangsik', t: '응. 기다릴게.', f: 'smile' } ] },
       { t: '오늘은 걸어갈래요.', aff: 1, ax: { trust: 1 }, then: [
-        { s: 'gwangsik', t: '알았어. 그럼 큰길까지만 같이 걷자. 이건 물어보는 거야.', f: 'neutral' } ] },
+        { s: 'gwangsik', t: '알았어. 그럼 큰길까지만 같이 걸을까?', f: 'neutral' } ] },
     ] },
   ] },
 
@@ -431,7 +434,7 @@ STORY.arc.gwangsik.push(
       { t: '오늘은 연하게 시켰어. 어제 잠 못 잤다며.' },
       { t: '네가 저번에 남긴 거 봤어. 그래서 이번엔 작은 걸로.' } ] },
     { s: 'gwangsik', t: '들어가면 나 다시 "신입" 할 거야. 서운해하지 마.', f: 'smile', vary: [
-      { t: '들어가면 존댓말이야. 어제 실수할 뻔해서 오면서 연습했어.' },
+      { t: '들어가면 존댓말이야. 저번에 실수할 뻔해서 오면서 연습했어.' },
       { t: '안에서는 두 걸음 떨어져 있을게. 계산대 폭이 딱 그만큼이거든.' } ] },
     { n: '매장 문 앞에서 광식이 커피를 건넨다. 문이 열리자 목소리가 한 톤 낮아진다. "신입, 계산대 확인합니다."', vary: [
       { n: '광식이 문을 열고 먼저 들어간다. 세 걸음 만에 등이 곧아진다. "신입, 오늘도 잘 부탁합니다."' },
@@ -446,7 +449,7 @@ STORY.arc.gwangsik.push(
     { s: 'gwangsik', t: '…봤어? 그거 장부야. 장부는 원래 날짜부터 적어.', f: 'flustered', vary: [
       { t: '또 봤네. 이번엔 숨길 생각도 안 했어.', f: 'smile' },
       { t: '이제 대놓고 적어. 숨기는 것도 비용이야.', f: 'smile' } ] },
-    { s: 'gwangsik', t: '{weeksDone}주 찼어. 가게 말고 이렇게 오래 붙들고 있는 건 너 하나야.', f: 'shy', vary: [
+    { s: 'gwangsik', t: '{weeksDone}주 찼어. 매출 말고 이렇게 꼬박꼬박 적은 건 너 하나야.', f: 'shy', vary: [
       { t: '{weeksDone}주 찼어. 이자보다 빨리 느네.', f: 'smile' },
       { t: '{weeksDone}주. 이제 손가락으로는 못 세. 그래서 적는 거야.' } ] },
     { s: 'gwangsik', t: '오늘 저녁은 네가 골라. 계산은 그때 정하자.', f: 'neutral', alt: [
@@ -471,7 +474,8 @@ STORY.arc.gwangsik.push(
         { s: 'gwangsik', t: '그래도 들으니까 좋네. 닷새는 버틸 만하겠어.', f: 'smile' } ] },
       { t: '(서랍을 열어 계산기를 돌려준다)', aff: 2, ax: { close: 2 }, then: [
         { s: 'gwangsik', t: '이걸 왜 줘.', f: 'surprised' },
-        { s: 'gwangsik', t: '세기만 하는 건 된다는 거야? 독촉만 안 하면. …알았어. 세기만 할게.', f: 'shy' } ] },
+        { s: 'gwangsik', t: '안 받아. 받으면 또 날짜부터 셀 거야. 도로 넣고 네가 잠가 줘.', f: 'shy' },
+        { n: '서랍 잠기는 소리가 난다. 광식이 열쇠를 돌려받아 안주머니 깊숙이 넣는다.' } ] },
     ] },
     { n: '광식이 크루룸 불을 끈다. 문틈으로 복도 불빛이 들어온다.' },
     { s: 'gwangsik', t: '대답하러 올 때 미리 말 안 해도 돼. 나는 그냥 여기 있을게. 계산대든 크루룸이든.', f: 'neutral' },
@@ -523,7 +527,7 @@ STORY.arc.gwangsik.push(
       { t: '광식 씨 마지막 칸은 뭐예요?', aff: 2, ax: { close: 2 }, then: [
         { s: 'gwangsik', t: '내 칸?', f: 'surprised' },
         { s: 'gwangsik', t: '없네. 채워 본 적이 없어. 이번 달엔 뭐라도 써 볼게. 커피라도.', f: 'neutral' } ] },
-      { t: '두 분한테 가게 얘기, 했어요?', aff: 2, ax: { trust: 2 }, flag: 'gs_truth_go', then: [
+      { t: '두 분한테 가게 얘기, 했어요?', when: '!seen:ens_gs_truth', aff: 2, ax: { trust: 2 }, flag: 'gs_truth_go', then: [
         { s: 'gwangsik', t: '아직. 관철 씨 울까 봐 미루는 중이야.', f: 'neutral' },
         { s: 'gwangsik', t: '너 있을 때 할게. 휴지는 네가 챙겨.', f: 'smile' } ] },
     ] },
@@ -558,7 +562,7 @@ STORY.arc.gwangsik.push(
     { s: 'gwangsik', t: '왔어. 인사는 했다.', f: 'neutral', vary: [
       { t: '왔네. 오늘도 나보다는 늦었고.' },
       { t: '왔네. 서 있지 말고 들어와.' } ] },
-    { s: 'gwangsik', t: '따지고 싶은 게 있는데 정리가 안 됐어. 그래서 조용한 거야.', f: 'neutral', vary: [
+    { s: 'gwangsik', t: '할 말이 있는데 정리가 안 됐어. 그래서 조용한 거야.', f: 'neutral', vary: [
       { t: '돈 문제면 벌써 끝냈어. 이건 봉투에 넣을 수가 없잖아.', f: 'annoyed' },
       { t: '말 안 하면 더 밑지는 거 알아. 아는데 입이 안 떨어져.' } ] },
     { c: [
@@ -567,9 +571,12 @@ STORY.arc.gwangsik.push(
           { t: '그래. 뒷문에 있을게. 돌려 말하지만 마.' },
           { t: '들을게. 중간에 안 끊고. 그건 나도 연습 중이야.' } ] } ] },
       { t: '화나면 화났다고 해요.', aff: 1, ax: { close: 1, strain: -1 }, then: [
-        { s: 'gwangsik', t: '화났어. 조금.', f: 'annoyed', vary: [
+        { s: 'gwangsik', t: '화났어. 조금.', f: 'annoyed', when: 'any(!seen:gwangsik_rd3,seen:gwangsik_rd4)', vary: [
           { t: '화난 건 아니고, 서운했어. 이 말이 더 창피하네.', f: 'shy' },
           { t: '이제 화는 안 나. 어떻게 풀어야 되는지를 모르는 거지.', f: 'neutral' } ] },
+        { s: 'gwangsik', t: '화는 네가 내야지. 나는 창피해서 이러는 거고.', f: 'neutral', when: 'seen:gwangsik_rd3,!seen:gwangsik_rd4', vary: [
+          { t: '화난 거 아니야. 화낼 자격도 없고. 뭐라고 할지 고르는 중이야.', f: 'neutral' },
+          { t: '화 안 났어. 또 네가 먼저 말을 거네. 그건 내가 했어야 되는데.', f: 'shy' } ] },
         { n: '말해 놓고 광식의 어깨가 조금 내려간다.', vary: [
           { n: '광식이 하던 일을 멈춘다. 오늘 들어 이쪽을 보는 건 지금이 처음이다.' },
           { n: '광식이 뭐라 더 하려다 입을 다문다. 아까보다는 덜 굳은 얼굴이다.' } ] } ] },

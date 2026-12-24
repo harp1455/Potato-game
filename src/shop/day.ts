@@ -92,7 +92,7 @@ export function startDay(partner: Loose, preXp: Loose = {}) {
     sold: zero(), income: 0, tips: 0, discount: 0, fee: 0, bonus: 0, shown: 0,
     shelf: zero(), pop: {}, patty: tune.pattyStart, stack: [],
     grill: 0, fry: { s: 'idle', t: 0 }, drink: 0, cone: { tier: 0, phase: rng(), tiers: [], res: null, resT: 0 },
-    popup: null, popT: 0, peek: 0, ptask: null, bubble: { text: partner ? dailyLine(tiredPool.length ? tiredPool : workLines(partner, 'start'), totalDay(sv)) : '', t: partner ? 4 : 0, age: 0 }, toast: { text: '', t: 0, kind: 'info', age: 0 }, toastWait: null, // toastWait: 나쁜 알림 뒤에서 기다리는 알림
+    popup: null, popT: 0, peek: 0, ptask: null, bubble: { text: partner ? (tiredPool.length ? dailyLine(partner, 'tired', tiredPool) : dailyLine(partner, 'start', workLines(partner, 'start'))) : '', t: partner ? 4 : 0, age: 0 }, toast: { text: '', t: 0, kind: 'info', age: 0 }, toastWait: null, // toastWait: 나쁜 알림 뒤에서 기다리는 알림
     wasPeak: false, banner: 0, tutorial: first && !sv.flags.tut_played, // 연습을 안 한 사람: 첫 주문부터 다음 칸을 늘 짚어 준다
     guide: first, idle: 0, // 첫날은 누구나: 재료를 틀렸거나 손이 멈췄을 때만 짚어 준다 (idle = 마지막으로 누른 뒤 지난 시간)
     shake: 0, help: 0, helpTold: false, helped: 0, perfects: 0, reply: null,
@@ -232,8 +232,8 @@ export function serve(d: Loose, i: Loose, byPartner?: Loose) {
     tl(d, 'own', 'delivery', 'serve');
     for (const m of modsOf(d.mods as Mod[], 'deliveryTip')) extraTip += m.add;
     const style = riderStyle(d.rider, d.rLv, CREW_SKILLS);
-    if (style && style.expressTip && o.pat / o.patMax >= (style.expressFrac || 0)) { extraTip += style.expressTip; floatText(fmt(GU().play.express, { won: won(style.expressTip) }), x, 350, C.mint); }
-    if (style && style.bundleTip && d.time - d.lastDel <= (style.bundleWait || 0)) { extraTip += style.bundleTip; floatText(fmt(GU().play.bundle, { won: won(style.bundleTip) }), x, 350, C.mint); d.lastDel = -99; } else d.lastDel = d.time;
+    if (style && style.expressTip && o.pat / o.patMax >= (style.expressFrac || 0)) { extraTip += style.expressTip; floatText(fmt(GU().play.express, { won: won(style.expressTip) }), x, 326, C.mint); }
+    if (style && style.bundleTip && d.time - d.lastDel <= (style.bundleWait || 0)) { extraTip += style.bundleTip; floatText(fmt(GU().play.bundle, { won: won(style.bundleTip) }), x, 326, C.mint); d.lastDel = -99; } else d.lastDel = d.time;
   }
   d.tips += extraTip;
   d.income += pay; d.qsum += fast ? 1 : tune.slowQuality; d.n++; d.served++;
@@ -475,7 +475,7 @@ export function useSpecialty(d: Loose) {
 /** 서비스 Lv6 '한 번에 내기': 준비된 매장 주문을 모두 낸다. */
 export function serveAll(d: Loose) { if (!d.pk.serveAll) return; d.orders.forEach((o: Loose, i: number) => { if (o && !o.delivery && ready(d, o)) serve(d, i); }); }
 function startChat(d: Loose, only?: Loose[] | null) {
-  const sv = G.state.save, chats = ((only && only.length ? only : d.partner && STORY.chats[d.partner]) || []).filter((c: Loose) => relStage(d.partner) >= (c.rel || 0));
+  const sv = G.state.save, chats = ((only && only.length ? only : d.partner && STORY.chats[d.partner]) || []).filter((c: Loose) => d.between.stage >= (c.rel || 0));
   if (!chats.length) return;
   d.chat = { ...chats[sv.count[d.partner] % chats.length], t: TT(d).chatTime, age: 0 }; d.chatDone = true; sfx.choice();
 }
@@ -591,8 +591,8 @@ export function updateDay(d: Loose, dt: number) {
   else if (d.popup === 'cone') c.phase += coneSpeed(d) * dt;
   partnerWork(d, dt);
   // 근무 중 잡담: 한산할 때 파트너가 한 번 말을 건다
-  const chats = ((d.partner && STORY.chats[d.partner]) || []).filter((c: Loose) => relStage(d.partner) >= (c.rel || 0)); // rel 이 붙은 잡담은 그 관계 단계부터
-  if (!d.chatDone && chats.length && d.time >= tune.chatAt && !peak && d.time < d.len && !(d.tutorial && d.n < tune.tutorialOrders)) {
+  const chats = ((d.partner && STORY.chats[d.partner]) || []).filter((c: Loose) => d.between.stage >= (c.rel || 0)); // rel 이 붙은 잡담은 그 관계 단계부터 (친구로 정한 크루는 친근함까지)
+  if (!d.chatDone && !d.between.tense && chats.length && d.time >= tune.chatAt && !peak && d.time < d.len && !(d.tutorial && d.n < tune.tutorialOrders)) {
     startChat(d);
   }
   if (d.chat) { d.chat.t -= dt; d.chat.age += dt; if (d.chat.t <= 0) d.chat = null; }

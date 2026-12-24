@@ -11,3 +11,9 @@ export function wonShort(n: number, from = 1_000_000): string {
   if (n < Math.max(10_000, from)) return wonFull(n);
   return Math.floor(n / 10_000).toLocaleString('en-US') + '만 원';
 }
+
+/** 영업 화면 매출 칸의 짧은 금액: 만 원 아래 한 자리까지, 버림. 예: 172500 → '17.2만'. 만 원 아래는 원 단위 숫자 그대로. */
+export function salesShort(n: number): string {
+  if (n < 10_000) return Math.round(n).toLocaleString('en-US');
+  return (Math.floor(n / 1_000) / 10).toLocaleString('en-US', { minimumFractionDigits: 1 }) + '만';
+}

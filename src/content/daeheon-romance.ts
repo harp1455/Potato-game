@@ -48,7 +48,7 @@ STORY.arc.daeheon.push(
           { t: '또 걸렸네, 쉬라는 소리! 알았어. 이번엔 앱도 지우고 잘게.' } ] },
         { s: 'daeheon', t: '대신 나 진짜 쉬었는지 검사하러 와. 안 오면 또 탄다?', f: 'smile' } ] },
     ] },
-    { s: 'daeheon', t: '얼른 들어가. 나도 지금 앱 끈다. 진짜야. 이번엔 진짜로!', f: 'smile', vary: [
+    { s: 'daeheon', t: '얼른 들어가. 나도 바로 들어가서 잔다. 진짜야. 이번엔 진짜로!', f: 'smile', vary: [
       { t: '조심히 가! 도착하면 문자 하나만. 안 오면 내가 찾아간다?' },
       { t: '너 보니까 잠이 다 깼다. 큰일 났네, 자야 되는데! 하하.' } ] },
   ] },
@@ -87,7 +87,8 @@ STORY.arc.daeheon.push(
     { n: '대헌이 주머니에서 꼬깃한 종이를 꺼낸다. 펼쳐 보더니 도로 구겨 넣는다.' },
     { s: 'daeheon', t: '할 말 적어 왔는데, 읽으면 더 이상해. 그냥 할게!', f: 'flustered' },
     { s: 'daeheon', t: '네가 내 이름 부르는 날은 콜이 다 가벼워. 언덕 꼭대기 오 층도 그냥 뛰어 올라가. 매일 그러고 싶어.', f: 'shy', alt: [
-      { when: 'partner=other', t: '네가 {partner과} 웃는 거 봤어. 좀 쓰리더라! 근데 웃는 얼굴 보니까 그게 더 좋아.', f: 'smile' },
+      { when: 'partner=other,route@taebeom=dating,!seen:taebeom_rd5', t: '너 요즘 누구 만나지? 누군지는 안 물을게. 좀 쓰리더라! 근데 네 얼굴이 좋아 보이니까 그게 더 좋아.', f: 'smile' },
+      { when: 'partner=other', t: '둘이 같이 웃는 거 봤어. 좀 쓰리더라! 근데 네 얼굴이 좋아 보이니까 그게 더 좋아.', f: 'smile' },
       { when: 'route=held', t: '보류라길래 검색해 봤어. "아직 거절 아님." 그 말 붙잡고 여기까지 버텼다.', f: 'smile' } ] },
     { s: 'daeheon', t: '그러니까 대답해 줘. 네 말로.', f: 'neutral', alt: [
       { when: 'partner=other', t: '그러니까 하고 싶은 말 다 해! 나 비 오는 날 콜도 다 받는 사람이야. 이 정도는 끄떡없어!', f: 'smile' },
@@ -114,7 +115,7 @@ STORY.arc.daeheon.push(
         { n: '대헌이 시동 꺼진 바이크를 끌고 골목을 한 바퀴 돈다. 돌아왔을 때는 코끝이 빨갛고, 웃고 있다.', when: 'partner!=other' },
         { s: 'daeheon', t: '자, 돌고 왔다! 아직 좀 쓰리네. 오늘까지만 쓰리고 말게. 나 회복 빠른 거 알지?', f: 'neutral', when: 'partner!=other' },
         { n: '대헌이 헬멧으로 자기 가슴을 쿵 친다. 소리가 생각보다 크다.', when: 'partner=other' },
-        { s: 'daeheon', t: '알아, 알아! 얼굴에 다 쓰여 있어. {partner이} 부럽네, 진짜.', f: 'smile', when: 'partner=other' },
+        { s: 'daeheon', t: '알아, 알아! 얼굴에 다 쓰여 있어. 와, 부럽다! 이건 진짜야.', f: 'smile', when: 'partner=other' },
         { s: 'daeheon', t: '이걸로 정리 끝! 내일부터는 평소처럼 놀려 줘. 어색한 건 내가 하루도 못 견뎌.', f: 'smile', when: 'partner=other' },
         { s: 'daeheon', t: '근데 친구는 계속이지? 그건 거절 못 한다!', f: 'happy' },
         { n: '오늘은 대헌이 먼저 간다. 실드를 바로 내리고, 골목을 빠져나갈 때까지 왼손을 크게 흔든다.' } ] },
@@ -259,7 +260,7 @@ STORY.arc.daeheon.push(
     { n: '{name이} 컵라면을 민다. 대헌이 젓가락으로 면을 들어 올린다. 면이 툭툭 끊어진다.' },
     { s: 'daeheon', t: '다 불었네. 이거 앞에 놓고 계속 기다린 거야?', f: 'neutral' },
     { n: '대헌의 폰이 진동한다. 화면에 "할증 콜 정산 완료"가 뜬다. 대헌이 폰을 뒤집는다. 한 박자 늦었다.' },
-    { s: 'daeheon', t: '육 년 동안 손님은 거의 안 기다리게 했거든. 근데 제일 늦으면 안 되는 데를 늦었네, 내가.', f: 'neutral' },
+    { s: 'daeheon', t: '육 년 동안 손님은 거의 안 기다리게 했거든. 근데 제일 늦으면 안 되는 약속에 늦었네, 내가.', f: 'neutral' },
     { s: 'daeheon', t: '오면서 네가 붙여 준 토끼 생각나더라. 또 미끄러지면 네가 더 화낼까 봐 밟지도 못했어.', f: 'neutral', when: 'flag:dh_bunny' },
     { c: [
       { t: '혹시 돈 때문이야?', aff: 0, ax: { strain: 1 }, flag: 'dh_money', then: [
@@ -286,7 +287,7 @@ STORY.arc.daeheon.push(
   { id: 'daeheon_rd4', slot: 'after', when: 'route=dating,tense,seen:daeheon_rd3', once: true, loc: 'hall', place: '마감한 홀', nodes: [
     { n: '마감 후, 의자를 다 올린 홀. 대헌이 테이블에 공책 한 장을 펼친다. 줄 공책을 찢은 거다. 글씨가 크다.' },
     { s: 'daeheon', t: '제대로 말한다 그랬잖아. 근데 입으로 하면 또 변명 같아서 써 왔어. 읽어 봐.', f: 'neutral' },
-    { n: '맨 위에 "돈 안 드는 데이트 스무 개". 1번 한강 둔치. 7번 오락실 펀치 점수 갱신. 13번 엄마 세탁소 앞 그네.' },
+    { n: '맨 위에 "돈 안 드는 데이트 스무 개". 1번 한강 둔치. 7번 오락실 펀치 점수 갱신. 13번 엄마 세탁소 앞 그네. 21번은 빈칸이다.' },
     { s: 'daeheon', t: '글씨 삐뚤어진 건 바이크 위에서 써서 그래! …거짓말이야, 원래 이래. 다 봐!', f: 'flustered' },
     { s: 'daeheon', t: '밤에 콜 안 타고 썼어. 이거 쓰는 데 세 시간 걸렸다. 나 필기 약하잖아.', f: 'smile' },
     { s: 'daeheon', t: '그날 늦은 거, 돈 때문이었어. 내가 다 내고 싶었어. 그게 멋있는 건 줄 알았나 봐.', f: 'neutral', alt: [
@@ -296,7 +297,7 @@ STORY.arc.daeheon.push(
     { c: [
       { t: '남은 칸은 같이 쓰자.', aff: 2, ax: { close: 2, strain: -4 }, then: [
         { s: 'daeheon', t: '같이? 오, 그럼 21번은 네가 써. 비워 놨어!', f: 'happy' },
-        { n: '스무 개 밑에 번호만 적힌 줄이 하나 더 있다. "21."' } ] },
+        { n: '대헌이 빈칸 옆을 볼펜으로 톡톡 친다. 점이 세 개 찍힌다.' } ] },
       { t: '사과 받을게. 대신 하나만.', aff: 2, ax: { trust: 2, strain: -4 }, then: [
         { s: 'daeheon', t: '뭐든! 말만 해!', f: 'happy' },
         { s: 'daeheon', t: '늦으면 늦는다고 전화하기. 그거지? 알아. 알람까지 맞춰 놨어.', f: 'smile' } ] },
@@ -328,7 +329,7 @@ STORY.arc.daeheon.push(
     { n: '쉬는 날 낮, 세탁소 건너편 놀이터. 대헌이 그네에 앉아 있다. 줄이 짧아서 무릎이 귀까지 올라온다.' },
     { s: 'daeheon', t: '목록 13번, 그네! 근데 이거 원래 이렇게 작았냐?', f: 'happy' },
     { n: '길 건너 "대헌세탁" 유리문 안에서 다리미 김이 오른다. 대헌이 그쪽을 자꾸 본다.' },
-    { s: 'daeheon', t: '전에 여기 왔을 때, 뭐라고 소개할지 정해 온다 그랬지. 그거 아직 숙제야.', f: 'neutral', when: 'seen:daeheon_w2' },
+    { s: 'daeheon', t: '전에 너 밖에 세워 뒀다가 나 등짝 맞았잖아. 뭐라고 소개할지, 그거 아직 숙제야.', f: 'neutral', when: 'seen:daeheon_w2' },
     { s: 'daeheon', t: '엄마가 요즘 전화마다 물어. "너 누구 만나냐, 목소리가 왜 이렇게 좋냐."', f: 'smile' },
     { n: '대헌이 그네를 멈춘다. 운동화 앞코로 모래를 판다.' },
     { s: 'daeheon', t: '나 요즘은 검색도 안 해. 내가 뭔지, 그게 이제 별로 안 궁금하더라고.', f: 'neutral' },
@@ -469,7 +470,7 @@ STORY.arc.daeheon.push(
         { s: 'daeheon', t: '그래, 그거야! 웃으면 다 괜찮아.', f: 'smile' } ] },
     ] },
     { s: 'daeheon', t: '아, 그리고 이제 "딴 뜻 없어"는 진짜로 쓸 수 있다! 하하, 이건 내가 먼저 웃는다!', f: 'happy' },
-    { n: '뒷문 안에서 픽업대 알림이 울린다. 대헌이 재킷 지퍼를 턱까지 올린다.' },
+    { n: '뒷문이 열리고 기름 냄새가 훅 나온다. 대헌이 재킷 지퍼를 턱까지 올린다.' },
     { s: 'daeheon', t: '자, 근무! 오늘도 포장 나오는 족족 제가 다 날라요! 잘 부탁해요!', f: 'happy' },
   ] },
 
@@ -481,8 +482,10 @@ STORY.arc.daeheon.push(
     { n: '안내문의 개강 날짜에 동그라미가 여러 번 쳐져 있다. 볼펜 자국에 종이가 뚫릴 것 같다.' },
     { s: 'daeheon', t: '나중엔 내 이름 걸고 퀵 하고 싶어. 라이더 몇 명 데리고. 다치면 쉬게 해 주는 데로.', f: 'neutral' },
     { s: 'daeheon', t: '민준이한테도 아직 말 안 했어. 걔는 듣자마자 엑셀 짜 올 거라. 너한테 먼저 자랑하고 싶었어.', f: 'smile' },
-    { s: 'daeheon', t: '너 요즘 {partner과} 잘 지내지? 얼굴에 다 쓰여 있어. 보기 좋다!', f: 'smile', when: 'partner=other' },
-    { s: 'daeheon', t: '근데 {partner이} 너 울리면 나한테 말해. 가만 안 둔다! …말로만. 크게.', f: 'happy', when: 'partner=other' },
+    { s: 'daeheon', t: '너 요즘 좋은 일 있지? 걸음부터 다르더라. 보기 좋다!', f: 'smile', when: 'partner=other', alt: [
+      { when: 'route@taebeom=dating,seen:taebeom_rd5', t: '너 요즘 태범이 형님이랑 잘 지내지? 둘 다 걸음부터 다르더라. 보기 좋다!' } ] },
+    { s: 'daeheon', t: '근데 누가 너 울리면 나한테 말해. 가만 안 둔다! …말로만. 크게.', f: 'happy', when: 'partner=other', alt: [
+      { when: 'route@taebeom=dating,seen:taebeom_rd5', t: '근데 형님이 너 울리면 나한테 말해. 내가 대신 화낸다! …말로만. 크게.' } ] },
     { s: 'daeheon', t: '너도 하고 싶은 거 생기면 나한테 말해. 내가 제일 시끄럽게 응원해 줄게!', f: 'happy', when: 'partner=none' },
     { c: [
       { t: '꼭 따. 응원할게.', aff: 2, ax: { trust: 2 }, then: [
@@ -512,15 +515,16 @@ STORY.arc.daeheon.push(
       { t: '아직 정리 중이야. 종이에 쓰고 있거든. 쓰다가 찢고, 쓰다가 찢고 그래.' },
       { t: '거의 다 썼어. 나 피하는 거 아니야. 진짜로 글씨가 느려서 그래.' } ] },
     { c: [
-      { t: '서먹한 거 싫어요. 미안해요.', tb: '서먹한 거 싫어. 미안해.', aff: 0, ax: { strain: -1 }, then: [
-        { s: 'daeheon', t: '아니, 갑자기 그렇게 바로 말하면 어떡해요. …저도 싫어요, 이거. 밥맛도 없고.', tb: '야, 갑자기 그렇게 바로 말하면 어떡해. …나도 싫어, 이거. 밥맛도 없고.', f: 'surprised' } ] },
+      { t: '서먹한 거 싫어요. 얼른 풀어요.', tb: '서먹한 거 싫어. 얼른 풀자.', aff: 0, ax: { strain: -1 }, then: [
+        { s: 'daeheon', t: '아니, 갑자기 그렇게 바로 말하면 어떡해요. …저도 싫어요, 이거. 밥맛도 없고.', tb: '야, 갑자기 그렇게 바로 말하면 어떡해. …나도 싫어, 이거. 밥맛도 없고.', f: 'surprised', alt: [
+          { when: 'route=dating,seen:daeheon_rd3,!seen:daeheon_rd4', t: '나도 싫어, 이거. 밥맛도 없고. 빨리 정리해서 말할게. 조금만 기다려 줘.', f: 'neutral' } ] } ] },
       { t: '(헬멧 실드를 닦아 준다)', aff: 1, ax: { close: 1, strain: -1 }, then: [
         { n: '대헌이 그대로 서서 실드가 깨끗해지는 걸 본다. 고개를 조금 숙여 준다.' },
         { s: 'daeheon', t: '앞이 잘 보이네요. 고마워요. 오늘은 조심해서 탈게요.', tb: '앞이 잘 보이네. 고마워. 오늘은 조심해서 탈게.', f: 'shy' } ] },
       { t: '오늘은 그냥 일해요.', tb: '오늘은 그냥 일하자.', aff: 0, then: [
         { s: 'daeheon', t: '네. 일해요. 일은 잘할게요.', tb: '그래. 일하자. 일은 잘할게.', f: 'neutral' } ] },
     ] },
-    { n: '안에서 픽업대 알림이 울린다. 대헌이 뒷문을 열고, {name이} 지나갈 때까지 잡고 서 있다.' },
+    { n: '대헌이 먼저 가서 뒷문을 연다. {name이} 지나갈 때까지 잡고 서 있다.' },
     { s: 'daeheon', t: '오늘 포장도 잘 부탁해요.', f: 'neutral', vary: [
       { t: '포장 나오면 불러 줘요. 바로 갈게요.' },
       { t: '들어가요. 오늘은 제가 두 번씩 확인할게요.' } ] },
@@ -532,7 +536,8 @@ STORY.arc.daeheon.push(
       { n: '출근 전, 뒷문 골목. 대헌이 바이크를 세우자마자 {name}의 눈 밑부터 본다.' } ] },
     { s: 'daeheon', t: '얼굴이 왜 그래요! 잠 안 잤죠? 딱 봐도 안 잤네!', tb: '얼굴이 왜 그래! 잠 안 잤지? 딱 봐도 안 잤네!', f: 'surprised', vary: [
       { t: '와, 또 그 얼굴이네요! 밤새 뛰고 온 라이더들이 딱 그 얼굴이에요.', tb: '와, 또 그 얼굴이네! 밤새 뛰고 온 라이더들이 딱 그 얼굴이야.' } ] },
-    { s: 'daeheon', t: '어제 전화 끊자니까 더 있자 그런 거 누구야. 나다, 나! 미안!', f: 'flustered', when: 'route=dating' },
+    { s: 'daeheon', t: '어제 전화 끊자니까 더 있자 그런 거 누구야. 나다, 나! 미안!', f: 'flustered', when: 'route=dating', vary: [
+      { t: '오늘은 전화 일찍 끊는다! 내가 더 있자 그래도 네가 끊어. 나는 못 끊겠더라.' } ] },
     { n: '대헌이 자기 헬멧을 벗어 {name}의 머리에 푹 씌운다. 골목 소리가 뚝 멀어진다.', vary: [
       { n: '대헌이 배달 가방 지퍼를 연다. 음식 대신 꿀물 한 병이 나온다. 뚜껑까지 따서 손에 쥐여 준다.' } ] },
     { s: 'daeheon', t: '쓰고 있으면 조용해요. 오 분만 눈 감아요. 제가 망볼게요!', tb: '쓰고 있으면 조용해. 오 분만 눈 감아. 내가 망볼게!', f: 'smile', vary: [
@@ -544,7 +549,7 @@ STORY.arc.daeheon.push(
         { s: 'daeheon', t: '저요? 저는 멀쩡한데…. 어, 앉으니까 저도 좋네요, 하하!', tb: '나? 나는 멀쩡한데…. 어, 앉으니까 나도 좋네, 하하!', f: 'smile' } ] },
     ] },
     { n: '오 분 뒤, 대헌이 {name}의 어깨를 톡톡 두드린다. 나름대로 살살이다.' },
-    { s: 'daeheon', t: '일어나요! 오늘 무거운 건 저 줘요. 들어가서 인사만 크게 해요. 그럼 다 속아요!', tb: '일어나! 오늘 무거운 건 나 줘. 들어가서 인사만 크게 해. 그럼 다 속아!', f: 'happy', vary: [
+    { s: 'daeheon', t: '일어나요! 들어가서 인사만 크게 해요. 그럼 다 속아요! 이거 제가 맨날 쓰는 방법이에요.', tb: '일어나! 들어가서 인사만 크게 해. 그럼 다 속아! 이거 내가 맨날 쓰는 방법이야.', f: 'happy', vary: [
       { t: '좀 살아났네요! 졸리면 픽업대로 와요. 제가 말 시켜 줄게요. 그건 자신 있어요!', tb: '좀 살아났네! 졸리면 픽업대로 와. 내가 말 시켜 줄게. 그건 자신 있어!' } ] },
   ] },
 
@@ -557,7 +562,8 @@ STORY.arc.daeheon.push(
     { c: [
       { t: '뒤에 한번 탈래요?', tb: '뒤에 한번 탈래?', aff: 2, ax: { close: 2 }, then: [
         { n: '대헌이 뒤에 올라탄다. 손을 어디 둘지 몰라 허공에 들고 있다가 시트 끝을 잡는다. 골목을 한 바퀴 돈다.' },
-        { s: 'daeheon', t: '와, 뒤가 이렇게 무서운 거였어요? 그동안 제 뒤에 어떻게 탔어요!', tb: '와, 뒤가 이렇게 무서운 거였어? 그동안 내 뒤에 어떻게 탔냐!', f: 'surprised' } ] },
+        { s: 'daeheon', t: '와, 뒤가 이렇게 무서운 거였어요? 저 맨날 앞에만 타서 몰랐어요!', tb: '와, 뒤가 이렇게 무서운 거였어? 나 맨날 앞에만 타서 몰랐네!', f: 'surprised', alt: [
+          { when: 'any(seen:daeheon3,seen:daeheon_w2)', t: '와, 뒤가 이렇게 무서운 거였어요? 그동안 제 뒤에 어떻게 탔어요!', tb: '와, 뒤가 이렇게 무서운 거였어? 그동안 내 뒤에 어떻게 탔냐!' } ] } ] },
       { t: '타는 법 좀 가르쳐 줘요.', tb: '타는 법 좀 가르쳐 줘.', aff: 2, ax: { trust: 2 }, then: [
         { s: 'daeheon', t: '저한테 배우게요? 잘 골랐어요! 첫 수업, 코너 전에 줄이기. 끝! 나머지는 타면서요!', tb: '나한테 배우게? 잘 골랐다! 첫 수업, 코너 전에 줄이기. 끝! 나머지는 타면서!', f: 'happy' } ] },
     ] },
@@ -580,17 +586,19 @@ STORY.arc.daeheon.push(
   ] },
 );
 
+// 태범과 사귀는 것은 taebeom_rd5 에서 처음 안다: 그 전에는 축하 조각이 나오지 않고, 답 장면과 친구 장면(f2)도 누구인지 모르는 말로 한다.
+// 형들(광식 · 관철 · 태범)을 이름만으로 부르지 않게 {partner} 는 쓰지 않는다.
 STORY.react.daeheon.push(
   // 설렘이 높았던 대헌: 크게 축하하고 바이크 한 바퀴, 돌아와서 작게
-  { id: 'react_daeheon_hi', on: 'dating-hi', when: 'partner=other', loc: 'alley', place: '뒷문 골목', nodes: [
+  { id: 'react_daeheon_hi', on: 'dating-hi', when: 'partner=other,route@taebeom!=dating', loc: 'alley', place: '뒷문 골목', nodes: [
     { s: 'daeheon', t: '진짜요?! 축하해요!!', f: 'happy', alt: [{ when: 'flag:banmal_daeheon', t: '진짜?! 축하한다!!' }] },
     { n: '대헌이 바이크에 올라 골목을 크게 한 바퀴 돈다. 시동 소리가 길게 남는다.' },
     { s: 'daeheon', t: '…저 오늘 밤에 좀 곱씹다 잘게요. 괜찮아요, 진짜로요.', f: 'neutral', alt: [{ when: 'flag:banmal_daeheon', t: '…나 오늘 밤에 좀 곱씹다 잘게. 괜찮아, 진짜로.' }] },
-    { s: 'daeheon', t: '{partner이} 부러운 건 부러운 거고요! 내일은 멀쩡하게 올게요!', f: 'smile', alt: [{ when: 'flag:banmal_daeheon', t: '{partner이} 부러운 건 부러운 거고! 내일은 멀쩡하게 온다!' }] },
+    { s: 'daeheon', t: '부러운 건 부러운 거고요! 내일은 멀쩡하게 올게요!', f: 'smile', alt: [{ when: 'flag:banmal_daeheon', t: '부러운 건 부러운 거고! 내일은 멀쩡하게 온다!' }] },
   ] },
   // 응원·놀림
-  { id: 'react_daeheon_lo', on: 'dating-lo', when: 'partner=other', loc: 'alley', place: '뒷문 골목', nodes: [
-    { s: 'daeheon', t: '와, 진짜요?! {partner과} 둘이요? 오늘 국밥은 제가 쏩니다!', f: 'happy', alt: [{ when: 'flag:banmal_daeheon', t: '와, 진짜?! {partner과} 둘이? 야, 오늘 국밥은 내가 쏜다!' }] },
+  { id: 'react_daeheon_lo', on: 'dating-lo', when: 'partner=other,route@taebeom!=dating', loc: 'alley', place: '뒷문 골목', nodes: [
+    { s: 'daeheon', t: '와, 진짜요?! 둘이요? 잘됐다! 오늘 국밥은 제가 쏩니다!', f: 'happy', alt: [{ when: 'flag:banmal_daeheon', t: '와, 진짜?! 둘이? 잘됐다! 야, 오늘 국밥은 내가 쏜다!' }] },
     { s: 'daeheon', t: '근무 중엔 티 내지 마요. 저 표정 관리 못 해서 제가 먼저 들켜요!', f: 'smile', alt: [{ when: 'flag:banmal_daeheon', t: '근무 중엔 티 내지 마. 나 표정 관리 못 해서 내가 먼저 들킨다!' }] },
   ] },
   // 친구 민준이 사귄다

@@ -512,7 +512,7 @@
           "id": "absent_return",
           "inDays": [
             1,
-            2
+            1
           ],
           "param": {
             "who": "{absent}"

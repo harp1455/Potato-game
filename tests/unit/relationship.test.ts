@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REL_MAX, relIdx } from '../../src/game/relationship';
+import { REL_MAX, closeness, relCuts, relIdx } from '../../src/game/relationship';
 import { STORY } from '../../src/content/index';
 import { tune, tuneWith } from './helpers/tune';
 
@@ -24,6 +24,12 @@ describe('관계 단계 (relIdx)', () => {
   it('받은 조정값만 읽는다', () => {
     const t = tuneWith({ rel1: 1, rel2: 2, rel3: 3 });
     expect([0, 1, 2, 3, 4].map(a => relIdx(a, t))).toEqual([0, 1, 2, 3, 3]);
+  });
+  it('같은 단계의 문턱에 선 라이더와 파트너는 똑같이 가깝다 (closeness)', () => {
+    const p = relCuts(tune, false), r = relCuts(tune, true);
+    p.forEach((at, i) => expect(closeness(r[i], tune, true)).toBeCloseTo(closeness(at, tune), 5));
+    expect(closeness(r[2], tune, true)).toBeGreaterThan(closeness(p[2] - 1, tune)); // 사귈 만큼 가까운 라이더가 호감도 숫자만 큰 파트너에게 밀리지 않는다
+    expect(closeness(0, tune, true)).toBe(0);
   });
   it('단계마다 이름과 크루의 속마음이 있다 (대본)', () => {
     expect(STORY.rel).toHaveLength(REL_MAX + 1);

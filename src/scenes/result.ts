@@ -9,7 +9,7 @@ import { drawStar } from '../render/figures';
 import { zone } from '../input/input';
 import { sfx } from '../audio/sfx';
 import { burst, flyTo, fxClock, shake } from '../render/fx';
-import { CREW_IDS, bm, relStage } from '../relationship/rel';
+import { CREW_IDS, bm, byCloseness, relStage } from '../relationship/rel';
 import { GRADES, GRADE_COLOR } from '../shop/calendar';
 import { fill } from '../narrative/text';
 import { ITEMS, itemName, priceOf } from '../shop/day';
@@ -84,7 +84,7 @@ function drawGrowth() {
       const gw = menuTag(676, 946, k === 'wallet' ? fmt(R2.wallet, { won: wonK(r.wallet || 0) }) : k === 'xp' && r.xp ? fmt(R2.xp, { station: stationName(r.xp.station), n: r.xp.n }) : fmt(R2.aff, { n: r.aff ? r.aff.n : 0 }), k === 'aff' ? UI.pinkL : UI.mintL, UI.ink, { align: 'right' });
       menuText(fmt(T.goalDone, { name: nm }), 90, 947, FS.sm, UI.ink, 'left', true, 572 - gw);
     } else menuText(fmt(T.goalMiss, { name: nm }), 56, 947, FS.sm, UI.ink2, 'left', false, 608);
-  } else menuText(T.goalNone, 56, 947, FS.sm, UI.ink2, 'left', false, 608);
+  } else menuText(s.week === 1 && s.day === 1 ? GU().brief.goalsNone : T.goalNone, 56, 947, FS.sm, UI.ink2, 'left', false, 608);
   if (s.inspect) wrap(s.inspect, 608, FS.xs).slice(0, 2).forEach((l, j, a) => text(l, 56, 990 + (j - (a.length - 1) / 2) * 22, FS.xs, UI.ink2, 'left')); // 본사 점검의 결과 (점장의 말)
   else if (s.incident) menuText(fmt(T.incident, { name: incInfo(s.incident).title }), 56, 990, FS.sm, UI.ink2, 'left', false, 608);
   const tw = twUp;
@@ -134,10 +134,11 @@ scenes.settle = {
     // 근무 평가
     enter(stagger(0));
     uiCard(24, 156, 672, 200);
-    menuText('근무 평가', 470, 192, FS.sm, UI.ink2, 'center');
+    const pb = perfectBonus(d as Loose as DayTally, tune as Loose as RatingTune); // 완벽 가산점은 점수 위에 적는다: 아래 꼬리표 줄은 네 개로 꽉 찬다
+    menuText('근무 평가' + (pb ? ` · 완벽 조리 +${Math.round(pb * 10) / 10}점` : ''), 470, 192, FS.sm, UI.ink2, 'center', false, 420);
     const nw = uiNum(String(Math.round(s.score * easeOut(t / MOTION.count))), 462, 246, FS.display, UI.ink, 'center'); text('점', 462 + nw / 2 + 8, 254, FS.lg, UI.ink2, 'left');
     setFont(FS.xs, true);
-    const pb = perfectBonus(d as Loose as DayTally, tune as Loose as RatingTune), stats = [['제공', d.served, UI.paper2, UI.ink], ['클레임', d.lost, d.lost ? UI.cherryL : UI.paper2, d.lost ? UI.cherryD : UI.ink], ['폐기', d.wastes, UI.paper2, UI.ink], ['완벽', pb ? `${d.perfects + (d.pperfects || 0)} (+${Math.round(pb * 10) / 10}점)` : d.perfects, pb ? UI.mintL : UI.paper2, pb ? UI.mintD : UI.ink]].map(a => [`${a[0]} ${a[1]}`, a[2], a[3]]);
+    const stats = [['제공', d.served, UI.paper2, UI.ink], ['클레임', d.lost, d.lost ? UI.cherryL : UI.paper2, d.lost ? UI.cherryD : UI.ink], ['폐기', d.wastes, UI.paper2, UI.ink], ['완벽', d.perfects + (d.pperfects || 0), pb ? UI.mintL : UI.paper2, pb ? UI.mintD : UI.ink]].map(a => [`${a[0]} ${a[1]}`, a[2], a[3]]);
     let sx = 470 - (stats.reduce((a, b) => a + Math.ceil(ctx.measureText(b[0]).width) + 28, 0) + 8 * 3) / 2;
     stats.forEach(a => { sx += uiTag(sx, 318, a[0], a[1], a[2]) + 8; });
     enterEnd();
@@ -202,7 +203,7 @@ scenes.results = { // 주간 평가: 한 주가 끝날 때마다 나오고, 다�
     const avg = sv.grades.length ? GRADES[Math.round(sv.grades.reduce((a, g) => a + GRADES.indexOf(g), 0) / sv.grades.length)] : '-';
     fillRect(56, 312, 608, 1.5, UI.line); fillRect(359, 330, 1.5, 76, UI.line);
     menuText('평균', 208, 348, FS.xs, UI.ink2, 'center'); text(`${avg} 등급`, 208, 386, FS.lg, UI.ink, 'center', true);
-    menuText('이번 주 매출', 512, 348, FS.xs, UI.ink2, 'center'); uiNum(won(sv.sales * easeOut((t - 0.5) / 1)), 512, 386, FS.xl, UI.ink, 'center');
+    menuText('이번 주 매출', 512, 348, FS.xs, UI.ink2, 'center'); uiNum(won(sv.sales * easeOut((t - 0.5) / 1)), 512, 386, FS.xl, UI.ink, 'center', 284); // 가운데 세로줄을 덮지 않는 폭
     sv.grades.forEach((g, i) => { const x = 360 + (i - (sv.grades.length - 1) / 2) * 120; menuText(`${i + 1}일`, x, 284, FS.xs, UI.ink2, 'center'); });
     enterEnd();
     sv.grades.forEach((g, i) => gradeStamp(g, 360 + (i - (sv.grades.length - 1) / 2) * 120, 214, 46, clamp((t - 0.25 - i * 0.12) / tune.settleStamp, 0, 1)));
@@ -215,7 +216,7 @@ scenes.results = { // 주간 평가: 한 주가 끝날 때마다 나오고, 다�
       relLine(id, x + 16, y + 158);
       enterEnd();
     });
-    const top = CREW_IDS.filter(id => sv.count[id] > 0).sort((a, b) => sv.aff[b] - sv.aff[a])[0];
+    const top = byCloseness(CREW_IDS.filter(id => sv.count[id] > 0))[0];
     enter(stagger(8));
     uiCard(24, 842, 672, 150);
     if (top) {
@@ -257,6 +258,6 @@ scenes.weekend = { // 주말: 호감 단계의 크루와 약속을 잡거나 혼
       enterEnd();
     });
     enter(stagger(n)); uiBtn('rest', 150, 1096, 420, 84, '혼자 푹 쉬기', 'ghost'); enterEnd();
-    text('주말 약속은 호감 단계부터 잡을 수 있어요', 360, 1226, FS.xs, UI.ink2);
+    text(`주말 약속은 ${STORY.rel[2].label} 단계부터 잡을 수 있어요`, 360, 1226, FS.xs, UI.ink2);
   },
 };

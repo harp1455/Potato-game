@@ -7,7 +7,7 @@ STORY.growthUi = {
   // 같은 대화를 다시 틀지 않는다: 볼 장면이 다 떨어진 날의 짧은 지문 (날마다 돌아간다), 두 번째부터의 같은 약속
   noRepeat: {
     after: [
-      '{name} 마감 정리를 같이 하고 나란히 퇴근했어요. 별말 없어도 편한 저녁이었어요.',
+      '{name} 마감 정리를 같이 하고 나란히 퇴근했어요. 별말 없어도 편했어요.',
       '{name} 쓰레기를 내다 놓고 뒷문 앞에서 잠깐 바람을 쐬었어요.',
       '{name} 남은 감자튀김을 나눠 먹으면서 오늘 손님 얘기를 조금 했어요.',
       '{name} 역까지 같이 걸었어요. 오늘은 그걸로 충분했어요.',
@@ -18,7 +18,10 @@ STORY.growthUi = {
       '{name} 나란히 나왔지만, 역 앞에서 인사만 하고 헤어졌어요.',
       '{name} 쓰레기를 내다 놓았어요. 뭔가 말하려다 둘 다 그만뒀어요.',
     ],
-    typeName: { coffee: '커피', walk: '산책', meal: '밥', drink: '술', home: '집' }, // 아래 두 목록의 {type}
+    typeName: { coffee: '커피', walk: '산책', meal: '밥', drink: '술', home: '집에서 보는', night: '야경', cinema: '심야 영화' }, // 아래 두 목록과 약속 뒤 결과 줄의 {type}
+    typeDating: { home: '집' }, // 사귀는 동안 다르게 부르는 것 (집 데이트)
+    // 약속 뒤 결과 줄: 처음 간 날의 첫마디 (둘째는 사귀는 동안), 밥과 술의 체력
+    went: ['{type} 약속을 다녀왔어요.', '{type} 데이트를 다녀왔어요.'], fed: '든든하게 먹어서 체력 +1', drunk: '내일은 조금 피곤할 거예요. 체력 -1',
     date: [
       '{name} 또 {type} 약속을 다녀왔어요. 처음만큼 어색하지 않았어요.',
       '{name} {type} 약속을 다녀왔어요. 이제 어디서 만날지 묻지 않아도 돼요.',
@@ -39,7 +42,7 @@ STORY.growthUi = {
       cone: { name: '아이스크림 콘', line: '이제 콘 주문도 들어와요. 노즐이 가운데 올 때 눌러서 3단까지 쌓아요.' },
       delivery: { name: '배달 주문', line: '이제 배달 주문도 들어와요. 다 만들어 라이더에게 건네면 배달비를 더 받아요.' },
       double: { name: '더블치즈번', line: '패티 두 장에 치즈와 케첩이 들어가요. 조립대의 치즈와 케첩 칸도 열렸어요.' },
-      custom: { name: '피클 빼기 주문', line: "'피클 빼기'라고 적힌 주문은 피클 없이 쌓아 주세요." },
+      custom: { name: '피클 빼기 주문', line: '버거 그림에 피클 금지 표시가 붙은 주문은 피클 없이 쌓아 주세요.' },
       seasonLine: '{blurb} 조립대에 {ing} 칸이 생겼어요.',
     },
     len: '근무 길이', lenLock: '크루부터', hours: '{name} · {h}시간', promo: '오늘의 프로모션', promoNone: '안 해요',
@@ -84,7 +87,7 @@ STORY.growthUi = {
   me: {
     title: '내 정보', tabs: ['나', '숙련', '크루'], back: '돌아가기', wage: '시급 {won}', workDays: '누적 근무 {n}일', titleOf: '칭호 · {name}', noTitle: '칭호는 아직 없어요',
     next: '다음 심사 · {rank}', topRank: '가장 높은 직급이에요', wallet: '지갑', weekPay: '이번 주에 쌓인 급여 {won}', saving: '{name} · {a} / {b}', shop: '매점',
-    perkLock: 'Lv{n}', teamwork: '호흡 {n}', times: '{a} / {b}회', timesMax: '{a}회', unknown: '같이 일해 보면 알아요', weak: '약점 · {name}', synergy: '궁합 · {list}',
+    perkLock: 'Lv.{n}', teamwork: '호흡 {n}', times: '{a} / {b}회', timesMax: '{a}회', unknown: '같이 일해 보면 알아요', weak: '약점 · {name}', synergy: '궁합 · {list}',
   },
   shop: {
     title: '매점', tabs: ['간식', '선물', '내 물건', '큰 목표'], back: '돌아가기', buy: '사기', cancel: '취소', ask: '{name} 살까요?', askGift: '{who}에게 줄 {name} 살까요?',
@@ -92,7 +95,7 @@ STORY.growthUi = {
     ate: '오늘은 먹었어요', notAte: '오늘은 아직 안 먹었어요', stamina: '체력', bought: '{name} 샀어요', giftBought: '다음에 같이 시간을 보낼 때 건네요', worn: '달았어요', wear: '달기',
     liked: '좋아했어요', plain: '무난했어요', gear: '장비', deco: '꾸미기', tag: '명찰', phrase: '문구', magnet: '자석', achieve: '이루기', achieved: '이뤘어요 · {title}', nest: '{n}번 넣었어요', page: '{a} / {b}',
     gave: '{name} 건넸다.', gaveFav: '정말 마음에 들어 하는 눈치다.', gaveLiked: '꽤 좋아하는 눈치다.', gavePlain: '고맙다며 받아 들었다.', gaveAgain: '또 받았다며 웃었다.',
-    dateCost: '{won}', dateCovered: '모자란 몫은 {name} 냈다.', datePaid: '{won}을 냈다.',
+    dateCost: '{won}', dateCovered: '모자란 몫은 {name} 냈어요.', datePaid: '{won}을 냈어요.',
   },
   after: { answerTag: '내가 대답할 차례예요', sorryTag: '먼저 말을 걸어 보세요', hoesik: '회식 가기', hoesikSub: '오늘은 다 같이', hoesikTag: '회식', hoesikPlace: '고깃집', seatQ: '누구 옆에 앉을까요?', seat: '{name} 옆에 앉는다', secondQ: '2차는 어떻게 할까요?', hoesikEnd: '회식이 끝났다. 다들 조금씩 가까워진 것 같다.' },
   settings: { group: '게임', diff: '난이도', note: '다음 근무부터 적용돼요', none: '게임을 시작한 뒤에 바꿀 수 있어요' },

@@ -9,7 +9,7 @@ import { STORY } from './story';
 // taebeom_q 에는 when 이 없다: 문이 막힌 동안 엔진이 부르고, 무엇이 모자란지는 첫 대사의 alt 가 갈라 말한다.
 // taebeom_rd4 는 카드다: 다툰 뒤 닷새가 지나야 열리고, 주인공이 먼저 다가가야 풀린다.
 // 표시: 읽는 것 tb_knot(b) · tb_cup(5) · tb_rumor(6) · tb_said(9, ans) · tb_miss1(5, rd4·h1) · tb_miss2(6, ans) · tb_miss3(d5, care) · life_scooter(상점)
-//       세우는 것 tb_trust(rd1, rd3) · tb_pried(8, rd3) · tb_val(7~9, q → 답 장면의 문) · tb_line(rd3 → rd4)
+//       세우는 것 tb_trust(rd1, rd3 → rd4) · tb_pried(8, rd3) · tb_val(7~9, q → 답 장면의 문) · tb_line(rd3 → rd4)
 //       약속 tb_noask(q → ans·rd4 kept:) · tb_wait(h1) · tb_text(rd3)
 
 STORY.arc.taebeom.push(
@@ -25,9 +25,9 @@ STORY.arc.taebeom.push(
       { when: 'trust<16', t: '밤엔 연락이 잘 안 돼요. 그래도 괜찮은지 물어봐야 되는데, 그걸 못 물어보고 있네요.', f: 'neutral' },
       { when: 'close<14', t: '생각해 보니까 신입이랑 일 말고 딴 얘기를 한 적이 별로 없네요. 픽업대 밖에서는요.', f: 'neutral' },
       { when: 'heart<8', t: '우리 요즘 편하잖아요. 편해서 좋은데, 편하기만 한 건 또 싫고. 내가 좀 까다로워요.', f: 'smile' } ] },
-    { s: 'taebeom', t: '할 말이 하나 있는데, 지금 꺼내면 농담으로 들릴 것 같아요. 내가 쌓아 놓은 게 있어서.', f: 'neutral', vary: [
-      { t: '오늘은 말할까 했는데요. 입을 여니까 셰이크 기계 얘기가 나오네. 병이에요, 병.' },
-      { t: '오늘도 못 하겠네요. 급할 거 없다는 말, 나한테 제일 많이 하고 있어요.' } ] },
+    { s: 'taebeom', t: '물어볼 게 하나 남았는데, 지금 물으면 장난처럼 들릴 것 같아요. 내가 쌓아 놓은 게 있어서.', f: 'neutral', vary: [
+      { t: '오늘은 물어볼까 했는데요. 입을 여니까 셰이크 기계 얘기가 나오네. 병이에요, 병.' },
+      { t: '오늘도 못 물어보겠네요. 급할 거 없다는 말, 나한테 제일 많이 하고 있어요.' } ] },
     { c: [
       { t: '밤 일은 먼저 안 물을게요.', when: '!kept:tb_noask', aff: 4, ax: { trust: 4 }, flag: 'tb_val',
         promise: { id: 'tb_noask', keep: 'after:taebeom', days: 6, memo: '아무것도 안 묻고 태범과 시간 보내기' }, then: [
@@ -109,13 +109,13 @@ STORY.arc.taebeom.push(
         { s: 'taebeom', t: '잃어버려도 돼요. 난 내일 또 접고 있을 거라.', f: 'smile' } ] },
       { t: '장난 없는 친구로 있고 싶어요.', route: 'friend', aff: 1, ax: { trust: 1 }, then: [
         { n: '태범이 고개를 끄덕인다. 조금 있다가 한 번 더 끄덕인다.', when: 'partner!=other' },
-        { s: 'taebeom', t: '알았어요. 돌려 말 안 하고 말해 줘서 고마워요.', f: 'neutral', when: 'partner!=other' },
+        { s: 'taebeom', t: '알았어요. 웃어넘기지 않고 말해 줘서 고마워요.', f: 'neutral', when: 'partner!=other' },
         { s: 'taebeom', t: '장난 없는 친구라. 그거 생각보다 어려운 부탁인데. 해 볼게요.', f: 'neutral', when: 'partner!=other' },
         { n: '{name이} 들어가는 걸 늘 보고 가던 사람이 오늘은 먼저 일어선다. 재킷은 깔린 그대로 둔다.', when: 'partner!=other' },
         { s: 'taebeom', t: '재킷은 픽업대에 걸어 둬요. 오늘만 내가 먼저 갈게요.', f: 'neutral', when: 'partner!=other' },
         { n: '태범이 헬멧을 쓰고 실드까지 내린다. 손만 한 번 들어 보인다.', when: 'partner!=other' },
         { n: '태범이 웃는다. 소리는 안 내고, 조금 오래.', when: 'partner=other' },
-        { s: 'taebeom', t: '알아요. {partner이} 신입 볼 때 얼굴 보면 다 알아요. 잘됐어요, 진짜로.', f: 'smile', when: 'partner=other' },
+        { s: 'taebeom', t: '알아요. 둘이 서 있는 거 보면 모를 수가 없어요. 잘됐어요, 신입.', f: 'smile', when: 'partner=other' },
         { s: 'taebeom', t: '이 얘기는 오늘까지만 할게요. 두 번 하면 촌스러우니까.', f: 'neutral', when: 'partner=other' },
         { n: '태범이 계단에 늘어놓은 껌 종이를 한 손에 쓸어 담는다. 재킷을 털어 자기가 입는다.', when: 'partner=other' },
         { s: 'taebeom', t: '내일 픽업대에서 봐요. 놀릴 거리는 두 사람 걸로 새로 모아 둘게요.', f: 'smile', when: 'partner=other' } ] },
@@ -160,7 +160,7 @@ STORY.arc.taebeom.push(
   { id: 'taebeom_rd2', slot: 'after', when: 'route=dating,since>=3', once: true, cast: ['taebeom', 'daeheon'], loc: 'counter', place: '배달 픽업대', nodes: [
     { n: '마감 후 배달 픽업대. 태범이 포장 봉투를 정리한다. {name이} 지나가도 고개만 까딱한다.' },
     { n: '대헌이 헬멧을 쓴 채 둘을 번갈아 본다. 그러다 헬멧을 벗어 픽업대에 탁 내려놓는다.' },
-    { s: 'daeheon', t: '형님, 어디 아파요? 오늘 신입한테 한 번도 안 놀렸어요. 한 번도!', f: 'surprised' },
+    { s: 'daeheon', t: '형님, 어디 아파요? 오늘 신입을 한 번도 안 놀렸어요. 한 번도!', f: 'surprised' },
     { s: 'taebeom', t: '놀릴 게 없었어. 오늘 신입 일 잘했잖아.', f: 'neutral', to: 'daeheon' },
     { s: 'daeheon', t: '형님이 언제 이유 있어서 놀렸어요! 원래 숨 쉬듯이 놀리잖아요!', f: 'flustered', to: 'taebeom' },
     { s: 'daeheon', t: '열나요? 이마 줘 봐요!', f: 'surprised', to: 'taebeom' },
@@ -227,12 +227,12 @@ STORY.arc.taebeom.push(
         { s: 'taebeom', t: '하지 마요. 나 방금 되게 진지했단 말이에요.', f: 'happy' } ] },
     ] },
     { n: '욕실에서 물소리가 한참 난다. 돌아온 태범에게서 비누 냄새가 난다. 소매 끝이 다 젖었다.' },
-    { s: 'taebeom', t: '시동은 낮에 걸어요. 지금 걸면 아랫집에서 올라와요.', f: 'smile' },
+    { s: 'taebeom', t: '시동은 밖에 나가서 걸어요. 거실에서 걸면 아랫집에서 올라와요.', f: 'smile' },
     { n: '돌아가는 길. 태범이 {name}의 턱끈 고리를 자꾸 놓친다. 눈 감고도 채우던 고리다.' },
     { s: 'taebeom', t: '급할 거 없다고 맨날 말하고 다녔는데. 아까는 좀 급했어요. 조금요.', f: 'shy' },
   ], bonus: [
     { n: '내려 줄 곳에 다 왔다. 태범이 시동을 껐다가, 할 말이 없어서 다시 켰다가, 또 끈다.' },
-    { s: 'taebeom', t: '잘 자요, {name} 씨. 어, 오늘 두 번 불렀네. 봐줘요, 오늘은.', f: 'shy' },
+    { s: 'taebeom', t: '들어가요, {name} 씨. 어, 오늘 치 넘겼네. 봐줘요, 오늘은.', f: 'shy' },
   ] },
 
   // 갈등: 밤의 공백 + 누구에게나 하는 능청
@@ -245,7 +245,8 @@ STORY.arc.taebeom.push(
     { c: [
       { t: '묻진 않을게요. 그냥 서운해요.', aff: 2, ax: { trust: 2, strain: 1 }, flag: 'tb_trust', then: [
         { n: '태범의 턱에 힘이 들어간다. 씹을 껌도 없는데.' },
-        { s: 'taebeom', t: '차라리 물어보지. 서운하다고 하니까 할 말이 하나도 없네요.', f: 'neutral' } ] },
+        { s: 'taebeom', t: '차라리 물어보지. 서운하다고 하니까 할 말이 하나도 없네요.', f: 'neutral' },
+        { s: 'taebeom', t: '안 물어봐 주는 거, 그거 믿고 내가 너무 편하게 굴었나 봐요.', f: 'neutral' } ] },
       { t: '그 일 할 땐 무슨 말을 해요?', aff: 0, ax: { strain: 2 }, flag: 'tb_pried', then: [
         { s: 'taebeom', t: '그건 아직 말 못 해요. 미안해요.', f: 'neutral' },
         { s: 'taebeom', t: '지어낼 수는 있어요. 나 그런 거 잘하잖아요. 근데 신입한텐 안 할래요.', f: 'neutral' } ] },
@@ -259,7 +260,7 @@ STORY.arc.taebeom.push(
     { s: 'taebeom', t: '정비소 할 때 버릇이에요. 손님한테 웃고, 농담하고. 그래야 공임 깎아 달란 소리를 덜 들어요.', f: 'neutral' },
     { s: 'taebeom', t: '지금 그 얘기를 하는 게 변명 같네요. 변명 맞아요.', f: 'neutral' },
     { s: 'taebeom', t: '손님한테 웃을 때랑 신입한테 웃을 때랑, 나는 다른데. 밖에서 보면 똑같을 거예요.', f: 'neutral' },
-    { s: 'taebeom', t: '안 물어봐 주는 거, 그거 믿고 내가 너무 편하게 굴었나 봐요.', f: 'neutral', when: 'flag:tb_trust' },
+    { n: '라이터 뚜껑이 딸깍 열렸다 닫힌다. 한동안 골목에 그 소리만 난다.' },
     { c: [
       { t: '능청만 줄여 줘요. 그거면 돼요.', aff: 1, ax: { close: 1 }, then: [
         { s: 'taebeom', t: '줄일게요. 근데 그거 빼면 내가 신입한테 뭐가 남는지는 모르겠네요.', f: 'neutral' } ] },
@@ -271,7 +272,7 @@ STORY.arc.taebeom.push(
     ] },
     { n: '골목에 바람이 분다. 태범이 라이터를 도로 주머니에 넣는다. 끝내 켜지 않았다.' },
     { s: 'taebeom', t: '그 일 얘기는 아직 못 하겠어요. 이 말밖에 못 하는 것도 알고요.', f: 'neutral' },
-    { n: '이륜차 자리에 헬멧 두 개가 걸려 있다. 태범이 자기 것만 내린다.' },
+    { n: '태범의 바이크에 헬멧 두 개가 걸려 있다. 태범이 자기 것만 내린다.' },
     { s: 'taebeom', t: '오늘은 뒤에 타라는 말을 못 하겠네요. 조심히 가요.', f: 'neutral' },
     { n: '바이크가 골목을 빠져나간다. 옆에 걸린 {name}의 헬멧이 빈 채로 흔들린다.' },
   ], bonus: [
@@ -291,8 +292,8 @@ STORY.arc.taebeom.push(
     { n: '뒷장이 펼쳐진다. 반듯한 글씨로 제목 한 줄. "말할 수 있는 것."' },
     { n: '"1. 얼굴은 안 나온다. 2. 신입 얘기는 한 번도 안 했다. 3. 하는 동안은 폰을 못 본다. 4. 무슨 말을 하는지는, 언젠가 말할지도 모른다."' },
     { s: 'taebeom', t: '지금 말할 수 있는 건 이게 다예요. 1번부터 3번은 확실해요. 4번은 내가 용기 내는 데 달렸고요.', f: 'neutral' },
-    { s: 'taebeom', t: '그날 물었을 때 대답을 못 했잖아요. 이게 대답 대신이라도 되면 좋겠어서요.', f: 'neutral', when: 'flag:tb_pried' },
-    { s: 'taebeom', t: '신입은 안 묻는다는 약속을 지켜 줬잖아요. 나도 뭔가 지켜야 공평하죠.', f: 'smile', when: 'kept:tb_noask,!flag:tb_pried' },
+    { s: 'taebeom', t: '전에 물었을 때 대답을 못 했잖아요. 이게 대답 대신이라도 되면 좋겠어서요.', f: 'neutral', when: 'flag:tb_pried' },
+    { s: 'taebeom', t: '신입은 안 묻겠다더니 진짜 안 물었잖아요. 나도 뭔가 지켜야 공평하죠.', f: 'smile', when: 'any(kept:tb_noask,flag:tb_trust),!flag:tb_pried' },
     { c: [
       { t: '이걸로 충분해요.', aff: 3, ax: { trust: 3, strain: -2 }, then: [
         { n: '태범이 일지를 덮는다. 표지를 손바닥으로 한 번 쓸어 준다.' },
@@ -317,7 +318,7 @@ STORY.arc.taebeom.push(
       { when: 'flag:tb_line', t: '밤 문자는 오늘부터 두 줄 보낼게요. 한 줄은 쓰는 쪽도 답답하더라고요.', f: 'smile' } ] },
     { n: '바이크가 이륜차 자리를 빠져나간다. 헬멧 고리에는 이제 아무것도 안 걸려 있다.' },
   ], bonus: [
-    { n: '출발하기 전, 태범이 뜯어낸 낡은 패드를 버리려다 만다. 정비 일지 사이에 끼운다.' },
+    { n: '{name}의 집 앞. 태범이 재킷 안의 정비 일지를 고쳐 넣는다. 뜯어낸 낡은 패드가 그 사이에 끼워져 있다.' },
     { s: 'taebeom', t: '신입 머리 모양이 찍혀 있어서요. 이상한 거 아니까 못 본 걸로 해 줘요.', f: 'shy' },
   ] },
 
@@ -346,13 +347,13 @@ STORY.arc.taebeom.push(
     ] },
     { s: 'daeheon', t: '형님은 맨날 저만 놀리고, 정작 중요한 건 안 알려 줘요. 그게 제일 서운해요.', f: 'neutral', to: 'taebeom', alt: [
       { when: 'route@daeheon=friend', t: '형님은 맨날 저만 놀리고 이런 건 안 알려 줘요! 그게 서운하다고요!', f: 'flustered' } ] },
-    { s: 'daeheon', t: '그리고 좀 쓰려요. 그것까지 형님 탓은 아니고요. 그건 제가 알아서 할게요.', f: 'neutral', when: 'heart@daeheon>=14', to: 'taebeom' },
+    { s: 'daeheon', t: '그리고 좀 쓰려요. 그것까지 형님 탓은 아니고요. 그건 제가 알아서 할게요.', f: 'neutral', when: 'heart@daeheon>=14,route@daeheon!=friend', to: 'taebeom' },
     { s: 'taebeom', t: '그래서 지금 말하는 거야. 늦었지만. 너한테 숨기는 거 하나라도 줄이려고.', f: 'neutral', to: 'daeheon' },
     { n: '대헌이 쓰레기봉투를 다시 든다. 한참 들고만 있다가, 봉투로 태범의 어깨를 툭 친다.' },
     { s: 'daeheon', t: '형님, 하나만 약속해요. 신입 울리면 바이크 타이어 바람 진짜 빼 버릴 거예요!', f: 'smile' },
     { s: 'taebeom', t: '응. 그땐 내가 직접 빼 줄게.', f: 'smile' },
     { s: 'daeheon', t: '그리고 형님! 축하해요. 이건 진짜로요. 크게 말할 거예요. 축하해요!', f: 'happy', alt: [
-      { when: 'heart@daeheon>=14', t: '그래도 축하해요, 형님. 진심이에요. 오늘은 작게 말하고, 내일은 크게 할게요.', f: 'smile' } ] },
+      { when: 'heart@daeheon>=14,route@daeheon!=friend', t: '그래도 축하해요, 형님. 진심이에요. 오늘은 작게 말하고, 내일은 크게 할게요.', f: 'smile' } ] },
     { c: [
       { t: '(대헌에게 고개를 숙인다)', aff: 1, ax: { trust: 1 }, then: [
         { s: 'daeheon', t: '에이, 그런 거 하지 마요! 저 이런 거 약해요!', f: 'flustered', alt: [
@@ -458,21 +459,21 @@ STORY.arc.taebeom.push(
       { t: '왔네요. 기계는 봐 놨어요. 그냥 쓰면 돼요.' } ] },
     { n: '그게 끝이다. "신입"도 없고, 뒤에 붙던 농담도 없다.', vary: [
       { n: '모자 얘기도, 매니저님 얘기도 안 한다. 태범이 이렇게 멀쩡하게 인사하는 사람이었나 싶다.' },
-      { n: '틀린 말은 하나도 없는데 재미도 하나도 없다. 껌 씹는 소리만 난다.' } ] },
+      { n: '틀린 말은 하나도 없는데 재미도 하나도 없다. 화면 닦는 소리만 난다.' } ] },
     { n: '주위에 아무도 없는데 오늘 치 이름도 안 쓴다. 장갑만 고쳐 낀다.', when: 'route=dating,seen:taebeom_dl2' },
     { c: [
       { t: '오늘은 장난 안 쳐요?', aff: 1, ax: { close: 1, strain: -1 }, then: [
         { s: 'taebeom', t: '쳐도 되는지 몰라서요. 눈치 보는 중이에요.', f: 'neutral', vary: [
           { t: '하나 생각은 해 놨는데 재미가 없어요. 고쳐서 다시 가져올게요.' },
           { t: '치려고 했죠. 근데 입에서 자꾸 인사만 나오네요.' } ] },
-        { n: '웃지는 않는데, 봉투 접는 손이 아까보다 느긋하다.' } ] },
+        { n: '웃지는 않는데, 이번에는 눈을 안 피한다.' } ] },
       { t: '(캔커피를 하나 밀어 놓는다)', aff: 1, ax: { trust: 1, strain: -1 }, then: [
         { n: '태범이 캔을 내려다본다. 따지는 않고 재킷 주머니에 넣는다.' },
         { s: 'taebeom', t: '이따 마실게요. 배달 나가서.', f: 'neutral', vary: [
           { t: '고마워요. 이런 건 또 안 까먹네요.' },
           { t: '식은 것도 잘 마셔요, 난. 아껴 마실게요.' } ] } ] },
       { t: '(고개만 끄덕이고 지나간다)', aff: 0, then: [
-        { n: '등 뒤에서 껌 까는 소리가 난다. 부르는 소리는 없다.' } ] },
+        { n: '몇 걸음 가도록 등 뒤가 조용하다. 문 앞에 다 와서야 말소리가 난다.' } ] },
     ] },
     { s: 'taebeom', t: '손 조심하고 일해요.', f: 'neutral', vary: [
       { t: '콜 오면 부를게요. 그 전엔 신경 쓰지 말고요.' },
@@ -495,7 +496,7 @@ STORY.arc.taebeom.push(
         { n: '태범이 장갑을 낀다. 한 손가락씩, 아주 천천히. 평소엔 걸어가면서 끼는 장갑이다.', vary: [
           { n: '태범이 장갑을 다 끼더니 도로 벗는다. 그리고 처음부터 다시 낀다.' } ] } ] },
       { t: '(말없이 옆에 앉는다)', aff: 1, ax: { trust: 1 }, sta: 1, then: [
-        { n: '태범도 말을 안 건다. 콜 화면을 뒤집어 놓고 골목만 본다. 껌 씹는 소리가 느리다.', vary: [
+        { n: '태범도 말을 안 건다. 콜 화면을 뒤집어 놓고 골목만 본다. 급한 게 하나도 없는 얼굴이다.', vary: [
           { n: '태범이 자기 재킷을 접어 등 뒤에 받쳐 준다. 그러고는 딴 데를 본다.' } ] } ] },
     ] },
     { s: 'taebeom', t: '물 자주 마셔요. 안 마시면 대헌이한테 이를 거예요. 걔 잔소리 길어요.', f: 'smile', vary: [
@@ -517,8 +518,8 @@ STORY.arc.taebeom.push(
         { s: 'taebeom', t: '남의 키 받는 거 오랜만이네요. 정비소 할 땐 주머니가 맨날 키로 불룩했어요.', f: 'neutral' } ] },
     ] },
     { s: 'taebeom', t: '근데 큰일 났네. 이제 퇴근길에 태워 준다는 말을 뭐라고 꺼내죠.', f: 'smile', alt: [
-      { when: 'route=dating', t: '올 때는 이거 타고, 갈 때는 내 뒤에 타요. 얘는 여기서 재우고요.', f: 'smile' },
-      { when: 'route=friend', t: '이제 신호 걸리면 옆에 서겠네요. 손 흔들지 마요. 두 손으로 잡아요, 두 손.', f: 'smile' } ] },
+      { when: 'route=dating', t: '가끔은 얘 여기서 재우고 내 뒤에 타요. 맨날은 말고요. 얘도 삐지거든요.', f: 'smile' },
+      { when: 'any(route=friend,partner=other)', t: '이제 신호 걸리면 옆에 서겠네요. 손 흔들지 마요. 두 손으로 잡아요, 두 손.', f: 'smile' } ] },
   ] },
 
   // 거절 다음 날: 능청이 많은 날 (cast 태범·대헌)
@@ -584,13 +585,13 @@ STORY.react.taebeom.push(
   // 설렘이 높았던 태범: 능청으로 덮고, 헬멧은 이제 안 내민다
   { id: 'react_taebeom_hi', on: 'dating-hi', when: 'partner=other', loc: 'alley', place: '뒷문 골목', nodes: [
     { s: 'taebeom', t: '아, 졌네요.', f: 'smile' },
-    { s: 'taebeom', t: '{partner이} 먼저 왔네요. 축하해요, 신입. 진짜로요.', f: 'smile' },
+    { s: 'taebeom', t: '내가 한발 늦었어요. 축하해요, 신입. 진짜로요.', f: 'smile' },
     { n: '태범의 손에 헬멧이 두 개 들려 있다. 하나를 내밀려다 만다. 둘 다 자기 옆구리에 낀다.' },
     { s: 'taebeom', t: '이제 이건 안 내밀게요. 신입 뒷자리는 따로 있으니까.', f: 'neutral' },
   ] },
   // 응원·놀림
   { id: 'react_taebeom_lo', on: 'dating-lo', when: 'partner=other', loc: 'alley', place: '뒷문 골목', nodes: [
-    { s: 'taebeom', t: '{partner과} 신입이라. 잘 어울려요.', f: 'smile' },
+    { s: 'taebeom', t: '어, 둘이요? 의외인데 잘 어울려요.', f: 'smile' },
     { s: 'taebeom', t: '놀릴 거리가 하나 늘었네요. 각오해요, 둘 다.', f: 'smile' },
   ] },
   // 대헌이 사귄다 (cast 태범·대헌)

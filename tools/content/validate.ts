@@ -476,7 +476,7 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
       cur = { id: e.id || '', kind, crew: c, pending: isPending, conds: e.when ? [String(e.when)] : [], cast: kind === 'ens' && Array.isArray(e.cast) ? (e.cast as string[]) : kind === 'ens' ? CREW : null, newer: true, slot: String(slotsOf(e)[0] || ''), onShift: e.onShift === true, tb: hasTaebeom(e) }; cur.present = presentIn(e, c, cur.cast === CREW ? null : cur.cast);
       if (!e.id) errs.push(`${w}: id 없음`); else if (ids.has(e.id)) errs.push(`${w}: id 중복`); else ids.add(e.id);
       const st = arcStat[c || 'ensemble'] = arcStat[c || 'ensemble'] || { written: 0, pending: 0 };
-      const allowed = ['id', 'slot', 'gate', 'when', 'once', 'gapDays', 'onShift', 'memo', 'card', 'cast', 'castRule', 'soon', 'owner', 'pending', 'loc', 'place', 'nodes', 'bonus', 'rel', 'max', 'on', 'about', 'tail'];
+      const allowed = ['id', 'slot', 'gate', 'when', 'once', 'gapDays', 'onShift', 'memo', 'card', 'cast', 'castRule', 'soon', 'owner', 'pending', 'loc', 'place', 'nodes', 'bonus', 'rel', 'max', 'on', 'about', 'tail', ...(kind === 'ens' && slotsOf(e).includes('hoesik') ? ['edition', 'second'] : [])];
       for (const k of Object.keys(e)) if (!allowed.includes(k)) errs.push(`${w}: 모르는 장면 키 ${k}`);
       if (kind === 'arc' && e.id && !e.id.startsWith(c + '_')) errs.push(`${w}: 연애 길 장면 id 는 ${c}_ 로 시작`);
       if (kind !== 'react') {
@@ -506,6 +506,11 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
       if (typeof e.place !== 'string' || !e.place) errs.push(`${w}: place 없음`); else if (e.place.length > MAX_PLACE) errs.push(`${w}: place ${e.place.length}자 (최대 ${MAX_PLACE}자)`);
       const r = checkNodes(w, e.nodes, false);
       if (e.bonus) checkNodes(w + '.bonus', e.bonus, false);
+      if (kind === 'ens') { // 회식 장면: 가게(edition)는 회식 편의 id, 2차 대사(second)는 크루마다
+        const hs = e as StoryScene & { edition?: string; second?: Record<string, StoryNode[]> }, eds = ((S as { incidents?: { hoesik?: { editions?: { id: string }[] } } }).incidents?.hoesik?.editions || []).map(x => x.id);
+        if (hs.edition !== undefined && eds.length && !eds.includes(hs.edition)) errs.push(`${w}: 모르는 회식 편 edition=${hs.edition} (${eds.join('/')})`);
+        for (const k of Object.keys(hs.second || {})) if (!CREW.includes(k)) errs.push(`${w}.second: 모르는 크루 ${k}`); else checkNodes(`${w}.second.${k}`, hs.second![k], false);
+      }
       const sfx = (e.id || '').replace(/^[a-z]+_/, ''), size = kind === 'ens' ? 'ens' : kind === 'react' ? 'react' : /^(ans|rd[1-6])$/.test(sfx) ? 'long' : /^(h1|f1|f2|pre|past)$/.test(sfx) ? 'mid' : 'frag';
       const need = ARC_NEED[size];
       if (r.count < need[0] || r.count > need[1]) warns.push(`${w}: 본줄기 ${r.count}줄 (권장 ${need[0]}~${need[1]})`);
@@ -611,6 +616,16 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
   const setHas = (f: string) => (f.includes('*') ? [...flagsSet].some(x => flagMatch(f, x)) : flagsSet.has(f));
   for (const [w, f] of softFlags) if (!setHas(f)) warns.push(`${w}: 아직 아무도 세우지 않는 표시 ${f} (작성 대기 장면이 세울 것)`);
   for (const [w, f] of flagsUsed) if (!setHas(f)) errs.push(`${w}: 쓰이지만 어디서도 세우지 않는 표시 ${f}`);
+  // 같은 장면에서 고른 답의 표시를 바깥 줄의 if·when 으로 읽으면 절대 안 나온다: 조건은 장면이 시작될 때 한 번만 본다. 답의 then 안에 두어야 한다
+  const flagHome = new Map<string, Set<string>>(), everyScene: StoryScene[] = [];
+  allScenes(e => { everyScene.push(e); });
+  for (const [, , list] of arcLists) everyScene.push(...list);
+  const setIn = (ns: StoryNode[] | undefined, id: string): void => { for (const n of ns || []) for (const f of [n.set, ...(n.c || []).map(o => o.flag)]) { if (typeof f === 'string') flagHome.set(f, (flagHome.get(f) || new Set()).add(id)); } for (const n of ns || []) for (const o of n.c || []) setIn(o.then, id); };
+  for (const e of everyScene) { setIn(e.nodes, e.id || ''); setIn(e.bonus, e.id || ''); }
+  for (const e of everyScene) for (const n of e.nodes || []) {
+    const p = typeof n.when === 'string' ? parseCond(n.when, NAMES) : null, reads = [n.if, ...(p && p.ok ? p.terms : []).map(t => (t.k === 'flag' && !t.not ? t.name : undefined))];
+    for (const f of reads) if (typeof f === 'string' && e.once !== false) { const home = flagHome.get(f); if (home && home.size === 1 && home.has(e.id || '') && !e.gate && e.gapDays === undefined) errs.push(`${e.id}: 이 장면에서 고른 답의 표시 ${f} 를 같은 장면의 바깥 줄이 읽음 (절대 안 나온다. then 안에 둘 것)`); }
+  }
   // 개수와 순서
   const miss = FINAL ? errs : warns;
   for (const c of CREW) {

@@ -16,3 +16,8 @@ export function relCuts(id: string): [number, number, number] { return rules.rel
 /** 지금 저장에서 그 크루와의 관계 단계 (0~3). */
 export function relStage(id: string) { return relIdx(G.state.save.aff[id], id); }
 export function relOf(id: string) { return STORY.rel[relStage(id)]; }
+/** 가까운 순서로 줄 세운 크루 (라이더의 낮은 문턱을 맞춰 견준다). aff 를 주면 그 호감도로 (저장 슬롯 카드). */
+export function byCloseness(ids: string[], aff: Record<string, number> = G.state.save.aff): string[] {
+  const v = (id: string) => rules.closeness(aff[id] || 0, tune as rules.RelTune, RIDERS.includes(id));
+  return ids.slice().sort((a, b) => v(b) - v(a));
+}

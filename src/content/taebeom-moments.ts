@@ -37,7 +37,7 @@ STORY.daily.taebeom.push(
     ] },
     { n: '태범이 박스 더미를 한 손으로 들어 올린다. 끈은 풀리지 않는다.' },
     { s: 'taebeom', t: '이건 내가 내놓을게요. 어차피 나가는 길이라.', f: 'neutral' } ] },
-  { id: 'taebeom_d5', rel: 3, loc: 'counter', place: '배달 픽업대', nodes: [
+  { id: 'taebeom_d5', rel: 3, when: 'route!=friend', loc: 'counter', place: '배달 픽업대', nodes: [
     { n: '마감 후 배달 픽업대. 주문은 다 끝났는데 픽업 벨이 울린다. 태범이 벨에서 손을 뗀다.' },
     { s: 'taebeom', t: '1번 손님. 주문 안 하신 도시락 나왔어요.', f: 'smile' },
     { n: '픽업대 위에 보자기로 싼 이 단 도시락통이 놓여 있다. 매듭이 반듯하다.' },
@@ -58,7 +58,7 @@ STORY.daily.taebeom.push(
     ] },
     { n: '태범이 헬멧을 집어 들고 뒷문으로 가다가 돌아본다.' },
     { s: 'taebeom', t: '장조림은 데우지 말고 먹어요. 그게 더 맛있어요.', f: 'neutral' } ] },
-  { id: 'taebeom_d6', rel: 3, loc: 'street', place: '퇴근길 언덕', nodes: [
+  { id: 'taebeom_d6', rel: 3, when: 'route!=friend', loc: 'street', place: '퇴근길 언덕', nodes: [
     { n: '퇴근길 언덕. 태범이 시동 끈 바이크를 끌고 {name} 옆을 걷는다.' },
     { n: '이백 킬로짜리가 오르막에서 자꾸 뒤로 가려 한다. 태범의 팔뚝에 힘줄이 선다.' },
     { s: 'taebeom', t: '운동이에요, 운동. 요즘 하체가 부실해서요.', f: 'smile' },
@@ -142,7 +142,7 @@ STORY.before.taebeom.push(
         { n: '말하는 사이에 손은 벌써 앞치마 끈을 가져가 꿰매고 있다.' } ] },
     ] },
     { s: 'taebeom', t: '됐다. 장갑도 됐고 앞치마도 됐고. 나가요, 일할 시간이에요.', f: 'neutral' } ] },
-  { id: 'taebeom_b5', rel: 3, when: 'season!=summer', loc: 'street', place: '매장 앞 길', nodes: [
+  { id: 'taebeom_b5', rel: 3, when: 'season!=summer,route!=friend', loc: 'street', place: '매장 앞 길', nodes: [
     { n: '바람이 찬 날, 매장 앞 길. 시동 끈 바이크에 기대 있던 태범이 재킷 안주머니에 손을 넣는다.', alt: [
       { when: 'season=winter', n: '입김이 나는 날, 매장 앞 길. 시동 끈 바이크에 기대 있던 태범이 재킷 안주머니에 손을 넣는다.' } ] },
     { n: '캔커피가 나온다. 건네는 손은 찬데 캔은 따뜻하다.' },
@@ -159,7 +159,7 @@ STORY.before.taebeom.push(
         { s: 'taebeom', t: '이러면 내가 준 게 아니게 되잖아요.', f: 'shy' } ] },
     ] },
     { s: 'taebeom', t: '들어가요. 난 한 바퀴 돌고 픽업대로 갈게요.', f: 'neutral' } ] },
-  { id: 'taebeom_b6', rel: 3, loc: 'alley', place: '뒷문 계단', nodes: [
+  { id: 'taebeom_b6', rel: 3, when: 'route!=friend', loc: 'alley', place: '뒷문 계단', nodes: [
     { n: '뒷문 계단. 앉아서 장갑을 끼던 태범이 옆자리 먼지를 손으로 턴다.', alt: [
       { when: 'shift=open', n: '첫차가 막 지나간 시간, 뒷문 계단. 장갑을 끼던 태범이 옆자리 먼지를 손으로 턴다.' },
       { when: 'shift=close', n: '저녁 장사 전 뒷문 계단. 앉아서 장갑을 끼던 태범이 옆자리 먼지를 손으로 턴다.' },
@@ -182,7 +182,7 @@ STORY.before.taebeom.push(
 // ---------------------------------------------------------------------------------------------
 // 주말 약속: w1 은 친근함(rel 2), w2 는 호감(rel 3)부터 쉬는 날을 같이 보낸다.
 STORY.weekend.taebeom.push(
-  { id: 'taebeom_w1', rel: 2, loc: 'park', place: '양평 강가', ask: '휴무죠? 양평 가요. 뒷자리 비워 놨어요.', nodes: [
+  { id: 'taebeom_w1', rel: 2, when: 'route!=friend', loc: 'park', place: '양평 강가', ask: '휴무죠? 양평 가요. 뒷자리 비워 놨어요.', nodes: [
     { n: '쉬는 날 아침, 양평 강가. 한 시간을 달려온 바이크가 자갈밭 앞에 선다. 식어 가는 엔진에서 틱, 틱 소리가 난다.' },
     { s: 'taebeom', t: '다 왔어요. 한 시간 내내 재킷 자락만 잡고 왔네요. 허리 잡으라니까.', f: 'smile' },
     { n: '태범이 {name}의 헬멧 턱끈을 풀어 준다. 헬멧 안쪽에 가격표 끈이 그대로 달려 있다.' },
@@ -258,6 +258,7 @@ STORY.weekend.taebeom.push(
     { n: '나오는 길. 통유리 앞에서 태범의 손이 머리 위로 올라간다. 셔터를 내리던 높이다.' },
     { n: '빈손을 한 번 쥐었다 펴고는 주머니에 넣는다.' },
     { s: 'taebeom', t: '가요. 저녁은 우리 집에서 해 줄게요. 케이크는 못 이겨도 밥은 내가 이겨요.', f: 'smile', alt: [
+      { when: 'route=friend', t: '가요. 저녁은 내가 살게요. 케이크는 못 이겨도 밥집 고르는 건 내가 이겨요.' },
       { when: 'flag:tb_miss3', t: '가요. 저녁은 우리 집에서… 아, 부담이면 밖에서 먹고요. 밥은 내가 이기는데, 아깝네.' } ] } ] },
 );
 
@@ -268,17 +269,22 @@ STORY.dates.taebeom.night = { loc: 'car', place: '북악 팔각정', ask: '야�
   { s: 'taebeom', t: '정비소 할 때 시운전은 꼭 여기까지 왔어요. 고친 바이크가 이 언덕을 올라오면 합격.', f: 'neutral' },
   { s: 'taebeom', t: '그땐 야경은 안 봤어요. 엔진 소리 듣느라 바빠서.', f: 'neutral' },
   { n: '난간 쪽은 바람이 세다. 태범이 라이딩 장갑을 벗어 {name}의 손에 끼워 준다. 손가락마다 한 마디씩 남는다.' },
-  { s: 'taebeom', t: '크네요. 손 예쁜 사람한테는 내 장갑이 다 남아요.', f: 'smile' },
+  { s: 'taebeom', t: '크네요. 손 예쁜 사람한테는 내 장갑이 다 남아요.', f: 'smile', alt: [
+    { when: 'route=friend', t: '크네요. 그걸로는 젓가락질도 못 하겠다. 그래도 껴요. 여기 바람 세니까.' } ] },
   { c: [
     { t: '(장갑 한 짝을 돌려준다)', aff: 4, then: [
       { n: '장갑은 한 짝씩. 남은 맨손 둘이 난간 위에 한 뼘 간격으로 놓인다.', alt: [
-        { when: 'route=dating', n: '장갑은 한 짝씩. 남은 맨손 둘은 난간 위에서 금방 만난다.' } ] },
+        { when: 'route=dating', n: '장갑은 한 짝씩. 남은 맨손 둘은 난간 위에서 금방 만난다.' },
+        { when: 'route=friend', n: '장갑은 한 짝씩. 남은 맨손은 각자 자기 주머니로 들어간다.' } ] },
       { s: 'taebeom', t: '이 한 뼘 때문에 야경이 눈에 안 들어오네.', f: 'shy', alt: [
-        { when: 'route=dating', t: '큰일이네. 시운전 코스는 많은데 장갑은 이거 하나예요.', f: 'smile' } ] } ] },
+        { when: 'route=dating', t: '큰일이네. 시운전 코스는 많은데 장갑은 이거 하나예요.', f: 'smile' },
+        { when: 'route=friend', t: '반씩 시리면 덜 억울하죠. 정비소에서 장갑 모자랄 때 이렇게 했어요.', f: 'smile' } ] } ] },
     { t: '태범 씨는 손 안 시려요?', aff: 3, then: [
       { s: 'taebeom', t: '시려요. 근데 난 주머니가 있어서.', f: 'neutral' },
-      { n: '태범이 맨손을 재킷 주머니에 넣는다. 그러고는 주머니 입구를 {name} 쪽으로 조금 벌려 놓는다.' },
-      { s: 'taebeom', t: '자리는 있어요. 강요는 아니고.', f: 'smile' } ] },
+      { n: '태범이 맨손을 재킷 주머니에 넣는다. 그러고는 주머니 입구를 {name} 쪽으로 조금 벌려 놓는다.', alt: [
+        { when: 'route=friend', n: '태범이 맨손을 재킷 주머니에 넣고 어깨를 으쓱한다.' } ] },
+      { s: 'taebeom', t: '자리는 있어요. 강요는 아니고.', f: 'smile', alt: [
+        { when: 'route=friend', t: '이러려고 주머니 큰 걸 입어요. 장갑은 내려갈 때 돌려주고요.' } ] } ] },
     { t: '우리 매장은 어느 쪽이에요?', aff: 2, then: [
       { s: 'taebeom', t: '안 보여요. 남산 뒤에 숨었어요.', f: 'neutral' },
       { s: 'taebeom', t: '잘됐죠. 놀러 와서까지 일터 불빛을 볼 건 없으니까.', f: 'smile' } ] },
@@ -289,7 +295,8 @@ STORY.dates.taebeom.night = { loc: 'car', place: '북악 팔각정', ask: '야�
   { c: [
     { t: '십 분만 더 있어요.', aff: 3, then: [
       { s: 'taebeom', t: '십 분은 아까 지났어요. 지금부턴 그냥 있는 거예요.', f: 'smile' },
-      { n: '태범이 난간에 팔을 걸친다. 어깨가 닿는 자리다.' } ] },
+      { n: '태범이 난간에 팔을 걸친다. 어깨가 닿는 자리다.', alt: [
+        { when: 'route=friend', n: '태범이 난간에 팔을 걸치고 턱을 괸다. 내려갈 생각이 없어 보인다.' } ] } ] },
     { t: '내려가는 길도 야경이에요.', aff: 2, then: [
       { s: 'taebeom', t: '맞는 말이네. 그럼 천천히 내려가요. 커브마다 서울이 한 번씩 보여요.', f: 'smile' } ] },
   ] },
@@ -306,8 +313,10 @@ STORY.dates.taebeom.cinema = { loc: 'cinema', place: '심야 영화관', ask: '�
       { s: 'taebeom', t: '보고 있어요. 틀린 데만.', f: 'smile' },
       { n: '삼십 초 뒤, 팔걸이 위에서 손가락이 {name}의 손등을 톡톡 친다. 또 틀린 데가 나온 모양이다.' } ] },
     { t: '(잘 들으려고 귀를 가까이 댄다)', aff: 3, then: [
-      { n: '태범의 말이 반 박자 끊긴다.' },
-      { s: 'taebeom', t: '이렇게 가까이 오면 틀린 데가 안 보이는데.', f: 'shy' } ] },
+      { n: '태범의 말이 반 박자 끊긴다.', alt: [
+        { when: 'route=friend', n: '태범이 신이 나서 목소리를 더 낮춘다.' } ] },
+      { s: 'taebeom', t: '이렇게 가까이 오면 틀린 데가 안 보이는데.', f: 'shy', alt: [
+        { when: 'route=friend', t: '그렇게 들어 주면 나 안 멈춰요. 엔딩까지 떠들어요.', f: 'smile' } ] } ] },
   ] },
   { n: '장면이 바뀐다. 남자 주인공이 뒷자리에 사람을 태운다. 뒤에 탄 사람이 등에 이마를 기댄다.' },
   { n: '태범이 처음으로 조용하다. 팝콘 통으로 가던 손도 멈춰 있다.' },
@@ -317,11 +326,13 @@ STORY.dates.taebeom.cinema = { loc: 'cinema', place: '심야 영화관', ask: '�
   { c: [
     { t: '제가 뒤에 타면요?', aff: 4, then: [
       { s: 'taebeom', t: '신입은 겁은 안 먹어요. 그건 알아요.', f: 'neutral' },
-      { s: 'taebeom', t: '편하게 기대는 게 문제지. 그러면 내가 운전에 집중을 못 해서.', f: 'shy' } ] },
+      { s: 'taebeom', t: '편하게 기대는 게 문제지. 그러면 내가 운전에 집중을 못 해서.', f: 'shy', alt: [
+        { when: 'route=friend', t: '편하게 기대면 돼요. 버티는 사람보다 태우기 쉬워요.', f: 'neutral' } ] } ] },
     { t: '그래서 헬멧이 하나였구나.', aff: 3, then: [
       { s: 'taebeom', t: '맞아요. 하나였어요.', f: 'neutral' },
       { s: 'taebeom', t: '"였다"고요. 지금 몇 개인지는 사이드백 열어 보면 알아요.', f: 'smile', alt: [
-        { when: 'route=dating', t: '"였다"고요. 지금은 둘이죠. 하나는 벌써 신입 머리 모양이 됐고.', f: 'shy' } ] } ] },
+        { when: 'route=dating', t: '"였다"고요. 지금은 둘이죠. 하나는 벌써 신입 머리 모양이 됐고.', f: 'shy' },
+        { when: 'route=friend', t: '"였다"고요. 지금은 둘이에요. 하나는 친구용.', f: 'smile' } ] } ] },
   ] },
   { n: '엔딩 크레디트. 불이 켜져도 태범은 일어나지 않고 협찬 목록을 끝까지 읽는다.' },
   { s: 'taebeom', t: '정비 담당 이름이 없네. 그러니까 포크가 나가지. 가요, 집 앞까지 데려다줄게요.', f: 'smile' } ] };

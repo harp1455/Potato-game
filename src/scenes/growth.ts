@@ -187,9 +187,9 @@ scenes.brief = {
     if (bdef) {
       const info = incInfo(bdef.id), cc = CAT_COLOR[bdef.category] || [UI.paper2, UI.ink2], ab = absentToday(), call = ab ? incSay(bdef.id, 'call', ab) : null;
       uiTag(44, 300, INCIDENTS.categories[bdef.category] || '', cc[0], cc[1]);
-      text(info.title, 44, call ? 334 : 340, FS.lg, UI.ink, 'left', true);
+      text(info.title, 44, 334, FS.lg, UI.ink, 'left', true);
       if (call) wrap(call, list.length ? 490 : 630, FS.xs).slice(0, 3).forEach((l, j) => text(l, 44, 362 + j * 23, FS.xs, UI.ink2, 'left')); // 결근한 크루의 메시지
-      else para(info.notice, 44, 374, list.length ? 490 : 630, 2);
+      else para(info.notice, 44, 366, list.length ? 490 : 630, 2);
       if (list.length) {
         if (plan.choice) { menuTag(680, 300, info.choice(plan.choice).label || T.decided, UI.mintL, UI.ink, { align: 'right', icon: 'check', maxW: 460 }); uiBtn('inc', 548, 326, 132, 72, T.change, 'ghost', { size: FS.sm }); }
         else uiBtn('inc', 548, 300, 132, 84, T.decide, 'ghost', { size: FS.md });
@@ -197,16 +197,16 @@ scenes.brief = {
     } else if (def && def.timing === 'after' && def.announce) { // 마감 뒤 사건(회식): 고를 것은 없고 알리기만 한다
       const info = incInfo(def.id), cc = CAT_COLOR[def.category] || [UI.pinkL, UI.ink];
       uiTag(44, 300, INCIDENTS.categories[def.category] || T.after, cc[0] || UI.pinkL, cc[1] || UI.ink);
-      text(info.title, 44, 340, FS.lg, UI.ink, 'left', true);
-      para(info.notice, 44, 374, 630, 2);
+      text(info.title, 44, 334, FS.lg, UI.ink, 'left', true);
+      para(info.notice, 44, 366, 630, 2);
     } else if (fresh.length) { // 새 메뉴나 규칙이 열린 날: 그림과 함께 큰 카드로 알린다
       const o = fresh[0], X = openedText(o);
       ctx.fillStyle = UI.brandL; ctx.beginPath(); ctx.roundRect(36, 284, 118, 118, R.md); ctx.fill();
       if (o.id === 'delivery') { ctx.save(); ctx.beginPath(); ctx.roundRect(36, 284, 118, 118, R.md); ctx.clip(); drawChibi(todayRider(), 95, 400, 112); ctx.restore(); } else drawItem(o.id === 'custom' ? 'burger_np' : o.id, 95, o.id === 'season' ? 350 : 343, o.id === 'season' ? 0.95 : 1.05);
       const tw = menuTag(172, 302, o.id === 'season' ? T.opened.season : T.opened.tag, UI.brand, UI.ink);
       if (fresh.length > 1) menuTag(172 + tw + 8, 302, fresh.slice(1).map(x => openedText(x).name).join(', '), UI.brandL, UI.ink, { maxW: 500 - tw - 8 });
-      menuText(X.name, 172, 341, FS.lg, UI.ink, 'left', true, 504);
-      para(X.line, 172, 374, 504, 2);
+      menuText(X.name, 172, 335, FS.lg, UI.ink, 'left', true, 504);
+      para(X.line, 172, 366, 504, 2);
     } else {
       const rid = plan.rider || riderOf(sv), rs = riderStyle(rid, teamworkLevel(rid, sv.rideCount[rid] || 0, CREW_SKILLS), CREW_SKILLS);
       text(def && def.id === 'slow_day' ? T.slow : T.quiet, 44, 330, FS.lg, UI.ink, 'left', true);
@@ -423,7 +423,7 @@ scenes.me = {
         for (const [l, bg, fg, ic] of tags) tx += uiTag(tx, y + 70, l, bg, fg, { size: ts, h: 34, pad: 12, icon: ic ? 'bolt' : undefined }) + 6;
         if (!times) menuText(T.unknown, tx + 6, y + 71, FS.xs, UI.ink2, 'left', false, 674 - tx);
         const hint = nextHint(id); // 다음에 무엇을 하면 되는지. 사귀거나 친구로 정한 사이면 지금 사이를 보여 준다
-        if (hint) { const two = wrap(hint, 510, uiText(FS.xs)).length > 1; para(hint, 170, two ? y + 101 : y + 111, 510, 2, { size: FS.xs, min: 18, gap: 25, color: UI.ink }); }
+        if (hint) { if (wrap(hint, 510, FS.xs).length > 1) para(hint, 170, y + 101, 510, 2, { size: FS.xs, min: 18, gap: 25, color: UI.ink }); else menuText(hint, 170, y + 112, FS.xs, UI.ink, 'left', false, 510); } // 한 줄이 먼저다: 큰 글자에서는 줄여서라도 한 줄에 둔다
         else { const w = relLabel(id, 170, y + 112, { tag: false, size: uiText(FS.xs) }); routeBadge(id, 170 + w + 12, y + 112); }
         enterEnd();
       });
@@ -592,7 +592,7 @@ scenes.shop = {
         const plain = C.phrase.filter(it => !it.needFlag), honor = C.phrase.filter(it => it.needFlag), wide = plain.length % 2; // 파는 문구는 두 칸씩, 난이도 칭호는 조건까지 한 줄에 하나
         plain.forEach((it, i) => {
           const full = !!wide && i === plain.length - 1, x = 24 + (i % 2) * 340, y = 548 + Math.floor(i / 2) * 84, w = full ? 672 : 332, has = !!sv.owned[it.id] || it.price === 0;
-          cell('phrase', it, x, y, w, 72, () => menuText(shopText(it).name, x + 20, y + 37, FS.md, UI.ink, 'left', true, w - 40 - (has ? 0 : 92)));
+          cell('phrase', it, x, y, w, 72, () => menuText(shopText(it).name, x + 20, y + 37, FS.md, UI.ink, 'left', true, w - 40 - (has ? 0 : 112)));
         });
         honor.forEach((it, i) => {
           const y = 548 + (Math.ceil(plain.length / 2) + i) * 84, has = !!sv.owned[it.id];

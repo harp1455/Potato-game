@@ -1,6 +1,6 @@
 // 사이에 따라 달라지는 짧은 말 고르기 (src/game/lines.ts, 24·27·39번): 어떤 판을 쓰는가, 같은 줄을 되풀이하지 않는가.
 import { describe, expect, it } from 'vitest';
-import { linePool, nextLine } from '../../src/game/lines';
+import { FRIEND_STAGE, linePool, lineStage, nextLine } from '../../src/game/lines';
 import type { LineSet, LineState } from '../../src/game/lines';
 
 const st = (over: Partial<LineState> = {}): LineState => ({ stage: 0, dating: false, tense: false, ...over });
@@ -14,8 +14,14 @@ describe('어떤 판을 쓰는가 (linePool)', () => {
     expect(linePool(SET, st({ stage: 3, dating: true }))).toEqual(['연인']);
     expect(linePool(SET, st({ stage: 3, dating: true, tense: true }))).toEqual(['다툼']);
   });
-  it('다툼 판이 없으면 연인 판을 쓰지 않고 관계 단계의 판으로 간다 (다투는데 다정하게 굴지 않는다)', () => {
-    expect(linePool({ base: 'a', r3: 'b', dating: 'c' }, st({ stage: 3, dating: true, tense: true }))).toEqual(['b']);
+  it('다툼 판이 없으면 말하지 않는다 (다툰 날에 평소의 다정한 말이 나오지 않게)', () => {
+    expect(linePool({ base: 'a', r3: 'b', dating: 'c' }, st({ stage: 3, dating: true, tense: true }))).toEqual([]);
+    expect(linePool('한 줄', st({ tense: true }))).toEqual(['한 줄']); // 판을 나누지 않은 줄은 그대로
+  });
+  it('친구로 정한 사이는 r2 까지만 쓴다 (r3 은 설레는 줄)', () => {
+    expect([0, 1, 2, 3].map(k => lineStage(k, 'friend'))).toEqual([0, 1, FRIEND_STAGE, FRIEND_STAGE]);
+    expect([0, 3].map(k => lineStage(k, 'none'))).toEqual([0, 3]);
+    expect(linePool(SET, st({ stage: lineStage(3, 'friend') }))).toEqual(['신뢰']);
   });
   it('줄 하나, 목록, 없음도 받는다', () => {
     expect([linePool('한 줄', st()), linePool(['a', 'b'], st({ stage: 3 })), linePool(undefined, st()), linePool({ base: [] }, st())]).toEqual([['한 줄'], ['a', 'b'], [], []]);

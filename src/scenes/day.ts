@@ -13,7 +13,7 @@ import { fxClock } from '../render/fx';
 import { PARTNERS, bm, relStage } from '../relationship/rel';
 import { riderOf, seasonOf, shiftOf } from '../shop/calendar';
 import { startDay } from '../shop/day';
-import { afterActs, afterScene, lockedStory, startBefore, startCard, startDate, startEvent, startHoesik } from '../narrative/vn';
+import { afterActs, afterScene, canInvite, lockedStory, startBefore, startCard, startDate, startEvent, startHoesik } from '../narrative/vn';
 import { CREW_SKILLS, GU, SHOP, absentToday, beginShift, fmt, incDef, pp, todayRider } from '../shop/growth';
 import { specialtyCharges, teamworkLevel } from '../game/crewskills';
 import { castOf } from '../game/incidents';
@@ -124,7 +124,7 @@ scenes.after = { // 마감 후: 누구와 시간을 보낼까
     if (id.startsWith('card_')) startCard(id); // 4단계: 내가 먼저 꺼내는 답, 다 같이 남은 장면
     else if (id.startsWith('ev')) startEvent(a.present[Number(id[2])]);
     else if (id === 'yes') startDate(a.request.id, a.request.type, false);
-    else if (id === 'invite') { const can = a.present.filter((p: Loose) => relStage(p) >= 1); if (can.length === 1) { a.who = can[0]; a.mode = 'type'; } else a.mode = 'who'; }
+    else if (id === 'invite') { const can = canInvite(); if (can.length === 1) { a.who = can[0]; a.mode = 'type'; } else a.mode = 'who'; }
     else if (id.startsWith('w_')) { a.who = id.slice(2); a.mode = 'type'; }
     else if (id.startsWith('t_')) { const x = acts.find(y => y.id === id); if (x.locked) { a.said = { id: a.who, text: x.byPartner && STORY.arcUi && STORY.arcUi.dateLocked ? STORY.arcUi.dateLocked : `${STORY.rel[x.type.rel].label} 단계부터 갈 수 있어요.`, sys: true }; return; } startDate(a.who, x.type.id, true); }
   },
@@ -145,7 +145,8 @@ scenes.after = { // 마감 후: 누구와 시간을 보낼까
       if (x.kind === 'hoesik') { // 회식 날: 맨 위의 낮은 줄
         const hd = incDef(a.hoesik)!, cast = castOf(hd, G.state.sum.plan.param, G.state.sum.partner, G.state.sum.rider), A = GU().after;
         uiRow('hoesik', 24, y, 672, 98, {}, () => {
-          cast.slice(0, 4).forEach((id: string, k: number) => drawChibi(id, 64 + k * 54, y + 90, 70));
+          if (i < 7) menuNum(i + 1, 62, y + 49);
+          cast.slice(0, TOUCH ? 4 : 3).forEach((id: string, k: number) => drawChibi(id, (TOUCH ? 64 : 120) + k * 54, y + 90, 70)); // 번호가 서는 기기에서는 셋까지
           const card = (STORY.incidents && STORY.incidents.hoesik && STORY.incidents.hoesik.card) || {}; // 회식 줄의 글자: 작성 담당의 것이 먼저
           text(card.go || A.hoesik, 300, y + 38, FS.lg, UI.ink, 'left', true); text(card.sub || A.hoesikSub, 300, y + 72, FS.xs, UI.ink2, 'left');
           uiTag(676, y + 49, A.hoesikTag, UI.brand, UI.ink, { align: 'right' });
@@ -169,7 +170,7 @@ scenes.after = { // 마감 후: 누구와 시간을 보낼까
         }, { r: R.lg, stroke: UI.pink, lw: LW.bold, hold: true });
         y += CH + AFTER.gap;
       } else if (x.kind === 'invite' && fit.slimInvite) { // 자리가 모자란 날의 제안하기: 낮은 줄
-        const can = a.present.filter((p: Loose) => relStage(p) >= 1);
+        const can = canInvite();
         uiRow('invite', 24, y, 672, AFTER.row, {}, () => {
           if (i < 7) menuNum(i + 1, 62, y + 49);
           can.slice(0, 2).forEach((id: string, k: number) => drawChibi(id, 130 + k * 62, y + 90, 76));
@@ -182,8 +183,8 @@ scenes.after = { // 마감 후: 누구와 시간을 보낼까
         const went = sv.dates[x.who + ':' + x.type.id];
         uiRow(x.id, 24, y, 672, 98, { locked: x.locked }, () => {
           if (i < 7) menuNum(i + 1, 62, y + 49, x.locked ? UI.line : UI.brand, x.locked ? UI.ink2 : UI.ink);
-          text(x.type.name, TOUCH ? 52 : 96, y + 50, FS.lg, x.locked ? UI.ink3 : UI.ink, 'left', true);
-          if (x.locked) uiTag(676, y + 49, `${STORY.rel[x.type.rel].label} 단계부터`, UI.line, UI.ink2, { align: 'right', icon: 'lock' });
+          text(x.type.name, TOUCH ? 52 : 96, y + 50, FS.lg, x.locked ? UI.ink2 : UI.ink, 'left', true);
+          if (x.locked) uiTag(676, y + 49, x.byPartner ? STORY.arcUi.dateLockedTag : `${STORY.rel[x.type.rel].label} 단계부터`, UI.line, UI.ink2, { align: 'right', icon: 'lock' });
           else {
             const tw = went ? uiTag(676, y + 49, '가 본 적 있어요', UI.mintL, UI.ink, { align: 'right', icon: 'check' }) : uiTag(676, y + 49, '아직 안 가 봤어요', UI.paper2, UI.ink2, { align: 'right' });
             const cost = SHOP.dateCost[x.type.id] || 0; if (cost) text(cost.toLocaleString('en-US') + '원', 676 - tw - 12, y + 50, FS.xs, UI.ink2, 'right'); // 내가 청하면 전액. 모자라도 잠그지 않는다
@@ -195,7 +196,7 @@ scenes.after = { // 마감 후: 누구와 시간을 보낼까
         btn(x.id, 24, y, 672, CH, UI.card, null, () => {
           if (cr) drawPortrait(x.who, req ? 'smile' : 'neutral', 38, y + 14, PW, CH - 28, null, { shadow: 0, r: R.md });
           else { // 내가 먼저 제안하기: 오늘 제안할 수 있는 크루의 치비가 나란히 서고 그 위에 작은 하트가 떠 있다
-            const can = a.present.filter((p: Loose) => relStage(p) >= 1), bh = CH - 28, n = Math.max(1, can.length), ch = Math.min(bh * 0.8, PW / n * 1.15);
+            const can = canInvite(), bh = CH - 28, n = Math.max(1, can.length), ch = Math.min(bh * 0.8, PW / n * 1.15);
             rr(38, y + 14, PW, bh, R.md, UI.pinkL, null);
             ctx.save(); ctx.beginPath(); ctx.roundRect(38, y + 14, PW, bh, R.md); ctx.clip();
             rr(38, y + 14 + bh - 30, PW, 30, 0, '#ffd0de', null);
@@ -222,7 +223,7 @@ scenes.after = { // 마감 후: 누구와 시간을 보낼까
             wrap('"' + ((bm(x.who) && D.askB) || D.ask) + '"', 672 - tx, FS.sm).slice(0, Math.min(3, room)).forEach((l, j) => text(l, tx, y + 82 + j * 28, FS.sm, UI.ink, 'left'));
           } else if (x.kind === 'invite') {
             text('내가 먼저 제안하기', tx, y + CH * 0.36, FS.lg, UI.ink, 'left', true);
-            const can = a.present.filter((p: Loose) => relStage(p) >= 1);
+            const can = canInvite();
             text(can.map((id: Loose) => STORY.crew[id].name).join(', ') + '한테 먼저 말 걸기', tx, y + CH * 0.55, FS.sm, UI.ink2, 'left');
             menuTag(tx, y + CH * 0.75, '커피 · 산책 · 밥 · 술 한잔', UI.pinkL, UI.ink, { maxW: 672 - tx });
           } else { // who

@@ -1,5 +1,6 @@
 import { STORY } from './story';
 // gwangsik: 일상 4(d3~d6), 출근 전 8(b1~b8), 주말 2(w1, w2), 호감 약속 2(night, cinema), 잡담 4
+// 친구로 정한 뒤(route=friend)에는 설레는 장면 b7 · b8 · w2 가 나오지 않고, d5 · d6 · b5 와 약속(night, cinema)은 친구 갈래로 간다.
 
 // ---------------------------------------------------------------------------------------------
 // 일상: 마감 후의 짧은 장면. d5, d6 은 호감 전용.
@@ -68,7 +69,8 @@ STORY.daily.gwangsik.push(
         { n: '한 번 더 말해 놓고, 광식이 손등으로 입가를 가린다.' },
         { s: 'gwangsik', t: '영수증이 없으니까 어색하네.', f: 'shy' } ] },
       { t: '한 입 드세요. 직접 만든 건데.', aff: 3, then: [
-        { n: '광식이 콘과 {name을} 번갈아 본다. 그러다 고개를 숙여 귀퉁이를 조금 베어 문다.' },
+        { n: '광식이 콘과 {name을} 번갈아 본다. 그러다 고개를 숙여 귀퉁이를 조금 베어 문다.', alt: [
+          { when: 'route=friend', n: '광식이 콘을 한참 보다가 숟가락을 하나 가져온다. 귀퉁이만 조금 떠먹는다.' } ] },
         { s: 'gwangsik', t: '단 건 안 먹는데. 이건 먹을 만하네.', f: 'smile' } ] },
       { t: '와, 파는 것보다 맛있겠는데요!', aff: 0, ax: { strain: 2 }, flag: 'gs_miss4', then: [
         { s: 'gwangsik', t: '기울어진 거 보이잖아. 그런 말은 손님한테나 해.', f: 'scorn' },
@@ -163,8 +165,10 @@ STORY.before.gwangsik.push(
         { s: 'gwangsik', t: '뭐 걸 건데.', f: 'neutral' },
         { s: 'gwangsik', t: '지는 쪽이 퇴근하고 해장국 사. 난 이 길에서 틀려 본 적 없어.', f: 'smile' } ] },
       { t: '가방끈은 언제 놔 줄 거예요?', aff: 2, then: [
-        { n: '광식이 자기 손을 내려다본다. 놓지는 않는다.' },
-        { s: 'gwangsik', t: '매장 앞에서. 여기서 잃어버리면 찾는 데 돈 들어.', f: 'neutral' } ] },
+        { n: '광식이 자기 손을 내려다본다. 놓지는 않는다.', alt: [
+          { when: 'route=friend', n: '광식이 그제야 손을 놓는다. 대신 반걸음 앞에 서서 길을 튼다.' } ] },
+        { s: 'gwangsik', t: '매장 앞에서. 여기서 잃어버리면 찾는 데 돈 들어.', f: 'neutral', alt: [
+          { when: 'route=friend', t: '놨어. 잘 따라와. 여기서 잃어버리면 찾는 데 돈 들어.' } ] } ] },
     ] },
     { n: '길 건너에 노란 번 간판이 보인다.' },
     { s: 'gwangsik', t: '패티 넉넉히 꺼내 놔. 오늘 밤은 길어.', f: 'neutral' } ] },
@@ -189,7 +193,7 @@ STORY.before.gwangsik.push(
     { n: '출근 전 홀, 창가 자리. 광식이 의자를 하나 빼 놓고 휴대폰을 내민다.', alt: [
       { when: 'shift=open', n: '오픈 삼십 분 전, 불을 반만 켠 홀. 광식이 의자를 내리다 말고 휴대폰을 내민다.' } ] },
     { s: 'gwangsik', t: '이번 주 스케줄. 오늘 너랑 나 같은 조야. 내가 손 쓴 거 아니야. 정태가 짰어.', f: 'neutral' },
-    { s: 'gwangsik', t: '먼저 물어보랬잖아. 그 뒤로 스케줄은 안 건드려.', f: 'neutral', when: 'flag:gs_ask,!seen:gwangsik_rd3' },
+    { s: 'gwangsik', t: '먼저 물어봐 달라며. 그 뒤로 스케줄은 안 건드려.', f: 'neutral', when: 'any(flag:gs_ask,flag:gs_ask_ok),!seen:gwangsik_rd3' },
     { n: '화면을 내리자 다음 주 칸이 나온다. {name} 옆에 성도의 이름이 있다. 광식의 엄지가 거기서 멈춘다.' },
     { s: 'gwangsik', t: '다음 주는 한 선생이랑 붙는 날이 많네. 잘 가르치지, 그 사람. 칭찬도 잘하고.', f: 'neutral' },
     { c: [
@@ -204,7 +208,7 @@ STORY.before.gwangsik.push(
     { n: '광식이 빼 놓은 의자를 도로 밀어 넣는다.', alt: [
       { when: 'shift=open', n: '광식이 마지막 의자를 내린다.' } ] },
     { s: 'gwangsik', t: '들어가자. 오늘은 같은 조야. 그거면 됐어.', f: 'smile' } ] },
-  { id: 'gwangsik_b8', rel: 3, loc: 'grill', place: '그릴 앞', nodes: [
+  { id: 'gwangsik_b8', rel: 3, when: 'route!=friend', loc: 'grill', place: '그릴 앞', nodes: [
     { n: '출근 직후, 그릴 옆. 광식이 등 뒤로 앞치마 끈을 잡고 씨름한다.' },
     { s: 'gwangsik', t: '넥타이는 눈 감고도 매는데. 이건 뒤라서 안 보여.', f: 'annoyed' },
     { n: '{name이} 등 뒤로 돌아가자 광식의 어깨가 굳는다.' },
@@ -255,13 +259,14 @@ STORY.weekend.gwangsik.push(
       { t: '저 장롱면허인데요.', aff: 3, then: [
         { n: '내밀던 키가 허공에서 멈췄다가, 도로 주머니로 들어간다.' },
         { s: 'gwangsik', t: '그럼 연수부터 해. 다음 쉬는 날, 내가 옆에 탈게.', f: 'neutral' },
-        { s: 'gwangsik', t: '시간 돼? 물어보는 거야.', f: 'neutral' } ] },
+        { s: 'gwangsik', t: '시간 돼? 안 되면 그다음도 괜찮아.', f: 'neutral' } ] },
     ] },
     { n: '매표소에서 호루라기 소리가 난다. 삼십 분이 지났는데 배는 아직 호수 한가운데다.' },
     { s: 'gwangsik', t: '추가 요금은 내가 낼게. 십 분만 더 있다 가자.', f: 'smile' } ] },
-  { id: 'gwangsik_w2', rel: 3, loc: 'street', place: '한남동 골목', ask: '식당 예약해 놨어. 한 달 전에. 가는 길에 옷부터 보자.', nodes: [
+  { id: 'gwangsik_w2', rel: 3, when: 'route!=friend', loc: 'street', place: '한남동 골목', ask: '식당 예약해 놨어. 한 달 전에. 가는 길에 옷부터 보자.', nodes: [
     { n: '쉬는 날 저녁, 한남동 골목. 광식의 양손에 쇼핑백이 넷이다. 전부 {name}에게 입혀 보고 산 옷이다.' },
-    { s: 'gwangsik', t: '입어 본 게 다 맞는데 뭘 골라. 고르는 시간이 더 비싸.', f: 'neutral' },
+    { s: 'gwangsik', t: '입어 본 게 다 맞는데 뭘 골라. 고르는 시간이 더 비싸.', f: 'neutral', alt: [
+      { when: 'route=dating', t: '옷 사 주기는 줄인다고 했지. 오늘 하루만 봐줘. 입어 본 게 다 맞는데 어떡해.', f: 'shy' } ] },
     { n: '광식 본인은 회색 후드티 차림이다. 입고 왔던 재킷은 쇼핑백 하나에 접혀 들어가 있다.' },
     { s: 'gwangsik', t: '네가 사 준 만구천 원짜리. 모자 달린 옷은 스무 살 때 졸업한 줄 알았어.', f: 'neutral' },
     { c: [
@@ -304,20 +309,30 @@ STORY.dates.gwangsik.night = { loc: 'car', place: '북악 팔각정', ask: '야�
       { s: 'gwangsik', t: '기준이 없으면 불안한데.', f: 'neutral' },
       { n: '광식이 손목시계를 풀어 대시보드에 엎어 놓는다.' },
       { s: 'gwangsik', t: '됐어. 이러면 안 보여.', f: 'smile' } ] },
-    { t: '야경 말고 옆자리 봐도 돼요.', aff: 4, then: [
+    { t: '야경 말고 옆자리 봐도 돼요.', when: 'route!=friend', aff: 4, then: [
       { n: '광식이 앞 유리에서 눈을 떼지 않는다. 핸들 위의 손가락만 한 번 움직인다.' },
       { s: 'gwangsik', t: '…봐. 대신 나도 본다. 공평하게.', f: 'shy' } ] },
+    { t: '남산 뒤쪽이 우리 매장이죠?', when: 'route=friend', aff: 3, then: [
+      { n: '광식이 {name}의 손가락 끝을 따라 눈을 가늘게 뜬다.' },
+      { s: 'gwangsik', t: '여기서는 안 보이네. 쉬는 자리로는 딱이다.', f: 'smile' } ] },
   ] },
   { n: '한동안 둘 다 말이 없다. 엔진 식는 소리가 틱, 틱 난다.' },
   { s: 'gwangsik', t: '예전엔 조용해지면 내가 뭐라도 채웠어. 술이든 말이든.', f: 'neutral' },
   { s: 'gwangsik', t: '지금은 비워 둬도 되네. 너랑은.', f: 'neutral' },
-  { n: '컵홀더로 가던 광식의 손이 {name}의 손등에 닿는다. 컵은 안 집는다.' },
-  { s: 'gwangsik', t: '손 차네. 창문 올릴까. 아니면 겉옷 줄까.', f: 'neutral' },
+  { n: '컵홀더로 가던 광식의 손이 {name}의 손등에 닿는다. 컵은 안 집는다.', alt: [
+    { when: 'route=friend', n: '열어 둔 창문으로 바람이 들어온다. {name이} 팔을 한 번 쓸어내린다.' } ] },
+  { s: 'gwangsik', t: '손 차네. 창문 올릴까. 아니면 겉옷 줄까.', f: 'neutral', alt: [
+    { when: 'route=friend', t: '바람 차네. 창문 올릴까. 아니면 겉옷 줄까.' } ] },
   { c: [
     { t: '겉옷이요.', aff: 3, then: [
-      { n: '광식이 재킷을 벗어 건넨다. 안감이 아직 따뜻하다.' },
-      { s: 'gwangsik', t: '드라이는 내가 맡길게. 그냥 입어.', f: 'neutral' } ] },
-    { t: '방금 그 손이 따뜻하던데요.', aff: 4, then: [
+      { n: '광식이 재킷을 벗어 건넨다. 안감이 아직 따뜻하다.', alt: [
+        { when: 'route=friend', n: '광식이 뒷자리에서 등산 재킷을 꺼내 준다. 가격표가 아직 달려 있다.' } ] },
+      { s: 'gwangsik', t: '드라이는 내가 맡길게. 그냥 입어.', f: 'neutral', alt: [
+        { when: 'route=friend', t: '삼 년 전에 샀어. 산은 아직 한 번도 안 갔고.' } ] } ] },
+    { t: '창문만 올려 주세요.', when: 'route=friend', aff: 2, then: [
+      { n: '창문이 올라간다. 바람 소리가 뚝 끊긴다.' },
+      { s: 'gwangsik', t: '됐지. 졸리면 자. 내려가는 길은 내가 아니까.', f: 'neutral' } ] },
+    { t: '방금 그 손이 따뜻하던데요.', when: 'route!=friend', aff: 4, then: [
       { n: '광식이 자기 손을 내려다본다. 그러다 컵홀더 옆, 둘 사이에 그대로 올려 둔다.' },
       { s: 'gwangsik', t: '여기 둘게. 쓰든지.', f: 'shy' } ] },
   ] },
@@ -337,17 +352,25 @@ STORY.dates.gwangsik.cinema = { loc: 'cinema', place: '심야 영화관', ask: '
       { s: 'gwangsik', t: '방금 건 음향이 컸어.', f: 'flustered' } ] },
     { t: '로맨스요. 잘 보세요.', aff: 3, then: [
       { s: 'gwangsik', t: '볼 게 뭐 있어. 어차피 사귀겠지.', f: 'neutral' },
-      { n: '주인공들이 손을 잡는 장면에서, 광식이 화면과 {name을} 번갈아 본다.' },
-      { s: 'gwangsik', t: '누가 먼저 잡았는지 안 나왔어. 제일 중요한 걸 빼먹네.', f: 'shy' } ] },
+      { n: '주인공들이 손을 잡는 장면에서, 광식이 화면과 {name을} 번갈아 본다.', alt: [
+        { when: 'route=friend', n: '주인공들이 손을 잡는 장면에서, 광식이 손목시계를 본다.' } ] },
+      { s: 'gwangsik', t: '누가 먼저 잡았는지 안 나왔어. 제일 중요한 걸 빼먹네.', f: 'shy', alt: [
+        { when: 'route=friend', t: '벌써 잡네. 남은 한 시간은 뭘로 채우려고.', f: 'smile' } ] } ] },
   ] },
-  { n: '한 시간쯤 지나자 옆자리가 조용하다. 광식의 고개가 천천히 기울더니 {name}의 어깨에 얹힌다.' },
+  { n: '한 시간쯤 지나자 옆자리가 조용하다. 광식의 고개가 천천히 기울더니 {name}의 어깨에 얹힌다.', alt: [
+    { when: 'route=friend', n: '한 시간쯤 지나자 옆자리가 조용하다. 광식이 팝콘 통을 안은 채 고개를 뒤로 젖히고 잔다.' } ] },
   { n: '넘겨 놓은 머리에서 한 가닥이 이마로 내려와 있다. 매장에서는 본 적 없는 모습이다.' },
   { c: [
-    { t: '(움직이지 않고 그대로 있는다)', aff: 4, then: [
-      { n: '엔딩 크레디트가 다 올라갈 때까지 어깨는 그 자리에 있다.' },
+    { t: '(깨우지 않고 가만히 있는다)', aff: 4, then: [
+      { n: '엔딩 크레디트가 다 올라갈 때까지 어깨는 그 자리에 있다.', alt: [
+        { when: 'route=friend', n: '엔딩 크레디트가 다 올라갈 때까지 광식은 한 번도 안 깬다.' } ] },
       { s: 'gwangsik', t: '…내가 잤어? 언제부터.', f: 'surprised' },
-      { s: 'gwangsik', t: '깨우지. 어깨 빌린 값은 어떻게 쳐줘야 되냐.', f: 'shy' } ] },
-    { t: '(내려온 머리카락을 넘겨 준다)', aff: 3, then: [
+      { s: 'gwangsik', t: '깨우지. 어깨 빌린 값은 어떻게 쳐줘야 되냐.', f: 'shy', alt: [
+        { when: 'route=friend', t: '깨우지. 표 넉 장 끊어서 한 시간 잔 거네.', f: 'flustered' } ] } ] },
+    { t: '광식 씨, 코 골아요.', when: 'route=friend', aff: 3, then: [
+      { n: '광식이 벌떡 몸을 세운다. 앞줄에서 한 명이 돌아본다.' },
+      { s: 'gwangsik', t: '내가 코를 골아? …아무도 말을 안 해 줬는데.', f: 'flustered' } ] },
+    { t: '(내려온 머리카락을 넘겨 준다)', when: 'route!=friend', aff: 3, then: [
       { n: '손끝이 닿자 광식이 눈을 뜬다. 고개는 들지 않는다.' },
       { s: 'gwangsik', t: '머리는 아무도 못 만지게 하는데.', f: 'neutral' },
       { s: 'gwangsik', t: '오 분만 이러고 있을게. 영화는 네가 봐 줘.', f: 'shy' } ] },

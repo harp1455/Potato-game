@@ -66,7 +66,12 @@ export function variants(e: Loose): number {
  * 본 횟수로 더 볼 수 있는가. 관계 상태가 여는 장면(gate: 답·막힌 답의 귀띔·갈등·기념일)은 그 규칙(once, gapDays, 보류 뒤 다시 답하기, 기념일 회차)을 그대로 따르고,
  * 나머지 되풀이 장면(연인·친구의 일상, 간격을 둔 다인 장면)은 줄이 달라지는 판 수까지만 나온다.
  */
-function fresh(e: Loose, seen: Readonly<Record<string, number>>): boolean { return !!e.gate || (seen[e.id] || 0) < variants(e); }
+function fresh(e: Loose, seen: Readonly<Record<string, number>>, crew?: string): boolean { return !!e.gate || (seen[e.id] || 0) < variants(e) || (!!crew && owed(e, crew)); }
+/** 이번 다툼 뒤로 아직 안 본 다툼 장면인가: 판을 다 봤어도 다툴 때마다 한 번은 나온다 (다툰 다음 날 아무 일 없었던 듯 지나가지 않게). */
+function owed(e: Loose, crew: string): boolean {
+  const at = bsave().seenAt, fight = at[crew + '_rd3'];
+  return forTense(e) && fight !== undefined && tense(crew) && (at[e.id] === undefined || at[e.id] < fight);
+}
 
 /** 다투는 동안에도 나오는 연애 길 장면인가: 갈등·답·막힘 문, 또는 when 에 tense 를 적은 것 (화해, 서먹한 출근). */
 function tenseOk(e: Loose): boolean { return e.gate === 'conflict' || e.gate === 'ans' || e.gate === 'blocked' || forTense(e); }
@@ -74,7 +79,7 @@ function tenseOk(e: Loose): boolean { return e.gate === 'conflict' || e.gate ===
 /** 그 크루의 연애 길 장면 가운데 slot 에 맞고 지금 나올 수 있는 것 (안 본 것 → 덜 본 것 → 오래전, 4.7). */
 export function pickArc(crew: string, slot: string): Loose | null {
   const list: Loose[] = (STORY.arc && STORY.arc[crew]) || [], sv = bsave(), cold = tense(crew);
-  const ok = list.filter(e => hasSlot(e, slot) && (!cold || tenseOk(e)) && sceneOk(e, crew) && fresh(e, sv.arcSeen));
+  const ok = list.filter(e => hasSlot(e, slot) && (!cold || tenseOk(e)) && sceneOk(e, crew) && fresh(e, sv.arcSeen, crew));
   if (!ok.length) return null;
   return pick.pickScene<Loose>(ok, 3, sv.arcSeen, { seenAt: sv.seenAt, today: today(), gap: bondCfg().gap.arcDaily || 0 });
 }
@@ -144,10 +149,17 @@ export function takeReacts(crews: readonly string[]): Loose[] {
 
 // ---- 노드 준비: when · alt · vary ---------------------------------------------------------------
 
+/**
+ * 장면 안의 줄 번호(_i)를 붙인다: vary 의 본 횟수를 이 번호로 센다. 앞에 반응 줄이 붙거나 조건으로 줄이 빠져도 번호가 밀리지 않는다.
+ * 이미 붙은 번호는 그대로 둔다. tag 는 앞에 덧붙인 줄이 장면의 줄과 번호가 겹치지 않게 하는 말머리.
+ */
+export function numbered(nodes: readonly Loose[], tag = ''): Loose[] { return nodes.map((n, i) => (n && n._i === undefined ? { ...n, _i: tag + i } : n)); }
+
 /** 노드 목록을 보여 줄 모양으로: when 이 거짓인 노드와 선택지를 빼고, alt 첫 맞는 갈래와 vary 판을 적용한다. keys 에 vary 를 쓴 노드 키를 모은다. */
 export function prepNodes(nodes: readonly Loose[], owner: string | null, sceneId: string, path: string, keys: string[]): Loose[] {
   const sv = bsave(), out: Loose[] = [];
-  nodes.forEach((n0: Loose, i: number) => {
+  nodes.forEach((n0: Loose, at: number) => {
+    const i = n0 && n0._i !== undefined ? n0._i : at;
     if (!n0 || (n0.when && !when(n0.when, owner))) return;
     let n: Loose = { ...n0 };
     if (Array.isArray(n.alt)) {
@@ -236,12 +248,13 @@ export function mindOf(crew: string): string {
   return B.rotate<string>(list, n) || '';
 }
 
-/** 마감 후 결과 줄에 붙일 한 줄: 서운함이 오르거나 풀린 날, 다투는 중인 날에는 그 말. 아니면 null (그때는 가장 많이 오른 축). */
+/** 마감 후 결과 줄에 붙일 한 줄: 다투기 시작했거나 화해한 날, 서운함이 오르거나 풀린 날, 다투는 중인 날에는 그 말. 아니면 null (그때는 가장 많이 오른 축). */
 export function strainLine(before: { strain: number } | null, crew: string, wasTense: boolean): string | null {
   const T: Loose = STORY.arcUi || {}, b = bsave().bond[crew], now = tense(crew), name = STORY.crew[crew].name;
   if (!b) return null;
   const put = (x: Loose) => (typeof x === 'string' ? josaTo(x, name) : null);
   if (wasTense && !now) return put(T.tenseOver);
+  if (now && !wasTense) return put(T.tenseNew); // 오늘 다투기 시작했다: 서운함이 올랐다는 말보다 먼저
   if (before && b.strain > before.strain) return put(T.strainUp);
   if (now) return put(T.tenseNow);
   return before && b.strain < before.strain ? put(T.strainDown) : null;

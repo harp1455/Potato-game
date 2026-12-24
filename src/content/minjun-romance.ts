@@ -7,8 +7,11 @@ import { STORY } from './story';
 //   약속 둘은 지키는 법이 다르다: mj_open = 다음 근무를 같은 조로(pick), mj_reply = 마감 후에 민준을 먼저 찾기(after). 어느 쪽이든 하나를 지키면 답 문이 열린다.
 // 답 장면(minjun_ans)에는 once 를 두지 않는다: 보류 뒤 다시 열리는 답(route=held 갈래)이 같은 장면이라서. 마무리는 길마다 따로 선택지의 then 안에 있다.
 // 표시: 읽는 것 mj_seven(6) · mj_jealous(7) · mj_said(9) · mj_onemore(5) · mj_nick(b5) · mj_front(이야기) · dh_ask(대헌 이야기) · inc_jinsang_*_firm(사건) · life_room(상점)
+//       쉬는 날 먼저 연락하겠다는 말 mj_morning(rd3) → rd4
 //       빗나간 말 mj_miss1(5) → rd3, mj_miss2(7) → rd4, mj_miss3(d6) → rd3 · care, mj_miss4(w2) → life · anniv, mj_why(rd3) → rd4
 //       약속 mj_reply · mj_open(q → 답 문) · mj_rule(rd3 → rd4) · mj_front(rd5, 표시 mj_front_kept)
+// 서먹한 출근은 둘: ts = 사귀기 전과 작은 서운함, ts2 = 사귀는 중에 크게 다툰 동안. 본 횟수를 따로 세므로 사귀기 전에 ts 를 다 봐도 다툰 아침이 비지 않는다.
+// 답 장면의 방해 셋은 두 벌이다: 처음(타이머·벨·이어폰)과, 한 번 미룬 뒤(표시 route_minjun_held: 미리 다 꺼 뒀는데 뒷문).
 // 출근 전 조각은 목록 순서가 곧 순서다: 거절 다음 날(f1)이 ts · care · life 보다 앞에 있어야 먼저 나온다.
 
 STORY.arc.minjun.push(
@@ -36,9 +39,12 @@ STORY.arc.minjun.push(
     { c: [
       { t: '다음 근무 때 옆에 설게요.', aff: 3, ax: { trust: 3 },
         promise: { id: 'mj_open', keep: 'pick:minjun', days: 6, memo: '다음 근무는 민준이랑 같은 조' }, then: [
-        { s: 'minjun', t: '응. 적어 둘게. 지키면 다음 장 넘어가도 된대.', f: 'smile', vary: [
+        { s: 'minjun', t: '응. 적어 둘게. 지키면 다음 장 넘어가도 된대.', f: 'smile', when: '!kept:mj_reply,!kept:mj_open', vary: [
           { t: '응. 그날 뒤집개 가벼운 쪽 줄게.' },
           { t: '그릴 옆자리 비워 둘게. 누가 서면 네 자리라고 할게.' } ] },
+        { s: 'minjun', t: '응. 적어 둘게. …저번 것도 적혀 있어. 지켰다고.', f: 'smile', when: 'any(kept:mj_reply,kept:mj_open)', vary: [
+          { t: '알았어. 이번 건 적기도 전에 외웠어.' },
+          { t: '응. 그럼 그날은 내가 먼저 와 있을게.' } ] },
         { s: 'minjun', t: '계단에서 너도 좋다고 한 거. 그것도 적어 놨어. 나란히.', f: 'shy', when: 'flag:mj_said', vary: [
           { t: '너도 좋다고 했잖아, 그날. 나만 느린 거야. 거의 다 왔어.' } ] } ] },
       { t: '다음엔 마감하고 먼저 올게요.', aff: 3, ax: { trust: 3 },
@@ -72,28 +78,41 @@ STORY.arc.minjun.push(
       { when: 'partner=other', t: '그래도 하나는 정식으로 하고 싶어. 끝맺음.' },
       { when: 'route=held', t: '그날 대답 미뤄 달라고 했잖아. 오늘 다시 물어볼게. 정식으로.' },
       { when: 'flag:mj_said', t: '천천히 폈어. 약속도 지키고 나서. 오늘 첫 줄이야. "사귀자는 말은 정식으로."' } ] },
-    { n: '민준이 행주를 개어 놓고 {name} 앞에 선다. 입을 연다.' },
-    { n: '띠리리리. 프라이어 타이머가 운다. 민준이 돌아서서 바스켓을 들어 올린다. 빈 바스켓이다.' },
-    { s: 'minjun', t: '…청소하느라 돌려놨었지. 다시.', f: 'neutral' },
-    { n: '두 번째로 입을 연다. 이번엔 픽업대 벨이 연달아 울린다. 마감 뒤에 들어온 주문 취소 알림이다.' },
-    { s: 'minjun', t: '…다시.', f: 'annoyed' },
-    { s: 'daeheon', t: '하민준! 너 이어폰 두고 갔다! …어? 둘이 뭐 해? 아냐, 나 아무것도 못 봤어! 간다!', f: 'surprised' },
-    { n: '뒷문이 쾅 닫히고 바이크 소리가 멀어진다. 그릴 앞에 다시 둘이다.' },
-    { s: 'minjun', t: '…조건 맞추는 거, 이번에도 망했네.', f: 'neutral' },
-    { n: '민준이 뒷문을 잠근다. 벨 소리를 끄고, 프라이어 전원까지 내린다. 이제 울릴 게 없다.' },
+    { n: '민준이 행주를 개어 놓고 {name} 앞에 선다. 입을 연다.', when: '!flag:route_minjun_held' },
+    { n: '띠리리리. 프라이어 타이머가 운다. 민준이 돌아서서 바스켓을 들어 올린다. 빈 바스켓이다.', when: '!flag:route_minjun_held' },
+    { s: 'minjun', t: '…청소하느라 돌려놨었지. 다시.', f: 'neutral', when: '!flag:route_minjun_held' },
+    { n: '두 번째로 입을 연다. 이번엔 픽업대 벨이 연달아 울린다. 마감 뒤에 들어온 주문 취소 알림이다.', when: '!flag:route_minjun_held' },
+    { s: 'minjun', t: '…다시.', f: 'annoyed', when: '!flag:route_minjun_held' },
+    { s: 'daeheon', t: '하민준! 너 이어폰 두고 갔다! …어? 둘이 뭐 해? 아냐, 나 아무것도 못 봤어! 간다!', f: 'surprised', when: '!flag:route_minjun_held', alt: [
+      { when: 'partner=daeheon', t: '하민준! 너 이어폰 두고 갔다! …어, {name}! 천천히 해! 나 밖에서 기다린다!', f: 'happy' } ] },
+    { n: '뒷문이 쾅 닫히고 바이크 소리가 멀어진다. 그릴 앞에 다시 둘이다.', when: '!flag:route_minjun_held', alt: [
+      { when: 'partner=daeheon', n: '뒷문이 쾅 닫힌다. 골목에서 콧노래가 들린다. 그릴 앞에 다시 둘이다.' } ] },
+    { s: 'minjun', t: '…조건 맞추는 거, 이번에도 망했네.', f: 'neutral', when: '!flag:route_minjun_held' },
+    { n: '민준이 뒷문을 잠근다. 벨 소리를 끄고, 프라이어 전원까지 내린다. 이제 울릴 게 없다.', when: '!flag:route_minjun_held' },
+    // 한 번 미룬 뒤: 이번에는 미리 다 꺼 뒀다
+    { n: '프라이어 전원이 벌써 꺼져 있다. 픽업대 벨에는 포스트잇이 붙어 있다. "마감 후 누르지 말 것. 하민준."', when: 'flag:route_minjun_held' },
+    { s: 'minjun', t: '저번에 다 울렸잖아. 오늘은 미리 껐어.', f: 'neutral', when: 'flag:route_minjun_held' },
+    { n: '민준이 입을 연다. 그때 뒷문이 벌컥 열린다. 헬멧 쓴 머리가 쑥 들어온다.', when: 'flag:route_minjun_held' },
+    { s: 'minjun', t: '…뒷문은 생각 못 했네. 조건 하나 또 틀렸다.', f: 'surprised', when: 'flag:route_minjun_held' },
+    { s: 'daeheon', t: '하민준! 이번엔 장갑… 어? 또 둘이야? 와, 나 왜 이러냐! 안 왔다, 나 안 왔어!', f: 'surprised', when: 'flag:route_minjun_held', alt: [
+      { when: 'partner=daeheon', t: '하민준! 이번엔 장갑 두고 갔… 어, {name}! 나 신경 쓰지 마! 밖에 있을게!', f: 'happy' } ] },
+    { n: '민준이 뒷문을 잠근다. 잠겼는지 두 번 당겨 본다.', when: 'flag:route_minjun_held' },
     { s: 'minjun', t: '전에 질투는 7장이라고 했지. 그 장 다 읽었어. 다음 장도 너랑 읽고 싶어.', f: 'shy', when: 'flag:mj_jealous,partner=none,route!=held' },
     { s: 'minjun', t: '네 일곱 번째 너겟, 원래 표에 안 적잖아. 오늘은 적었어. 사유 "고백 준비".', f: 'shy', when: 'flag:mj_seven,partner=none,route!=held' },
     { c: [
       { t: '천천히 말해요. 안 가요.', aff: 2, ax: { trust: 2 }, then: [
         { s: 'minjun', t: '…응. 안 가는 거 알아. 그래도 들으니까 좋다.', f: 'shy' } ] },
       { t: '그냥 말해요. 조건 말고.', when: 'partner=none', aff: 2, ax: { heart: 2 }, then: [
-        { s: 'minjun', t: '조건 말고.', f: 'neutral' },
-        { n: '민준이 책을 덮어 그릴 옆에 내려놓는다.' } ] },
+        { s: 'minjun', t: '조건 말고.', f: 'neutral', alt: [
+          { when: 'flag:route_minjun_held', t: '…응. 조건은 이제 그만 셀래.' } ] },
+        { n: '민준이 책을 덮어 그릴 옆에 내려놓는다.', alt: [
+          { when: 'flag:route_minjun_held', n: '민준이 뒷문을 한 번 더 본다. 그러고는 책을 덮어 그릴 옆에 엎어 둔다.' } ] } ] },
       { t: '민준 씨 말, 끝까지 들을게요.', when: 'partner=other', aff: 2, ax: { close: 2 }, then: [
         { s: 'minjun', t: '응. 짧게 할게. 짧은 건 잘해.', f: 'smile' } ] },
     ] },
     { s: 'minjun', t: '좋아해. 저번이랑 같아. 근데 오늘은 그다음 말이 있어.', f: 'neutral', alt: [
       { when: 'partner=other', t: '좋아했어. 지금도 조금은. 그건 내가 알아서 할게.' },
+      { when: 'route=held', t: '좋아해. 저번이랑 같아. 물어볼 말도 똑같아.' },
       { when: 'route!=held,flag:mj_said', t: '나 너 좋아해. 너도 나 좋아한다고 했고. 그럼 남은 말은 하나야.' } ] },
     { s: 'minjun', t: '사귀자. 나랑.', f: 'shy', alt: [
       { when: 'partner=other', t: '그러니까 부탁 하나만. 친구는 해 줘.', f: 'neutral' },
@@ -108,7 +127,7 @@ STORY.arc.minjun.push(
       { t: '대답, 조금만 기다려 줄래요?', when: 'partner=none,route=none', route: 'held', aff: 2, ax: { trust: 2 }, then: [
         { s: 'minjun', t: '응.', f: 'neutral' },
         { s: 'minjun', t: '부록에 "기다리기"가 있어. 아직 안 읽었어. 오늘 읽을게.', f: 'neutral' },
-        { n: '민준이 책을 덮어 앞치마 주머니에 넣는다. 한 번에 안 들어가서 두 번 만에 넣는다.' },
+        { n: '민준이 책을 앞치마 주머니에 넣는다. 한 번에 안 들어가서 두 번 만에 넣는다.' },
         { s: 'minjun', t: '며칠이냐고는 안 물을게. 물으면 너 급해지잖아.', f: 'neutral' },
         { s: 'minjun', t: '좀 지나면 내가 다시 물을게. 그때까지는 그냥 패티 굽고 있을게.', f: 'shy' },
         { n: '역까지 걷는 동안 민준은 그 얘기를 한 번도 안 꺼낸다. 걸음만 평소보다 느리다.' } ] },
@@ -122,7 +141,7 @@ STORY.arc.minjun.push(
         { s: 'minjun', t: '응. 그거면 됐어. 그 말 듣고 싶었어.', f: 'smile', when: 'partner=other' },
         { s: 'minjun', t: '{partner} 앞에서도 똑같이 할게. 인사도 하고. 연습은 좀 해야 돼.', f: 'neutral', when: 'partner=other' },
         { n: '민준이 책에서 포스트잇을 하나씩 뗀다. 다 떼니 책이 처음처럼 얇아진다.', when: 'partner=other' },
-        { s: 'minjun', t: '친구 장이 뒤에 있더라. 거긴 포스트잇 새로 붙일게.', f: 'neutral', when: 'partner=other' },
+        { s: 'minjun', t: '친구 장이 맨 앞에 있더라. 거긴 포스트잇 새로 붙일게.', f: 'neutral', when: 'partner=other' },
         { n: '뒷문 앞에서 민준이 손을 한 번 든다. 이어폰은 안 꽂고 간다.', when: 'partner=other' } ] },
     ] },
   ] },
@@ -278,16 +297,17 @@ STORY.arc.minjun.push(
     { n: '비도 안 오는 길을 우산 하나로 걷는다. 지나가던 사람이 하늘을 한 번 올려다본다.' },
   ] },
 
-  // 갈등: 쉬는 날 메시지 열두 개, 그 뒤 하루 종일 단답. 이날은 풀리지 않고 민준이 먼저 간다 (화해는 rd4)
-  { id: 'minjun_rd3', slot: 'after', gate: 'conflict', when: 'route=dating,seen:minjun_rd2', once: true, loc: 'alley', place: '뒷문 골목', nodes: [
-    { n: '마감 후 뒷문 골목. 오늘 민준의 말은 전부 한두 글자였다. "네." "응." "그래."' },
-    { n: '{name}의 폰에는 지난 쉬는 날 온 메시지가 열두 개 쌓여 있다. 오후 두 시부터 밤 열한 시까지. 마지막은 "자?"' },
+  // 갈등: 주말 마지막 날의 메시지 열두 개, 마감 청소 때부터 단답. 이날은 풀리지 않고 민준이 먼저 간다 (화해는 이틀 뒤부터 rd4)
+  // 첫 입맞춤(rd6)을 봤으면 주말이 한 번 지난 뒤(5근무일)에만: 메시지 얘기가 그 뒤의 주말이 되게
+  { id: 'minjun_rd3', slot: 'after', gate: 'conflict', when: 'route=dating,seen:minjun_rd2,any(!seen:minjun_rd6,ago:minjun_rd6>=5)', once: true, loc: 'alley', place: '뒷문 골목', nodes: [
+    { n: '마감 후 뒷문 골목. 마감 청소를 시작하고부터 민준의 말은 전부 한두 글자였다. "네." "응." "그래."' },
+    { n: '{name}의 폰에는 주말 마지막 날 온 메시지가 열두 개 쌓여 있다. 오후 두 시부터 밤 열한 시까지. 마지막은 "자?"' },
     { s: 'minjun', t: '…봤어?', f: 'neutral' },
-    { s: 'minjun', t: '쉬는 날이니까 답 안 해도 되는 거 알아. 아는데도 계속 봤어. 폰.', f: 'neutral', alt: [
-      { when: 'flag:mj_miss1', t: '바빴다고는 하지 마. 사과문 때도 네가 그렇게 쓰라고 했잖아. 그 말 싫어.' } ] },
+    { s: 'minjun', t: '쉬는 날이니까 답 안 해도 되는 거 알아. 아는데도 계속 봤어. 폰.', f: 'neutral' },
     { s: 'minjun', t: '전에 안 물어봐도 된다고 했으니까, 두 시까지는 참았어.', f: 'neutral', when: 'flag:mj_miss3' },
     { s: 'minjun', t: '근데 세 시간 넘으니까 셀 수밖에 없었어. 열두 개.', f: 'neutral' },
     { s: 'minjun', t: '세다 보니까 숫자가 무서워지더라. 열한 개에서 멈출걸.', f: 'shy' },
+    { s: 'minjun', t: '바빴다고는 하지 마. 사과문 때도 네가 그렇게 쓰라고 했잖아. 그 말 싫어.', f: 'neutral', when: 'flag:mj_miss1' },
     { n: '민준이 쓰레기봉투 매듭을 묶는다. 이미 묶인 매듭을 한 번 더.' },
     { s: 'minjun', t: '전에 약속 지켜 줬잖아. 그때 다 괜찮아진 줄 알았어. 나만 안 괜찮았나 봐.', f: 'neutral', when: 'any(kept:mj_reply,kept:mj_open)' },
     { s: 'minjun', t: '그냥 지나간 약속도 하나 있잖아. 그것까지 같이 생각났어. 지금 꺼낼 얘기 아닌데.', f: 'neutral', when: 'any(broken:mj_reply,broken:mj_open)' },
@@ -312,7 +332,7 @@ STORY.arc.minjun.push(
       { t: '저도 보고 싶었어요.', aff: 2, ax: { heart: 2 }, then: [
         { s: 'minjun', t: '…그럼 열두 개 중에 하나는 맞힌 거네.', f: 'shy' },
         { s: 'minjun', t: '근데 오늘은 그걸로 안 돼. 미안.', f: 'neutral' } ] },
-      { t: '쉬는 날엔 아침에 먼저 연락할게요.', aff: 2, ax: { trust: 2 }, then: [
+      { t: '쉬는 날엔 아침에 먼저 연락할게요.', aff: 2, ax: { trust: 2 }, flag: 'mj_morning', then: [
         { s: 'minjun', t: '아침.', f: 'neutral' },
         { s: 'minjun', t: '…지키면 그때 말할게. 고맙다고.', f: 'neutral' } ] },
     ] },
@@ -321,13 +341,14 @@ STORY.arc.minjun.push(
     { n: '혼자 걷는 길에 폰이 한 번 울린다. 열세 번째다. "도착하면 말해."' },
   ] },
 
-  // 화해: 그릴 위 포스트잇 규칙, 처음 말로 하는 "불안해". 다투는 동안(tense)에만 나온다
-  { id: 'minjun_rd4', slot: 'after', when: 'route=dating,tense,seen:minjun_rd3', once: true, loc: 'grill', place: '그릴 앞', nodes: [
+  // 화해: 그릴 위 포스트잇 규칙, 처음 말로 하는 "불안해". 다투는 동안(tense)에만, 다툰 지 이틀 뒤부터 나온다
+  { id: 'minjun_rd4', slot: 'after', when: 'route=dating,tense,ago:minjun_rd3>=2', once: true, loc: 'grill', place: '그릴 앞', nodes: [
     { n: '마감 후 그릴 앞. 민준이 먼저 와 서 있다. 후드 아래, 기름이 안 튀는 자리에 포스트잇 두 장이 붙어 있다.' },
     { n: '"규칙 1. 답장 늦어도 차단 아님." "규칙 2. 불안하면 말하기."' },
     { s: 'minjun', t: '읽어 봐. 소리 내서는 말고.', f: 'neutral' },
     { s: 'minjun', t: '두 줄인데 오래 걸렸어. 새 거로 여섯 장 썼어.', f: 'neutral' },
     { s: 'minjun', t: '네가 정하자고 해서 정한 거야. 그 약속은 지킨 거지. 나도, 너도.', f: 'smile', when: 'kept:mj_rule' },
+    { s: 'minjun', t: '쉬는 날 아침에 먼저 연락한다고 했잖아. 지키면 말하려고 했는데, 그냥 지금 할래. 고마워.', f: 'shy', when: 'flag:mj_morning' },
     { s: 'minjun', t: '왜 그러냐고 물었잖아. 그날은 몰랐는데 이제 알아. 2번 때문이야.', f: 'neutral', when: 'flag:mj_why' },
     { s: 'minjun', t: '1번은 쉬웠어. 사실이니까. 2번이 어려워.', f: 'neutral' },
     { c: [
@@ -428,7 +449,7 @@ STORY.arc.minjun.push(
       { t: '…내 자리인데, 거기. 이러면 내가 숙여야 되잖아.', f: 'flustered' } ] },
     { n: '사람들이 옆으로 지나간다. 민준은 {name}의 어깨에 붙은 실밥을 떼 주고 그대로 서 있다.', vary: [
       { n: '민준이 아무 말 없이 본다. 뒤에서 누가 "지나갈게요" 하자 둘이 같이 벽으로 붙는다.' },
-      { n: '그 자세로 버티다가 민준의 무릎에서 뚝 소리가 난다. 못 들은 척한다.' } ] },
+      { n: '그 자세로 버티다가 민준이 휘청한다. {name}의 어깨를 잡고 나서야 똑바로 선다.' } ] },
     { c: [
       { t: '그날도 이 계단이었죠.', aff: 1, ax: { heart: 1 }, then: [
         { s: 'minjun', t: '응. 그날은 말이 안 나왔고, 오늘은 안 해도 되네.', f: 'smile', vary: [
@@ -546,8 +567,8 @@ STORY.arc.minjun.push(
     { n: '민준이 형광펜 뚜껑을 닫는다. 다음 쪽 모서리를 미리 접어 둔다.' },
   ] },
 
-  // 서먹한 출근: 빗나간 말 뒤나 다툰 뒤. 무슨 일이었는지는 말하지 않는다 (vary 3판)
-  { id: 'minjun_ts', slot: 'before', gapDays: 1, when: 'any(tense,strain>=2)', loc: 'crewroom', place: '크루룸', nodes: [
+  // 서먹한 출근: 빗나간 말 뒤. 무슨 일이었는지는 말하지 않는다 (vary 3판). 사귀는 중에 크게 다툰 동안은 ts2
+  { id: 'minjun_ts', slot: 'before', gapDays: 1, when: 'any(tense,strain>=2),any(route!=dating,!tense)', loc: 'crewroom', place: '크루룸', nodes: [
     { n: '출근 전 크루룸. 민준이 이어폰을 양쪽 다 꽂고 앉아 있다. 폰 화면은 꺼져 있다.', vary: [
       { n: '출근 전 크루룸. 민준이 신발 끈을 묶는다. 다 묶은 끈을 풀어서 처음부터 다시 묶는다.' },
       { n: '출근 전 크루룸. {name}의 사물함에 종이봉투가 걸려 있다. 감자튀김이다. 민준은 등을 돌리고 있다.' } ] },
@@ -576,13 +597,43 @@ STORY.arc.minjun.push(
       { when: 'route=dating', t: '들어가자. …마감하고 나 찾아. 안 찾으면 내가 갈 거야.' } ] },
   ] },
 
+  // 사귀는 중에 크게 다툰 동안의 출근 (vary 3판): 자리는 그대로 두고 말만 아직. 화해(rd4)의 두 줄짜리 규칙을 줄이고 있는 중이다
+  { id: 'minjun_ts2', slot: 'before', gapDays: 1, when: 'route=dating,tense', loc: 'crewroom', place: '크루룸', nodes: [
+    { n: '출근 전 크루룸. 민준의 옆자리가 비어 있다. 앉으라는 말은 없다.', vary: [
+      { n: '출근 전 크루룸. 민준이 컵 두 개에 물을 따른다. 하나를 이쪽으로 밀다가 중간에서 멈춘다.' },
+      { n: '출근 전 크루룸. 민준이 포스트잇에 뭔가 적는다. {name이} 들어오자 손바닥으로 덮는다.' } ] },
+    { s: 'minjun', t: '…앉아도 돼. 네 자리잖아.', f: 'neutral', vary: [
+      { t: '마셔. …말은 아직이야.' },
+      { t: '보지 마. 아직 덜 썼어.' } ] },
+    { s: 'minjun', t: '폰은 사물함에 넣었어. 갖고 있으면 또 셀 것 같아서.', f: 'neutral', vary: [
+      { t: '혼자 걸으니까 걸음이 자꾸 느려져. 맞출 사람도 없는데.' },
+      { t: '한 글자로 말하면 편할 줄 알았는데, 그게 제일 힘들어.' } ] },
+    { c: [
+      { t: '기다릴게요. 정리되면 말해 줘요.', aff: 2, ax: { trust: 2, strain: -1 }, then: [
+        { s: 'minjun', t: '…응. 기다리는 거 어려운데. 내가 해 봐서 알아.', f: 'shy', vary: [
+          { t: '응. 오래 안 걸려. 두 줄로 줄이는 중이야.' },
+          { t: '…알았어. 다 되면 그릴 앞에서 부를게.' } ] } ] },
+      { t: '(말없이 옆에 앉는다)', aff: 2, ax: { close: 2, strain: -1 }, then: [
+        { n: '민준이 반 뼘 옮겨 앉는다. 이쪽으로.', vary: [
+          { n: '민준은 앞만 본다. 그래도 어깨가 조금 이쪽으로 기운다.' },
+          { n: '민준은 한참 말이 없다. 먼저 일어나지도 않는다.' } ] } ] },
+      { t: '그냥 넘어가면 안 돼요?', aff: 0, ax: { strain: 1 }, then: [
+        { s: 'minjun', t: '안 돼. 넘어가면 나 또 숫자 세고 있을 거야.', f: 'neutral', vary: [
+          { t: '안 돼. 넘어간 건 나중에 더 크게 와.' },
+          { t: '싫어. 대충 넘기는 건 예전에 많이 해 봤어.' } ] } ] },
+    ] },
+    { s: 'minjun', t: '들어가자. 오늘 패티 한 장이야. 화나서 그런 거 아니고. 근무 땐 원래 한 장.', f: 'neutral', vary: [
+      { t: '들어가자. 그릴 옆자리는 그대로야. 그건 안 바뀌어.' },
+      { t: '가자. 모자 삐뚤어. …오늘은 네가 고쳐.' } ] },
+  ] },
+
   // 지친 날: 묻기 전에 자리와 물건으로 챙긴다 (vary 3판, 어느 갈래든 체력 +1)
   { id: 'minjun_care', slot: 'before', gapDays: 8, when: 'stamina<=2,rel>=1', loc: 'grill', place: '그릴 앞', nodes: [
     { n: '출근 전 그릴 옆. 민준이 번 상자를 뒤집어 놓고 그 위에 행주를 반듯하게 깐다.', vary: [
       { n: '출근 전 그릴 옆. 종이컵 두 개가 나란히 있다. 하나는 얼음물, 하나는 꿀물이다. 둘 다 {name}의 이름이 적혀 있다.' },
       { n: '출근 전 그릴 옆. {name이} 뜯어야 할 번 상자가 벌써 다 뜯겨 있다. 테이프까지 떼어 놨다.' } ] },
     { s: 'minjun', t: '앉아. 삼 분. 내가 셀게.', f: 'neutral', vary: [
-      { t: '꿀물 먼저. 얼음물은 그릴 앞에서.' },
+      { t: '꿀물 먼저. 얼음물은 이따 그릴 앞에서.' },
       { t: '오늘 위 칸 거는 내가 꺼낼게. 넌 팔 들지 마.' } ] },
     { s: 'minjun', t: '너 여기 오면서 하품 네 번 했어. 방금 것까지 다섯 번.', f: 'neutral', vary: [
       { t: '너 매장 문에 교통카드 찍었어. 우리 문은 그냥 열려.' },
@@ -600,16 +651,18 @@ STORY.arc.minjun.push(
           { t: '그럼 손 펴 봐. …떨리잖아.' } ] },
         { n: '민준이 앞을 막고 선다. 조금 쉴 때까지 안 비킬 모양이다.' } ] },
     ] },
-    { n: '타이머가 울린다. 민준이 끄고, 말없이 일 분을 더 맞춘다.', vary: [
-      { n: '컵이 비자 민준이 두 개를 겹쳐 버린다. 이름 적힌 쪽이 안 보이게 뒤집어서.' },
+    { n: '민준이 세던 걸 멈춘다. 삼 분이다. 일어나라는 말 대신 처음부터 다시 센다.', vary: [
+      { n: '꿀물 컵이 비자 민준이 얼음물 컵을 손에 쥐여 준다. 이름 적힌 쪽이 보이게 돌려서.' },
       { n: '민준이 {name}의 앞치마 끈을 대신 묶는다. 매듭이 두 번이라 안 풀린다.' } ] },
   ] },
 
   // 방을 옮긴 뒤 (상점 life_room): 휴지 서른 롤과 걸음 수
   { id: 'minjun_life', slot: 'before', once: true, when: 'flag:life_room', loc: 'crewroom', place: '크루룸', nodes: [
     { n: '출근 전 크루룸. 민준이 휴지 서른 롤짜리 봉지를 끌어안고 들어온다. 문에 한 번 걸린다.' },
-    { s: 'minjun', t: '이사했다며. 책에 휴지 사 가라고 나와 있었어. 몇 롤인지는 안 나와 있었고.', f: 'neutral' },
-    { s: 'minjun', t: '매장에서 몇 걸음이야? 새 방.', f: 'neutral' },
+    { s: 'minjun', t: '이사했다며. 책에 휴지 사 가라고 나와 있었어. 몇 롤인지는 안 나와 있었고.', f: 'neutral', alt: [
+      { when: 'route=dating', t: '이사 끝났지. 책에 휴지 사 가라고 나와 있었어. 몇 롤인지는 안 나와 있었고.' } ] },
+    { s: 'minjun', t: '매장에서 몇 걸음이야? 새 방.', f: 'neutral', alt: [
+      { when: 'route=dating', t: '매장에서 몇 걸음이야? 이제 자주 걸을 거니까 알아 둬야 돼.' } ] },
     { s: 'minjun', t: '고양이 돼, 거기? 내가 키운다는 건 아니고. 패티가 놀러 갈 수도 있잖아.', f: 'neutral', when: 'seen:minjun_w2' },
     { s: 'minjun', t: '너는 까먹는다고 했지만 걔 네 신발 소리 알아. 문 앞에 앉아 있을걸.', f: 'smile', when: 'flag:mj_miss4' },
     { c: [
@@ -617,8 +670,9 @@ STORY.arc.minjun.push(
         { s: 'minjun', t: '…너도 세?', f: 'surprised' },
         { s: 'minjun', t: '나는 보폭이 기니까 삼백오십쯤. 끝나고 맞춰 보자.', f: 'happy' } ] },
       { t: '집들이 때 직접 세 봐요.', aff: 3, ax: { close: 3 }, then: [
-        { s: 'minjun', t: '가도 돼? …그럼 이건 오늘 안 줄래. 그날 들고 갈게.', f: 'shy' },
-        { n: '그래 놓고 봉지를 안은 채로 한참 서 있는다. 둘 데가 없다.' } ] },
+        { s: 'minjun', t: '가도 돼? …그럼 이건 오늘 안 줄래. 그날 들고 갈게.', f: 'shy', alt: [
+          { when: 'route=dating', t: '집들이. …그럼 이건 오늘 안 줄래. 그날 들고 갈게. 대헌이보다 먼저.' } ] },
+        { n: '그래 놓고 봉지를 안은 채로 한참 서 있다. 둘 데가 없다.' } ] },
     ] },
     { n: '결국 휴지 봉지는 {name}의 사물함 위로 올라간다. 문에 포스트잇이 붙는다. "이사 축하. 하민준."' },
   ] },
