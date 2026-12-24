@@ -6,14 +6,14 @@ import { createRng } from './rng';
 import { difficultyOf } from './difficulty';
 import { addPay, dayPay, emptyPay, weekPay } from './economy';
 import type { DayPay } from './economy';
-import { goalProgress, rollGoals } from './goals';
+import { goalProgress, goalReward, rollGoals } from './goals';
 import type { GoalTally } from './goals';
 import { SALT, daySeed, modMul, modsOf, rememberQuiet, rollIncident, rollParam, rollShiftAt } from './incidents';
 import type { ParamContext } from './incidents';
-import { addXp, dayXp, hasUnlock, reviewPromotion, shiftDef } from './progression';
+import { addXp, dayWork, dayXp, gradeAvg, hasUnlock, reviewPromotion, shiftDef } from './progression';
 import type { LevelUp, ReviewResult, XpTally } from './progression';
 import { nextStreak, synergyStations, teamworkBonus, teamworkLevel } from './crewskills';
-import type { CrewSkillData, DifficultyData, GoalDef, GrowthSave, IncidentData, Mod, PayAcc, ProgressionData, ShiftLen, StationId, TodayPlan, XpMap } from './growth-types';
+import type { CrewSkillData, DifficultyData, DifficultyId, GoalDef, GrowthSave, IncidentData, Mod, PayAcc, ProgressionData, ShiftLen, StationId, TodayPlan, XpMap } from './growth-types';
 
 /** 계획을 세울 때 보는 것. */
 export interface PlanContext extends ParamContext {
@@ -99,13 +99,13 @@ export function closeDay(s: GrowthSave, r: DayResult, countBefore: number, data:
   const def = r.goal ? P.goals.list.find(g => g.id === r.goal) : undefined;
   const goalsDone = { ...s.goalsDone };
   if (def) {
-    const pr = goalProgress(def, r.goalTally, { week: r.week, len: r.len }, P.gradePoints.A);
-    goal = { id: def.id, ...pr, reward: pr.done ? def.reward : null };
+    const reward = goalReward(def, s.rank, P), pr = goalProgress(def, r.goalTally, { week: r.week, len: r.len }, P.gradePoints.A);
+    goal = { id: def.id, ...pr, reward: pr.done ? reward : null };
     if (pr.done) {
       goalsDone[def.id] = (goalsDone[def.id] || 0) + 1;
-      if (def.reward.wallet) goalWallet = def.reward.wallet;
-      if (def.reward.xp) { const st: StationId = def.reward.xp.station; tally.flat[st] = (tally.flat[st] || 0) + def.reward.xp.n; }
-      if (def.reward.aff && r.partner) aff[r.partner] = (aff[r.partner] || 0) + def.reward.aff.n;
+      if (reward.wallet) goalWallet = reward.wallet;
+      if (reward.xp) { const st: StationId = reward.xp.station; tally.flat[st] = (tally.flat[st] || 0) + reward.xp.n; }
+      if (reward.aff && r.partner) aff[r.partner] = (aff[r.partner] || 0) + reward.aff.n;
     }
   }
   const xpMul = D.xpMul * ((focus && focus.xpMul) || 1) * modMul(r.mods, 'xpMul') * (L.xpMul || 1); // 근무 길이의 배율 (짧게: 시간에 맞춘 보정)
@@ -124,8 +124,8 @@ export function closeDay(s: GrowthSave, r: DayResult, countBefore: number, data:
   if (r.rider) { rideCount[r.rider] = (rideCount[r.rider] || 0) + 1; const b = teamworkLevel(r.rider, rideCount[r.rider], data.crew); if (b > riderLv) teamworkUp[r.rider] = b; }
   const save: GrowthSave = {
     ...s, xp: grown.xp, wallet: s.wallet + grown.bonus + goalWallet, pay: addPay(s.pay, pay),
-    workPts: s.workPts + L.workPts, workDays: s.workDays + 1, rideCount, streak: nextStreak(s.streak, r.partner),
-    inc: r.incidentHappened ? s.inc : rememberQuiet(s.inc), today: null, weekly: { ...s.weekly, targetSold },
+    workPts: s.workPts + dayWork(r.grade, r.len, P), workDays: s.workDays + 1, rideCount, streak: nextStreak(s.streak, r.partner),
+    inc: r.incidentHappened ? s.inc : rememberQuiet(s.inc), today: null, weekly: { ...s.weekly, targetSold, diffDays: { ...s.weekly.diffDays, [r.diff]: ((s.weekly.diffDays || {})[r.diff as DifficultyId] || 0) + 1 } },
     goalsDone, lastGoal: r.goal, lastLen: r.len,
   };
   return { save, report: { xp: gain, levelUps: grown.levelUps, pay, walletIn: { level: grown.bonus, goal: goalWallet }, goal, aff, flags, teamworkUp } };
@@ -140,7 +140,9 @@ export interface WeekReport {
   /** 지갑에 들어온 주급. */
   total: number;
   review: ReviewResult;
-  /** 세울 표시 (승진했으면 promo_party). */
+  /** 어려운 난이도로 한 주를 잘 마쳐 받은 칭호의 난이도 (가장 높은 것). 없으면 null. */
+  honor: DifficultyId | null;
+  /** 세울 표시 (승진했으면 promo_party, 어려운 주의 칭호 표시). */
   flags: string[];
 }
 
@@ -148,18 +150,32 @@ export interface WeekReport {
 export const PROMO_FLAG = 'promo_party';
 
 /**
+ * 어려운 난이도의 주간 칭호 (37번): 그 난이도나 더 어려운 난이도로 days 일을 채우고 주간 평가 평균이 기준 이상이면 그 난이도.
+ * 여럿이면 가장 어려운 것. 없으면 null.
+ */
+export function weekHonor(diffDays: Partial<Record<DifficultyId, number>> | undefined, avg: number, data: DifficultyData): DifficultyId | null {
+  const H = data.weekHonor, order = data.order;
+  if (!diffDays || avg < H.gradeAvg) return null;
+  let days = 0;
+  for (let i = order.length - 1; i >= 0; i--) { days += diffDays[order[i]] || 0; if (H.flags[order[i]] && days >= H.days) return order[i]; }
+  return null;
+}
+
+/**
  * 한 주를 마감한다: 주급을 지갑으로 옮기고, 승진 심사를 하고(축하금은 바로 지갑), 주간 상태를 새로 만든다.
  * @param grades 이번 주의 등급 (save.grades)
  * @param weekMods 이번 주 내내 간 수정자 (weekModsFor): 주간 목표 수당을 여기서 읽는다
  */
-export function closeWeek(s: GrowthSave, grades: readonly string[], weekMods: readonly Mod[], data: { progression: ProgressionData }): { save: GrowthSave; report: WeekReport } {
+export function closeWeek(s: GrowthSave, grades: readonly string[], weekMods: readonly Mod[], data: { progression: ProgressionData; difficulty: DifficultyData }): { save: GrowthSave; report: WeekReport } {
   const P = data.progression, t = modsOf(weekMods, 'weeklyTarget')[0];
   const target = t ? { item: t.item, sold: s.weekly.targetSold, n: t.n, pay: s.weekly.targetSold >= t.n ? t.pay : 0, done: s.weekly.targetSold >= t.n } : null;
   const total = weekPay(s.pay, target ? target.pay : 0);
   const review = reviewPromotion({ rank: s.rank, workPts: s.workPts, xp: s.xp, grades, fails: s.review.fails }, P);
   const save: GrowthSave = {
     ...s, wallet: s.wallet + total + review.bonus, earned: s.earned + total, pay: emptyPay(), rank: review.rank, review: { fails: review.fails },
-    weekly: { focus: null, launch: false, targetSold: 0, riderSwaps: 0 },
+    weekly: { focus: null, launch: false, targetSold: 0, riderSwaps: 0, diffDays: {} },
   };
-  return { save, report: { pay: s.pay, target, total, review, flags: review.promoted ? [PROMO_FLAG] : [] } };
+  const D = data.difficulty, honor = weekHonor(s.weekly.diffDays, gradeAvg(grades, P.gradePoints), D), flags = review.promoted ? [PROMO_FLAG] : [];
+  if (honor) for (const id of D.order.slice(0, D.order.indexOf(honor) + 1)) { const f = D.weekHonor.flags[id]; if (f) flags.push(f); } // 더 어려운 난이도로 해내면 아래 칭호도 같이
+  return { save, report: { pay: s.pay, target, total, review, honor, flags } };
 }

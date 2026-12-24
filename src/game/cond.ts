@@ -17,6 +17,10 @@
 //   bond(daeheon,minjun)>=12  rival(a,b)>=2                              크루 둘 사이
 //   kept:id  broken:id  !kept:id                                         약속 결과 (표시 <id>_kept, <id>_broken 의 줄임)
 //   inc:hoesik>=2                                                        그 사건을 겪은 횟수
+//   shift=night  shift!=open                                             오늘 근무조 (open 오픈, middle 미들, close 마감, night 야간)
+//   season=winter  season!=summer                                        지금 계절 (spring, summer, autumn, winter. game/calendar.ts weatherOf)
+//   stamina<=2                                                           내 체력
+//   tense  !tense                                                        주인 크루와 다투는 중 (갈등을 봤고 화해 전, 또는 서운함이 크다. game/bond.ts isTense)
 // 모르는 항은 파서 오류다. 실행 중에는 거짓으로 치고(장면이 안 나온다) 경고를 남긴다.
 
 /** 비교 연산자. */
@@ -27,6 +31,10 @@ export type StatKey = typeof STAT_KEYS[number];
 /** 연애 길. */
 export const ROUTES = ['none', 'held', 'dating', 'friend'] as const;
 export type Route = typeof ROUTES[number];
+/** 근무조의 id (STORY.shifts 의 id). */
+export const SHIFT_IDS = ['open', 'middle', 'close', 'night'] as const;
+/** 계절의 id. */
+export const SEASON_IDS = ['spring', 'summer', 'autumn', 'winter'] as const;
 
 /** 조건 항 하나 (파서의 결과). */
 export type Term =
@@ -40,7 +48,9 @@ export type Term =
   | { k: 'ago'; id: string; op: CmpOp; n: number }
   | { k: 'route'; crew: string | null; op: '=' | '!='; route: Route }
   | { k: 'partner'; op: '=' | '!='; who: string }
-  | { k: 'num'; what: 'since' | 'week' | 'day' | 'total'; op: CmpOp; n: number }
+  | { k: 'num'; what: 'since' | 'week' | 'day' | 'total' | 'stamina'; op: CmpOp; n: number }
+  | { k: 'when'; what: 'shift' | 'season'; op: '=' | '!='; id: string }
+  | { k: 'tense'; not: boolean }
   | { k: 'rank'; op: CmpOp; rank: string }
   | { k: 'pair'; what: 'bond' | 'rival'; a: string; b: string; op: CmpOp; n: number }
   | { k: 'inc'; id: string; op: CmpOp; n: number }
@@ -75,6 +85,14 @@ export interface CondCtx {
   ranks: readonly string[];
   pair(a: string, b: string): { bond: number; rival: number };
   incCount(id: string): number;
+  /** 오늘 근무조의 id. 모르면 없다: shift 항은 거짓. */
+  shift?: string;
+  /** 지금 계절의 id. 모르면 없다: season 항은 거짓. */
+  season?: string;
+  /** 내 체력. 모르면 없다: stamina 항은 거짓. */
+  stamina?: number;
+  /** 그 크루와 다투는 중인가. 모르면 없다: 아닌 것으로 친다. */
+  tense?(crew: string): boolean;
 }
 
 const OPS: CmpOp[] = ['>=', '<=', '!=', '>', '<', '='];
@@ -143,6 +161,7 @@ function parseTerm(raw: string, names: CondNames, inAny: boolean): Term | string
     if (k === 'kept' || k === 'broken') return { k: 'flag', name: `${name}_${k}`, not };
     return { k: 'seen', id: name, not };
   }
+  if (s === 'tense' || s === '!tense') return { k: 'tense', not: s[0] === '!' };
   const sp = splitOp(s);
   if (!sp) return `모르는 항: ${s}`;
   const [l, op, r] = sp;
@@ -177,7 +196,12 @@ function parseTerm(raw: string, names: CondNames, inAny: boolean): Term | string
     if (!['me', 'other', 'none'].includes(r) && !crewOk(r)) return `모르는 연인 값: ${r}`;
     return { k: 'partner', op, who: r };
   }
-  if (head === 'since' || head === 'week' || head === 'day' || head === 'total') { const n = num(); if (n === null) return `숫자가 아님: ${s}`; return { k: 'num', what: head, op, n }; }
+  if (head === 'shift' || head === 'season') {
+    if (op !== '=' && op !== '!=') return `${head} 는 = 또는 != 만: ${s}`;
+    if (!((head === 'shift' ? SHIFT_IDS : SEASON_IDS) as readonly string[]).includes(r)) return `모르는 ${head === 'shift' ? '근무조' : '계절'}: ${r}`;
+    return { k: 'when', what: head, op, id: r };
+  }
+  if (head === 'since' || head === 'week' || head === 'day' || head === 'total' || head === 'stamina') { const n = num(); if (n === null) return `숫자가 아님: ${s}`; return { k: 'num', what: head, op, n }; }
   if (head === 'rank') { if (names.ranks && !names.ranks.includes(r)) return `모르는 직급: ${r}`; return { k: 'rank', op, rank: r }; }
   return `모르는 항: ${s}`;
 }
@@ -239,7 +263,10 @@ export function evalTerm(t: Term, ctx: CondCtx): boolean {
       const eq = t.who === 'none' ? p === null : t.who === 'me' ? p !== null && p === own : t.who === 'other' ? p !== null && p !== own : p === t.who;
       return t.op === '=' ? eq : !eq;
     }
+    case 'when': { const v = t.what === 'shift' ? ctx.shift : ctx.season; return v !== undefined && (t.op === '=' ? v === t.id : v !== t.id); }
+    case 'tense': return !!own && !!(ctx.tense && ctx.tense(own)) !== t.not;
     case 'num': {
+      if (t.what === 'stamina') return ctx.stamina !== undefined && cmp(ctx.stamina, t.op, t.n);
       const v = t.what === 'since' ? (ctx.partnerSince === null ? -1 : ctx.today - ctx.partnerSince) : t.what === 'week' ? ctx.week : t.what === 'day' ? ctx.day : ctx.today;
       if (t.what === 'since' && ctx.partnerSince === null) return false;
       return cmp(v, t.op, t.n);

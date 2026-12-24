@@ -109,6 +109,17 @@ describe('조건 평가 (evalCond)', () => {
     expect(evalCond('avg(aff)>=20', c)).toBe(true);
     expect(evalCond('inc:hoesik>=2', c)).toBe(true);
   });
+  it('근무조와 계절: 같을 때만 참, != 는 반대. 값을 모르면 둘 다 거짓 (2번)', () => {
+    const c = ctx({ shift: 'night', season: 'winter' });
+    expect([evalCond('shift=night', c), evalCond('shift=open', c), evalCond('shift!=open', c), evalCond('season=winter,shift=night', c), evalCond('season=summer', c)]).toEqual([true, false, true, true, false]);
+    expect([evalCond('shift=night', ctx()), evalCond('season=winter', ctx())]).toEqual([false, false]);
+    expect([parseCond('shift=dawn').ok, parseCond('season=fall').ok]).toEqual([false, false]);
+  });
+  it('체력과 다툼', () => {
+    expect([evalCond('stamina<=2', ctx({ stamina: 2 })), evalCond('stamina<=2', ctx({ stamina: 3 })), evalCond('stamina<=2', ctx())]).toEqual([true, false, false]);
+    const c = ctx({ tense: id => id === 'seongdo' });
+    expect([evalCond('tense', c), evalCond('!tense', c), evalCond('tense', ctx()), evalCond('!tense', ctx())]).toEqual([true, false, false, true]);
+  });
   it('읽을 수 없는 조건은 거짓이고 알린다', () => {
     const msgs: string[] = [];
     expect(evalCond('love>=1', ctx(), m => msgs.push(m))).toBe(false);

@@ -12,11 +12,36 @@ STORY.growthUi = {
       '{name} 남은 감자튀김을 나눠 먹으면서 오늘 손님 얘기를 조금 했어요.',
       '{name} 역까지 같이 걸었어요. 오늘은 그걸로 충분했어요.',
     ],
-    date: '{name} 또 {type} 약속을 다녀왔어요. 처음만큼 어색하지 않고 편했어요.',
+    // 다투는 동안: 편했다고 말하지 않는다
+    tense: [
+      '{name} 마감 정리를 끝냈어요. 오늘은 둘 다 말이 짧았어요.',
+      '{name} 나란히 나왔지만, 역 앞에서 인사만 하고 헤어졌어요.',
+      '{name} 쓰레기를 내다 놓았어요. 뭔가 말하려다 둘 다 그만뒀어요.',
+    ],
+    typeName: { coffee: '커피', walk: '산책', meal: '밥', drink: '술', home: '집' }, // 아래 두 목록의 {type}
+    date: [
+      '{name} 또 {type} 약속을 다녀왔어요. 처음만큼 어색하지 않았어요.',
+      '{name} {type} 약속을 다녀왔어요. 이제 어디서 만날지 묻지 않아도 돼요.',
+      '{name} {type} 약속을 다녀왔어요. 오늘 있었던 일을 얘기하다가 한 정거장을 지나쳤어요.',
+    ],
+    dateDating: [
+      '{name} {type} 데이트를 다녀왔어요. 헤어지기 전에 다음 약속부터 잡았어요.',
+      '{name} {type} 데이트를 다녀왔어요. 할 말이 떨어져도 어색하지 않았어요.',
+      '{name} {type} 데이트를 다녀왔어요. 집 앞까지 갔다가 한 바퀴 더 걸었어요.',
+    ],
   },
   diff: { title: '난이도', sub: '설정에서 언제든 바꿀 수 있어요', pick: '추천', go: '이대로 시작', foot: '어느 난이도에도 게임오버는 없어요.', bonus: '급여·경험치 +{n}%' },
   brief: {
-    sub: '오늘의 근무', shop: '매점', me: '내 정보', quiet: '오늘은 별일 없어요', slow: '오늘은 한가할 것 같아요', decide: '정하기', decided: '정했어요',
+    sub: '오늘의 근무', shop: '매점', me: '내 정보', quiet: '오늘은 별일 없어요', slow: '오늘은 한가할 것 같아요', decide: '정하기', decided: '정했어요', change: '바꾸기',
+    // 새 메뉴나 규칙이 열린 날 (src/game/unlocks.ts). name = 이름, line = 무엇을 하면 되는지
+    opened: {
+      tag: '새로 열렸어요', season: '이번 주 시즌 메뉴',
+      cone: { name: '아이스크림 콘', line: '이제 콘 주문도 들어와요. 노즐이 가운데 올 때 눌러서 3단까지 쌓아요.' },
+      delivery: { name: '배달 주문', line: '이제 배달 주문도 들어와요. 다 만들어 라이더에게 건네면 배달비를 더 받아요.' },
+      double: { name: '더블치즈번', line: '패티 두 장에 치즈와 케첩이 들어가요. 조립대의 치즈와 케첩 칸도 열렸어요.' },
+      custom: { name: '피클 빼기 주문', line: "'피클 빼기'라고 적힌 주문은 피클 없이 쌓아 주세요." },
+      seasonLine: '{blurb} 조립대에 {ing} 칸이 생겼어요.',
+    },
     len: '근무 길이', lenLock: '크루부터', hours: '{name} · {h}시간', promo: '오늘의 프로모션', promoNone: '안 해요',
     goals: '오늘의 목표 · 하나만 골라요', goalsNone: '목표는 2일차부터 생겨요', go: '파트너 고르러 가기', goSolo: '출근하기',
     reward: { wallet: '{won}', xp: '{station} 경험치 +{n}', aff: '파트너 호감도 +{n}' }, fresh: '새로 생겼어요',
@@ -25,7 +50,7 @@ STORY.growthUi = {
     rider: '오늘의 라이더', riderSwap: '{name} 바꾸기', riderBack: '{name} 되돌리기', riderLeft: '이번 주 {n}번 남았어요', riderNone: '이번 주엔 다 바꿨어요', riderFixed: '오늘은 바꿀 수 없어요',
     after: '마감 뒤', close: '닫기',
   },
-  pick: { absent: '오늘 결근', rest: '오늘은 쉬어요', teamwork: ' · 호흡 {n}' },
+  pick: { absent: '오늘 결근', rest: '오늘은 쉬어요', worked: '근무 {n}회', teamwork: ' · 호흡 {n}' },
   play: {
     spec: '특기', specN: '특기 {n}', specNone: '오늘은 특기를 다 썼어요', specOff: '지금은 특기를 쓸 수 없어요', solo: '혼자 근무', soloSub: '오늘은 혼자서 해요',
     goal: '목표 {now}/{need}', goalMax: '목표 유지 중', goalDone: '목표 달성', repairing: '수리 중 {n}초', broken: '고장! 수리 대기', down: '{station} 수리 중이에요',
@@ -35,6 +60,12 @@ STORY.growthUi = {
     group: '단체', groupIn: '단체 주문이 들어왔어요', groupLeft: '단체 손님이 다음에 온대요', away: '{name} 자리 비움', back: '{name} 돌아왔어요',
     incTip: '현금 팁 +{won}', tipItem: '팁 +{won}',
     next: '다음', nextIng: '다음 · {name}', bunOn: '번 깔기', bunTop: '번 덮기', doneFry: '감자튀김 건지기', donePatty: '패티 다 됐어요', doneDrink: '음료 다 됐어요',
+    // 잘못 쌓은 버거: 알림 = 앞 문장(wrong, wrongTop, wrongAny) + 고치는 법(fixUndo, fixTrash)
+    wrong: '{name} 차례였어요.', wrongTop: '번으로 덮을 차례였어요.', wrongAny: '레시피와 순서가 달라요.', fixUndo: '되돌리기를 눌러 보세요', fixTrash: '버리고 다시 쌓아 봐요', undoN: '되돌리기 {n}', wrongTag: '순서가 달라요',
+    // 파트너와 같이 하기: {name} 에는 '민준이랑'처럼 조사가 붙어 온다 (duty, prep 은 이름만)
+    coop: '{name} 같이 하니까 더 빨라요', coopHand: '{name} 같이 서둘러요', coopNow: '같이 하는 중', coopTap: '눌러서 돕기', coopPatty: '패티 {n}장 · 돕기', duty: '{name} 담당', prep: '{name} 준비 중', rescue: '{name} 감자튀김을 대신 건졌어요', partnerPerfect: '{name} 완벽!',
+    // 하루의 시작과 사이: 지친 날, 서먹한 날, 첫날, 눈 맞춤
+    tired: '오늘은 좀 지쳐서 조리가 조금 느려요', tense: '{name} 아직 서먹해요. 도움이 한 박자 늦어요', firstFry: '첫날이니까 감자튀김은 직접 튀겨 봐요', eye: '눈이 마주쳤어요',
   },
   settle: {
     next: '다음', sub: '오늘의 성장', base: '기본급 · 시급 {wage} × {h}시간', grade: '평가 수당 · {g}', tips: '팁 몫', extra: '특근·사건 수당', sum: '이번 주 급여에 쌓였어요',
@@ -44,9 +75,10 @@ STORY.growthUi = {
   results: { next: '급여 받으러 가기' },
   payday: {
     title: '{week}주차 주급', base: '기본급 · {n}일', grade: '평가 수당', tips: '팁 몫', extra: '특근·사건 수당', target: '신메뉴 목표 수당', total: '이번 주 주급',
-    wallet: '지갑 {a} → {b}', review: '승진 심사 · {rank}', workPts: '누적 근무', gradeAvg: '이번 주 평가', mastery: '숙련도 합', days: '{a} / {b}일', avg: '평균 {a} / {b} 이상',
+    wallet: '지갑 {a} → {b}', review: '승진 심사 · {rank}', workPts: '근무 점수', gradeAvg: '이번 주 평가', mastery: '숙련도 합', pts: '{a} / {b}점', perDay: '하루 S {s}점 · A {a}점 · B {b}점', avg: '평균 {a} / {b} 이상',
     stamp: '승진', fail: '다음 주에 다시 봐요', relief: '점장님이 이번엔 조금 봐줬어요', top: '{rank}이에요. 이번 주도 수고했어요', bonus: '승진 축하금 +{won}',
-    unlock: '새 재량 · {name}', ok: '확인',
+    unlock: '새 재량 · {name}', honor: '새 명찰 문구 · {name}', ok: '확인',
+    keep: { title: '저장 파일을 받아 둘까요?', line: '저장은 이 브라우저에만 남아요. 파일로 받아 두면 저장이 지워져도 이어서 할 수 있어요.', go: '파일로 받기', done: '받았어요', fail: '파일을 받지 못했어요. 시작 화면의 저장 슬롯에서 다시 해 보세요' },
     promoPlace: '크루룸', promoBoss: '점장님이 새 명찰을 건넸다. "{name} 씨, 오늘부터 {rank}. 수고했어요."', promoCheer: '{name} 박수를 쳐 줬다.',
   },
   me: {
@@ -56,13 +88,13 @@ STORY.growthUi = {
   },
   shop: {
     title: '매점', tabs: ['간식', '선물', '내 물건', '큰 목표'], back: '돌아가기', buy: '사기', cancel: '취소', ask: '{name} 살까요?', askGift: '{who}에게 줄 {name} 살까요?',
-    short: '{won} 모자라요', owned: '있어요', rank: '{rank}부터', limitDay: '오늘은 먹었어요', limitWeek: '이번 주엔 했어요', full: '체력이 가득해요', pending: '건넬 날을 기다려요', gaveWeek: '이번 주엔 줬어요',
+    short: '{won} 모자라요', owned: '있어요', rank: '{rank}부터', limitDay: '오늘은 먹었어요', limitWeek: '이번 주엔 했어요', full: '체력이 가득해요', pending: '건넬 날을 기다려요', honor: '조건을 채우면 열려요', gaveWeek: '이번 주엔 줬어요',
     ate: '오늘은 먹었어요', notAte: '오늘은 아직 안 먹었어요', stamina: '체력', bought: '{name} 샀어요', giftBought: '다음에 같이 시간을 보낼 때 건네요', worn: '달았어요', wear: '달기',
     liked: '좋아했어요', plain: '무난했어요', gear: '장비', deco: '꾸미기', tag: '명찰', phrase: '문구', magnet: '자석', achieve: '이루기', achieved: '이뤘어요 · {title}', nest: '{n}번 넣었어요', page: '{a} / {b}',
     gave: '{name} 건넸다.', gaveFav: '정말 마음에 들어 하는 눈치다.', gaveLiked: '꽤 좋아하는 눈치다.', gavePlain: '고맙다며 받아 들었다.', gaveAgain: '또 받았다며 웃었다.',
     dateCost: '{won}', dateCovered: '모자란 몫은 {name} 냈다.', datePaid: '{won}을 냈다.',
   },
-  after: { hoesik: '회식 가기', hoesikSub: '오늘은 다 같이', hoesikTag: '회식', hoesikPlace: '고깃집', seatQ: '누구 옆에 앉을까요?', seat: '{name} 옆에 앉는다', secondQ: '2차는 어떻게 할까요?', hoesikEnd: '회식이 끝났다. 다들 조금씩 가까워진 것 같다.' },
+  after: { answerTag: '내가 대답할 차례예요', sorryTag: '먼저 말을 걸어 보세요', hoesik: '회식 가기', hoesikSub: '오늘은 다 같이', hoesikTag: '회식', hoesikPlace: '고깃집', seatQ: '누구 옆에 앉을까요?', seat: '{name} 옆에 앉는다', secondQ: '2차는 어떻게 할까요?', hoesikEnd: '회식이 끝났다. 다들 조금씩 가까워진 것 같다.' },
   settings: { group: '게임', diff: '난이도', note: '다음 근무부터 적용돼요', none: '게임을 시작한 뒤에 바꿀 수 있어요' },
   riderStyle: { single: '{name}: 배달이 한 건씩 빨리 들어와요', bundle: '{name}: 배달이 두 건씩 묶여서 들어와요' },
   riderTip: { single: '{name}: 여유 있게 보내면 급행 팁이 붙어요', bundle: '{name}: 배달 두 건을 연달아 보내면 묶음 팁이 붙어요' },

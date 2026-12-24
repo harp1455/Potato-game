@@ -525,16 +525,24 @@ const FIG_SKY: Record<string, Loose> = {
 };
 const FIG_FAR = [[18, 58, 70], [84, 40, 96], [132, 72, 58], [226, 46, 104], [280, 62, 76], [352, 44, 62], [404, 54, 88]];                                                                  // 먼 건물: x, 폭, 높이
 const FIG_NEAR = [[-6, 62, 46], [60, 70, 70], [136, 44, 52], [188, 82, 84], [274, 54, 44], [334, 72, 64], [412, 50, 92], [468, 68, 50], [542, 82, 74], [630, 58, 56], [692, 60, 68]]; // 가까운 건물
+// 비 오는 날의 창밖: 같은 네 시간대에서 해와 달을 빼고 잿빛으로 가라앉힌다. drop = 빗줄기의 색
+const FIG_RAIN: Record<string, Loose> = {
+  morning: { sky: '#c2cfd8', far: '#abbbc6', near: '#8fa3b1', win: '#e6e6cf', cloud: '#d8e1e7', drop: '#ffffff' },
+  day: { sky: '#a7bac7', far: '#90a6b5', near: '#718999', win: '#ece4bd', cloud: '#c3d0d9', drop: '#f3f9fc' },
+  sunset: { sky: '#cbb39c', far: '#ad9583', near: '#80705f', win: '#ffd08a', cloud: '#dccab8', drop: '#fff6ea' },
+  night: { sky: '#1f3048', far: '#2b3e57', near: '#142335', win: '#ffd766', cloud: '#34485f', drop: '#a9bfd6' },
+};
 function figCloud(x: number, y: number, k: Loose, c: Loose) { figEll(x, y, 30 * k, 9 * k, c); figEll(x - 10 * k, y - 6 * k, 13 * k, 9 * k, c); figEll(x + 8 * k, y - 9 * k, 15 * k, 11 * k, c); }
 function figMenuBoards(y0: number) { // 메뉴판: 창 위에 길게 한 장만 건다. 음식 그림 넷뿐이고 글줄 장식은 없다 (주문이 들어오면 주문표가 그 앞에 걸린다)
   const by = y0 + 18, prev = G.figS;
   figRR(20, by, 680, 74, 10, '#253349');
   G.figS = 0.56; ['burger', 'fries', 'drink', 'cone'].forEach((id, i) => figAt(96 + i * 176, by + 38 + (id === 'cone' ? 2 : 0), 0.56, FIG_ITEMS[id])); G.figS = prev;
 }
-function figStoreStill(key: Loose, y0: number, y1: number) { // 매장 벽에서 움직이지 않는 것 전부. 창의 하늘 자리는 비워 둔다 (하늘과 구름은 drawStore 가 먼저 그린다)
-  const S = FIG_SKY[key], wx = 28, ww = W - 56, wy = y0 + 108, wh = 152, base = wy + wh, sy = base + 18;
-  // 창밖: 해와 달, 먼 언덕과 탑, 건물 두 겹
-  if (key === 'night') {
+function figStoreOut(key: Loose, y0: number, rain: boolean) { // 창밖에서 움직이지 않는 것: 해와 달(비 오는 날은 낮게 깔린 구름), 먼 언덕과 탑, 건물 두 겹
+  const S = (rain ? FIG_RAIN : FIG_SKY)[key], wx = 28, ww = W - 56, wy = y0 + 108, wh = 152, base = wy + wh;
+  if (rain) {
+    for (const [x, y, k] of [[70, 20, 1.9], [196, 10, 2.2], [330, 24, 1.8], [458, 12, 2.3], [590, 22, 2], [690, 12, 1.7]]) figCloud(x, wy + y, k, S.cloud);
+  } else if (key === 'night') {
     for (let i = 0; i < 16; i++) figRect(wx + 14 + (i * 97) % (ww - 28), wy + 8 + (i * 23) % 50, i % 3 ? 2 : 3, i % 3 ? 2 : 3, '#dbe7ff');
     figEll(606, wy + 32, 15, 15, S.moon); figEll(613, wy + 27, 13, 13, S.sky);
   } else if (key === 'sunset') {
@@ -554,6 +562,9 @@ function figStoreStill(key: Loose, y0: number, y1: number) { // 매장 벽에서
   });
   figAlpha(0.13, () => { for (let px = wx; px < wx + ww; px += 176) figPoly([px + 44, wy, px + 72, wy, px + 22, base, px - 6, base], '#ffffff'); }); // 유리의 비침
   figRect(wx, wy, ww, 5, 'rgba(29,42,60,0.10)');
+}
+function figStoreIn(key: Loose, y0: number, y1: number) { // 매장 안에서 움직이지 않는 것: 벽, 창틀, 타일, 조명. 창 자리는 비워 둔다
+  const S = FIG_SKY[key], wx = 28, ww = W - 56, wy = y0 + 108, wh = 152, base = wy + wh, sy = base + 18;
   // 벽: 창 둘레만 칠한다
   figRect(0, y0, W, wy - y0, S.wall); figRect(0, base, W, y1 - base, S.wall); figRect(0, wy, wx, wh, S.wall); figRect(wx + ww, wy, W - wx - ww, wh, S.wall);
   // 창틀과 창살, 창턱
@@ -576,11 +587,32 @@ function figStoreStill(key: Loose, y0: number, y1: number) { // 매장 벽에서
     figRR(lx - 27, ly + 25, 54, 5, 2.5, '#c98a00');
   }
 }
-export function drawStore(skyKey: Loose, y0: number, y1: number, t: Loose, peak: Loose) { // 매장 안쪽 벽: 메뉴판, 큰 창과 창밖, 벽 아래 타일, 펜던트 조명
-  const key = FIG_SKY[skyKey] ? skyKey : 'day', S = FIG_SKY[key], prev = G.figS, wx = 28, ww = W - 56, wy = y0 + 108; G.figS = 1;
+function figRain(x0: number, y0: number, w: number, h: number, t: number, c: string) { // 빗줄기: 가늘고 짧은 선이 비스듬히 떨어진다. 자리와 빠르기는 순번으로 정해 난수를 쓰지 않는다
+  figAlpha(0.6, () => {
+    fg.strokeStyle = c; fg.lineWidth = 2; fg.lineCap = 'round'; fg.beginPath();
+    for (let i = 0; i < tune.rainLines; i++) {
+      const len = 13 + (i * 7) % 11, x = x0 + (i * 0.7549 % 1) * (w + 30), y = y0 - 24 + ((i * 0.5698 % 1) * (h + 48) + t * (250 + (i * 31) % 90)) % (h + 48); // 0.7549, 0.5698: 고르게 흩어지는 수열
+      fg.moveTo(x, y); fg.lineTo(x - len * 0.22, y + len);
+    }
+    fg.stroke();
+  });
+}
+/**
+ * 매장 안쪽 벽: 메뉴판, 큰 창과 창밖, 벽 아래 타일, 펜던트 조명.
+ * @param skyKey 시간대 (morning, day, sunset, night)
+ * @param o rain = 비 오는 날의 창밖(잿빛 하늘과 빗줄기) · still = 빗줄기를 멈춘 채로 그린다 (움직임 줄이기)
+ */
+export function drawStore(skyKey: Loose, y0: number, y1: number, t: Loose, peak: Loose, o: { rain?: boolean; still?: boolean } = {}) {
+  const key = FIG_SKY[skyKey] ? skyKey : 'day', rain = !!o.rain, S = (rain ? FIG_RAIN : FIG_SKY)[key], prev = G.figS, wx = 28, ww = W - 56, wy = y0 + 108; G.figS = 1;
   figRect(wx - 2, wy - 2, ww + 4, 156, S.sky); // 하늘: 한 가지 색
-  if (key === 'day' || key === 'morning') { figCloud(wx + ((t * 6 + 90) % (ww + 200)) - 100, wy + 34, 1, S.cloud); figCloud(wx + ((t * 4 + 470) % (ww + 200)) - 100, wy + 58, 0.8, S.cloud); } // 흘러가는 구름 (창 밖으로 나간 부분은 벽이 가린다)
-  figCached('store:' + key + ':' + y0 + ':' + y1, [0, y0, W, y1], 0, 0, 1, () => figStoreStill(key, y0, y1));
+  if (rain) { // 창밖 → 빗줄기 → 매장 안: 창 밖으로 나간 빗줄기는 벽과 창틀이 가린다
+    figCached('storeRain:' + key + ':' + y0, [wx - 2, wy - 2, wx + ww + 2, wy + 154], 0, 0, 1, () => figStoreOut(key, y0, true));
+    figRain(wx, wy, ww, 152, o.still ? 0 : t, S.drop);
+    figCached('storeIn:' + key + ':' + y0 + ':' + y1, [0, y0, W, y1], 0, 0, 1, () => figStoreIn(key, y0, y1));
+  } else {
+    if (key === 'day' || key === 'morning') { figCloud(wx + ((t * 6 + 90) % (ww + 200)) - 100, wy + 34, 1, S.cloud); figCloud(wx + ((t * 4 + 470) % (ww + 200)) - 100, wy + 58, 0.8, S.cloud); } // 흘러가는 구름 (창 밖으로 나간 부분은 벽이 가린다)
+    figCached('store:' + key + ':' + y0 + ':' + y1, [0, y0, W, y1], 0, 0, 1, () => { figStoreOut(key, y0, false); figStoreIn(key, y0, y1); });
+  }
   if (peak) figRect(0, y0, W, y1 - y0, `rgba(240,72,90,${0.06 + 0.05 * Math.sin(t * 6)})`); // 피크타임의 붉은 기운
   figCached('boards:' + y0, [0, y0 + 16, W, y0 + 94], 0, 0, 1, () => figMenuBoards(y0)); // 남색 판은 붉은 기운 위에 그린다 (섞이면 보랏빛이 돈다)
   G.figS = prev;

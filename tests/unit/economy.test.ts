@@ -1,7 +1,7 @@
 // 급여와 소비(src/game/economy.ts): 일급·주급, 구매 판정의 문턱, 선물, 약속 비용 (설계 3.3, 3.4, 4.1, 4.8, 인수 기준 13~17).
 // 12주 경제 모의(tools/qa/growth-sim.ts)를 설계서 부록의 표와 맞춰 본다.
 import { describe, expect, it } from 'vitest';
-import { addPay, buyGift, buyOwned, buySnack, canBuy, dateCost, dayPay, emptyPay, gearEffect, giftAff, giftCheck, giveGift, ownCheck, snackCheck, spend, treatCheck, weekPay } from '../../src/game/economy';
+import { addPay, buyGift, buyOwned, buySnack, canBuy, dateCost, dayPay, emptyPay, gearEffect, giftAff, giftCheck, giveGift, honorOwned, ownCheck, snackCheck, spend, treatCheck, weekPay } from '../../src/game/economy';
 import type { DayPayInput } from '../../src/game/economy';
 import { masterySum } from '../../src/game/progression';
 import { simulate } from '../../tools/qa/growth-sim';
@@ -176,17 +176,32 @@ describe('약속 비용', () => {
   });
 });
 
+describe('표시로만 얻는 꾸미기 (37번의 칭호)', () => {
+  const list = SHOP.cosmetics.phrase.filter(c => c.needFlag);
+  it('표시가 서기 전에는 잠겨 있고 살 수 없다. 서면 바로 내 것이다', () => {
+    expect(list.length).toBeGreaterThan(0);
+    for (const c of list) {
+      const s = { wallet: 1e7, rank: 5, owned: {} as Record<string, number> };
+      expect(ownCheck(c, s), c.id).toEqual({ ok: false, why: 'honor', short: 0 });
+      s.owned = honorOwned({ [c.needFlag!]: true }, SHOP.cosmetics);
+      expect(s.owned[c.id]).toBe(1);
+      expect(ownCheck(c, s)).toMatchObject({ ok: false, why: 'owned' });
+    }
+    expect(honorOwned({}, SHOP.cosmetics)).toEqual({});
+  });
+});
+
 describe('12주 경제 모의 (설계 부록의 표와 대조)', () => {
   const r = simulate(simOptions(), GROWTH), w = (n: number) => r.weeks[n - 1];
   it('같은 인자면 같은 결과다', () => {
     expect(simulate(simOptions(), GROWTH)).toEqual(r);
     expect(simulate(simOptions({ seed: 8 }), GROWTH).log).not.toEqual(r.log);
   });
-  it('승진 시점: 크루 2주, 시니어 크루 6주, 트레이너 12주 (스윙매니저 20주, 부점장 30주 안팎은 sim.mjs 로 본다)', () => {
-    expect(r.weeks.filter(x => x.promoted).map(x => [x.week, x.rankName])).toEqual([[2, '크루'], [6, '시니어 크루'], [12, '트레이너']]);
+  it('승진 시점: 크루 2주, 시니어 크루 5주, 트레이너 9주 (스윙매니저 13주, 부점장은 S 가 많으면 15주, A 위주 17~20주는 sim.mjs 로 본다)', () => {
+    expect(r.weeks.filter(x => x.promoted).map(x => [x.week, x.rankName])).toEqual([[2, '크루'], [5, '시니어 크루'], [9, '트레이너']]);
   });
   it('주마다의 기본급과 평가 수당이 표와 같다', () => {
-    expect(r.weeks.map(x => x.pay.base)).toEqual([262500, 262500, 275000, 275000, 275000, 275000, 295000, 295000, 295000, 295000, 295000, 295000]);
+    expect(r.weeks.map(x => x.pay.base)).toEqual([262500, 262500, 275000, 275000, 275000, 295000, 295000, 295000, 295000, 320000, 320000, 320000]);
     expect(r.weeks.map(x => x.pay.grade)).toEqual([14000, 14000, ...Array.from({ length: 10 }, () => 18000)]);
   });
   it('팁 몫이 표의 값에서 10% 안쪽이다', () => {
@@ -206,7 +221,7 @@ describe('12주 경제 모의 (설계 부록의 표와 대조)', () => {
     for (const x of s.weeks) expect(x.wallet, `${x.week}주`).toBeGreaterThanOrEqual(0);
     const when = (name: string) => (s.weeks.find(x => x.bought.includes(name)) || { week: 0 }).week;
     expect(when('새 매트리스')).toBe(2);
-    expect(when('손목 타이머')).toBe(6); // 시니어 크루가 된 주
+    expect(when('손목 타이머')).toBe(5); // 시니어 크루가 된 주
     expect(when('크루 엠티 경비')).toBe(8);
   });
   it('어려움에서는 기본급과 평가 수당이 1.05배다', () => {

@@ -3,6 +3,7 @@
 // 순수 함수: 브라우저 API·전역 상태를 읽지 않는다. 저장(BondSave)과 표 데이터(BondCfg, data/bonds.json + data/config.json)는 인자로 받는다.
 // 난수를 쓰지 않는다 (재생 결정성, 설계 E-13).
 import { evalCond, type CondCtx, type Route, type StatKey } from './cond';
+import { relIdx, relCuts } from './relationship';
 
 /** 축의 순서: carry 배열과 비율 배열이 이 순서다. */
 export const AXES = ['trust', 'close', 'heart'] as const;
@@ -60,6 +61,8 @@ export interface BondCfg {
   crewIds: readonly string[];
   riders: readonly string[];
   rel1: number; rel2: number; rel3: number;
+  /** 라이더의 문턱(rel1~3, relR)에 곱하는 배율: 하루걸러 만난다. */
+  relRiderMul: number;
   /** 크루별 기본 배분 (3.3). */
   split: Record<string, Ratio>;
   /** 출처별 배분 (3.2). null 이면 크루 기본 배분. */
@@ -85,7 +88,7 @@ export interface BondCfg {
 /** data/bonds.json 의 모양. */
 export type BondTables = Pick<BondCfg, 'split' | 'sources' | 'gate' | 'firstMover' | 'pairs' | 'pairDefault' | 'migrateTrust' | 'migrateTrustAny' | 'migrateHeart' | 'gap' | 'datingLocksOthers'>;
 /** 스칼라 조정값 (data/config.json). */
-export const BOND_TUNE_KEYS = ['rel1', 'rel2', 'rel3', 'relR', 'ansDelay', 'holdDays', 'heartHigh', 'friendBest', 'strainMax', 'strainDecayEvery', 'strainEmoji', 'strainMind', 'missEvery',
+export const BOND_TUNE_KEYS = ['rel1', 'rel2', 'rel3', 'relRiderMul', 'relR', 'ansDelay', 'holdDays', 'heartHigh', 'friendBest', 'strainMax', 'strainDecayEvery', 'strainEmoji', 'strainMind', 'missEvery',
   'conflictAfter', 'conflictStrain', 'promiseKeepTrust', 'promiseMax', 'anniversaryEvery', 'dayScenesMax', 'ensembleEvery', 'pairBondMax', 'pairRivalMax'] as const;
 
 /** 표와 조정값을 합쳐 BondCfg 를 만든다. gapScale 은 재등장 간격에 곱한다(0 이면 끈다). */
@@ -100,9 +103,13 @@ export function bondCfgFrom(t: BondTables, tune: Record<string, number>, crewIds
 
 const clampN = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
-/** 관계 단계 (game/relationship.ts relIdx 와 같은 문턱). */
-export function relOfAff(aff: number, c: Pick<BondCfg, 'rel1' | 'rel2' | 'rel3'>): number {
-  return aff >= c.rel3 ? 3 : aff >= c.rel2 ? 2 : aff >= c.rel1 ? 1 : 0;
+type RelCfg = Pick<BondCfg, 'rel1' | 'rel2' | 'rel3' | 'relRiderMul' | 'riders'>;
+/** 그 크루의 관계 단계 (game/relationship.ts relIdx 와 같은 문턱, 라이더는 낮다). */
+export function relOfAff(aff: number, crew: string, c: RelCfg): number { return relIdx(aff, c, c.riders.includes(crew)); }
+/** 그 크루의 문턱: 단계 1~3 과 답 장면(relR). */
+export function cutsOf(crew: string, c: RelCfg & Pick<BondCfg, 'relR'>): [number, number, number, number] {
+  const rider = c.riders.includes(crew);
+  return [...relCuts(c, rider), Math.round(c.relR * (rider ? c.relRiderMul : 1))];
 }
 
 /** 빈 축. base 는 이 축이 이미 나눠 받은 호감도. */
@@ -172,7 +179,7 @@ export function creditAxes(sv: BondSave, crew: string, g: number, source: string
   const b = bondOf(sv, crew);
   g = Math.floor(g); // 소수 호감도(옛 저장)는 정수 몫만 나눈다: 나머지는 base 와 aff 의 차로 남아 다음에 나뉜다
   if (!(g > 0)) return { crew, give: [0, 0, 0] };
-  const k = relOfAff(b.base, cfg), r = splitGain(b.carry, g, ratioFor(crew, source, k, cfg));
+  const k = relOfAff(b.base, crew, cfg), r = splitGain(b.carry, g, ratioFor(crew, source, k, cfg));
   b.trust += r.give[0]; b.close += r.give[1]; b.heart += r.give[2]; b.carry = r.carry; b.base += g;
   return { crew, give: r.give };
 }
@@ -334,12 +341,12 @@ export function expirePromises(sv: BondSave, today: number, cfg: BondCfg): Promi
 // ---- 문 (답·갈등·기념일) ---------------------------------------------------------------------
 
 /** 조건 평가에 쓸 값을 저장에서 만든다. */
-export function condCtx(sv: BondSave, owner: string | null, env: { today: number; week: number; day: number; rank: number; ranks: readonly string[]; incCount?: (id: string) => number }, cfg: BondCfg): CondCtx {
+export function condCtx(sv: BondSave, owner: string | null, env: { today: number; week: number; day: number; rank: number; ranks: readonly string[]; incCount?: (id: string) => number; shift?: string; season?: string; stamina?: number }, cfg: BondCfg): CondCtx {
   return {
     owner, crewIds: cfg.crewIds,
     stat: (c: string, k: StatKey) => {
       if (k === 'aff') return sv.aff[c] || 0;
-      if (k === 'rel') return relOfAff(sv.aff[c] || 0, cfg);
+      if (k === 'rel') return relOfAff(sv.aff[c] || 0, c, cfg);
       const b = sv.bond[c];
       return b ? b[k] : 0;
     },
@@ -352,6 +359,7 @@ export function condCtx(sv: BondSave, owner: string | null, env: { today: number
     today: env.today, week: env.week, day: env.day, rank: env.rank, ranks: env.ranks,
     pair: (a, b) => sv.pair[pairKey(a, b)] || { bond: 0, rival: 0 },
     incCount: env.incCount || (() => 0),
+    shift: env.shift, season: env.season, stamina: env.stamina, tense: c => isTense(sv, c, cfg),
   };
 }
 
@@ -371,15 +379,32 @@ function ninthAt(sv: BondSave, crew: string): number | null {
 /**
  * 답 장면 문 (4.4). 오늘 근무는 엔진이 따로 본다(장면의 slot). 결과 'open' 이면 답 장면, 'held' 는 보류 뒤 다시 열린 답,
  * 'friend' 는 다른 크루와 사귀는 중의 친구판, 'blocked' 는 축이 모자라다(막힘 조각 _q 의 자리), null 은 아직 아니다.
+ * 이야기 9 뒤에 다녀온 약속은 하루씩 기다린 것으로 친다: 상대가 청한 약속을 받아 준 날도 이야기 진도다 (적어도 하루는 기다린다).
  */
 export function ansGate(sv: BondSave, crew: string, ctx: CondCtx, cfg: BondCfg): 'open' | 'held' | 'friend' | 'blocked' | null {
   const at = ninthAt(sv, crew), r = sv.route[crew] || 'none';
-  if (at === null || ctx.today - at < cfg.ansDelay || (sv.aff[crew] || 0) < cfg.relR) return null;
+  if (at === null || ctx.today - at < ansWait(sv, crew, at, cfg) || (sv.aff[crew] || 0) < cutsOf(crew, cfg)[3]) return null;
   if (r === 'dating' || r === 'friend') return null;
   if (r === 'held' && ctx.today - (sv.routeAt[crew] || 0) < cfg.holdDays) return null;
   if (sv.partner && sv.partner !== crew) return 'friend';
   if (!evalCond(cfg.gate[crew] || '', ctx)) return 'blocked';
   return r === 'held' ? 'held' : 'open';
+}
+
+/** 이야기 9(본 날 at) 뒤 답 장면까지 기다리는 근무일: ansDelay 에서 그 뒤에 다녀온 약속의 종류 수만큼 줄고, 하루는 남는다. */
+export function ansWait(sv: Pick<BondSave, 'seenAt'>, crew: string, at: number, cfg: Pick<BondCfg, 'ansDelay'>): number {
+  const pre = `date_${crew}_`, dates = Object.keys(sv.seenAt).filter(k => k.startsWith(pre) && sv.seenAt[k] > at).length;
+  return Math.max(Math.min(1, cfg.ansDelay), cfg.ansDelay - dates);
+}
+
+/**
+ * 그 크루와 다투는 중인가 (22번, 39번): 연인의 갈등(rd3)을 보고 화해(rd4) 전이거나, 서운함이 conflictStrain 이상.
+ * 이 동안에는 약속을 청하지 않고, 근무 중 말수와 도움이 줄고, 결과 줄과 속마음이 달라진다.
+ */
+export function isTense(sv: BondSave, crew: string, cfg: Pick<BondCfg, 'conflictStrain'>): boolean {
+  const b = sv.bond[crew];
+  if (b && b.strain >= cfg.conflictStrain) return true;
+  return sv.route[crew] === 'dating' && sv.seenAt[crew + '_rd3'] !== undefined && sv.seenAt[crew + '_rd4'] === undefined;
 }
 
 /** 갈등 문 (4.5): 연인 c 와 사귄 지 conflictAfter 일 이상이고 d2 를 봤거나, 서운함이 conflictStrain 이상. */
@@ -401,15 +426,31 @@ export function bondEmoji(sv: BondSave, crew: string, stageEmoji: readonly strin
   const b = sv.bond[crew], r = sv.route[crew] || 'none';
   if (b && b.strain >= cfg.strainEmoji) return '🤨';
   if (r === 'dating') return '💞';
-  if (r === 'friend') return b && b.close >= cfg.friendBest ? '🤝' : '🙌';
-  return stageEmoji[relOfAff(sv.aff[crew] || 0, cfg)] || '';
+  if (r === 'friend') return b && b.close >= bestAt(crew, cfg) ? '🤝' : '🙌';
+  return stageEmoji[relOfAff(sv.aff[crew] || 0, crew, cfg)] || '';
 }
 
-/** 속마음 판: 서운함 ≥ strainMind 이면 strain, 아니면 길(held/dating/friend). 없으면 null (단계 속마음). */
+/** 속마음 판: 서운함 ≥ strainMind 이거나 다투는 중이면 strain, 아니면 길(held/dating/friend). 없으면 null (단계 속마음). */
 export function mindKey(sv: BondSave, crew: string, cfg: BondCfg): 'strain' | 'held' | 'dating' | 'friend' | null {
   const b = sv.bond[crew], r = sv.route[crew] || 'none';
-  if (b && b.strain >= cfg.strainMind) return 'strain';
+  if ((b && b.strain >= cfg.strainMind) || isTense(sv, crew, cfg)) return 'strain';
   return r === 'none' ? null : r;
+}
+
+/** 특별한 날의 속마음 칸 (crew.<크루>.mindDay). */
+export const MIND_DAYS = ['first', 'hold', 'no', 'fight', 'makeup', 'touch', 'ninth'] as const;
+export type MindDay = typeof MIND_DAYS[number];
+/**
+ * 오늘이 그 크루와 특별한 날이면 그 칸: 사귀기로 한 날(first), 대답을 미룬 날(hold), 친구로 정한 날(no), 다툰 밤(fight), 화해한 날(makeup), 처음 안거나 입 맞춘 날(touch), 이야기 9 를 본 날(ninth).
+ * 아니면 null (길·서운함 판이나 단계 속마음으로 간다).
+ */
+export function mindDayKey(sv: BondSave, crew: string, today: number): MindDay | null {
+  const r = sv.route[crew] || 'none', saw = (id: string) => sv.seenAt[`${crew}${id}`] === today;
+  if (r !== 'none' && sv.routeAt[crew] === today) return r === 'dating' ? 'first' : r === 'held' ? 'hold' : 'no';
+  if (saw('_rd4')) return 'makeup';
+  if (saw('_rd3')) return 'fight';
+  if (saw('_rd6')) return 'touch';
+  return saw('9') ? 'ninth' : null;
 }
 
 /** 주간 평가 판 (E-14): 서운함 ≥ strainEmoji 이면 strain, 사귀는 중·친구면 그 길. 그 밖에는 null (단계 한 줄). */
@@ -450,7 +491,7 @@ export function pickAlt<T extends { when?: string }>(alts: readonly T[] | undefi
 /** 5 → 6 이관이 쓰는 처음 축 (4.3). aff 는 바꾸지 않는다. 합 = max(0, aff). */
 export function migrateBond(crew: string, aff: number, flags: Record<string, unknown>, cfg: BondCfg): BondState {
   const b = blankBond(0), A = Math.floor(Math.max(0, aff));
-  const seg = [[0, Math.min(A, cfg.rel2), 1], [cfg.rel2, Math.min(A, cfg.rel3), 2], [cfg.rel3, A, 3]];
+  const [, r2, r3] = cutsOf(crew, cfg), seg = [[0, Math.min(A, r2), 1], [r2, Math.min(A, r3), 2], [r3, A, 3]];
   let carry: [number, number, number] = [0, 0, 0];
   for (const [lo, hi, k] of seg) {
     const g = hi - lo;
@@ -461,13 +502,41 @@ export function migrateBond(crew: string, aff: number, flags: Record<string, unk
   // 기억 보정: 합은 그대로, 친밀에서 옮기기만 (있는 만큼)
   const toTrust = [...(cfg.migrateTrust[crew] || []), ...cfg.migrateTrustAny].filter(f => flags[f]).length;
   for (let i = 0; i < toTrust && b.close > 0; i++) { b.close--; b.trust++; }
-  if (relOfAff(A, cfg) >= 2) {
+  if (relOfAff(A, crew, cfg) >= 2) {
     const toHeart = (cfg.migrateHeart[crew] || []).filter(f => flags[f]).length + (flags['gift_fav_' + crew] ? 1 : 0);
     for (let i = 0; i < toHeart && b.close > 0; i++) { b.close--; b.heart++; }
   }
   b.carry = [0, 0, 0]; b.base = aff;
   return b;
 }
+
+/** 6 판까지의 관계 문턱 (rel1, rel2, rel3, relR). 라이더도 같았다. */
+export const OLD_CUTS: readonly [number, number, number, number] = [8, 20, 36, 44];
+/**
+ * 6 → 7 이관: 문턱이 바뀌어도 관계 단계가 내려가지 않게 호감도를 옛 문턱 사이의 자리 그대로 새 문턱 사이로 옮긴다. relR 을 넘은 몫은 그대로 더한다.
+ * @example rescaleAff(20, [25, 60, 140, 160])  // 60
+ */
+export function rescaleAff(aff: number, cuts: readonly [number, number, number, number], old: readonly [number, number, number, number] = OLD_CUTS): number {
+  if (!(aff > 0)) return aff;
+  let lo = 0, to = 0;
+  for (let i = 0; i < 4; i++) {
+    if (aff < old[i]) return Math.floor(to + (aff - lo) * (cuts[i] - to) / (old[i] - lo));
+    lo = old[i]; to = cuts[i];
+  }
+  return to + (aff - lo);
+}
+
+/** 6 → 7 이관: 호감도를 옮기며 늘어난 몫 g 를 지금 축의 비율대로 나눠 쌓는다 (답 장면의 축 문턱도 같이 올라서). 축이 비었으면 친밀에. base 도 g 만큼 오른다. */
+export function growAxes(b: BondState, g: number): void {
+  const n = Math.floor(b.base + g) - Math.floor(b.base), s = b.trust + b.close + b.heart;
+  b.base += g;
+  if (!(n > 0)) return;
+  if (!(s > 0)) { b.close += n; return; }
+  const add = AXES.map(k => Math.floor(n * b[k] / s)), rest = n - add[0] - add[1] - add[2], big = AXES.reduce((m, k, i) => (b[k] > b[AXES[m]] ? i : m), 0);
+  AXES.forEach((k, i) => { b[k] += add[i] + (i === big ? rest : 0); });
+}
+/** 친구 길에서 '절친'이 되는 친밀: 라이더는 문턱처럼 relRiderMul 배. */
+export function bestAt(crew: string, cfg: Pick<BondCfg, 'friendBest' | 'relRiderMul' | 'riders'>): number { return Math.ceil(cfg.friendBest * (cfg.riders.includes(crew) ? cfg.relRiderMul : 1)); }
 
 /** v6 의 새 필드 (빈 저장, 이관 둘 다). */
 export function blankBondSave(aff: Record<string, number>, cfg: BondCfg): Omit<BondSave, 'aff' | 'seen' | 'flags'> {

@@ -186,11 +186,11 @@ scenes.settings = {
         if (r.kind === 'slider') drawSlider(r.key, cy, s[r.key], ui.drag === r.key);
         else if (r.kind === 'toggle') { drawSwitch(CARD_X + CARD_W - 28 - 84, cy, ui.knob[r.key] === undefined ? (s[r.key] ? 1 : 0) : ui.knob[r.key]); zoneIn('row_' + r.key, CARD_X, sy, CARD_W, ROW_H, true); }
         else if (r.kind === 'diff') {
-          if (!diffOn()) text(GU().settings.none, CARD_X + CARD_W - 28, cy + 1, FS.xs, UI.ink3, 'right');
+          if (!diffOn()) text(GU().settings.none, CARD_X + CARD_W - 28, cy + 1, FS.xs, UI.ink2, 'right');
           else DIFFICULTY.order.forEach((id, k) => {
             const w = 124, x = SEG.x + k * (w + SEG.gap), sel = id === G.state.save.diff;
             ctx.fillStyle = sel ? UI.navy : UI.paper2; ctx.beginPath(); ctx.roundRect(x, cy - SEG.h / 2, w, SEG.h, SEG.h / 2); ctx.fill();
-            text(DIFFICULTY.levels[id].name, x + w / 2, cy + 1, FS.xs, sel ? UI.white : UI.ink2, 'center', true);
+            text(DIFFICULTY.levels[id].name, x + w / 2, cy + 1, FS.sm, sel ? UI.white : UI.ink2, 'center', true);
             zoneIn('dif_' + k, x - SEG.gap / 2, sy, w + SEG.gap, ROW_H, true);
           });
         } else {
@@ -198,7 +198,7 @@ scenes.settings = {
           list.forEach((v, k) => {
             const x = SEG.x + k * (w + SEG.gap), sel = v === s[r.key];
             ctx.fillStyle = sel ? UI.navy : UI.paper2; ctx.beginPath(); ctx.roundRect(x, cy - SEG.h / 2, w, SEG.h, SEG.h / 2); ctx.fill();
-            text(nm[v], x + w / 2, cy + 1, cnt > 3 ? FS.sm : FS.xs, sel ? UI.white : UI.ink2, 'center', true);
+            text(nm[v], x + w / 2, cy + 1, FS.sm, sel ? UI.white : UI.ink2, 'center', true);
             zoneIn(`seg_${r.key}_${k}`, x - SEG.gap / 2, sy, w + SEG.gap, ROW_H, true);
           });
         }
@@ -211,7 +211,7 @@ scenes.settings = {
     if (credit.length) {
       text(L.music, CARD_X + 12, y + 14 - off, uiText(FS.sm), UI.ink2, 'left', true);
       y += 36;
-      for (const line of credit) { text(line, CARD_X + 12, y + 12 - off, FS.xs, UI.ink3, 'left'); y += 30; }
+      for (const line of credit) { text(line, CARD_X + 12, y + 12 - off, FS.xs, UI.ink2, 'left'); y += 30; }
       y += 12;
     }
     ui.contentH = y - LIST.top + 12;
@@ -224,10 +224,10 @@ scenes.settings = {
     uiBtn('reset', 536, 52, 152, 64, L.reset, 'ghost', { size: FS.xs });
     if (off > 2) fillRect(0, LIST.top - 1.5, W, LW.hair, UI.line); // 넘긴 뒤에는 머리 아래에 가는 선
     // 아래 안내
-    if (ui.msg && ui.t - ui.msgT < 2.4) uiTag(360, 1196, ui.msg, UI.mintL, UI.mintD, { size: FS.xs, h: 44, align: 'center' }); // 안내가 떠 있는 동안에는 아래 한 줄 자리를 쓴다
+    if (ui.msg && ui.t - ui.msgT < 2.4) uiTag(360, 1190, ui.msg, UI.mintL, UI.ink, { size: FS.sm, h: 42, align: 'center' }); // 안내가 떠 있는 동안에는 아래 한 줄 자리를 쓴다
     else if (!settingsPersist()) text(L.notSaved, 360, 1196, FS.xs, UI.cherryD);
     else text(L.saved, 360, 1196, FS.xs, UI.ink2);
-    if (!TOUCH) text(L.keys, 360, 1228, FS.xs, UI.ink3);
+    if (!TOUCH) text(L.keys, 360, 1228, FS.xs, UI.ink2);
     ctx.restore();
   },
 };

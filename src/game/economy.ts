@@ -32,7 +32,7 @@ export function weekPay(pay: PayAcc, targetPay: number): number {
 export function emptyPay(): PayAcc { return { base: 0, grade: 0, tips: 0, extra: 0, days: 0 }; }
 
 /** 못 사는 까닭: 돈, 이미 가짐, 직급, 횟수 제한, 체력이 가득, 건네지 않은 선물이 있음. */
-export type BuyFail = 'money' | 'owned' | 'rank' | 'limit' | 'full' | 'pending';
+export type BuyFail = 'money' | 'owned' | 'rank' | 'limit' | 'full' | 'pending' | 'honor';
 /** 살 수 있는지의 판정. short 는 모자란 돈(돈 때문이 아니면 0). */
 export type BuyCheck = { ok: true } | { ok: false; why: BuyFail; short: number };
 
@@ -113,8 +113,16 @@ export function giveGift(crew: string, s: { gifts: Readonly<Record<string, Reado
   return { itemId, ...r, gifts, giftPending, flag: r.kind === 'favorite' && !given[itemId] ? `gift_fav_${crew}` : null };
 }
 
-/** 장비·꾸미기·큰 목표처럼 한 번 사면 남는 것을 살 수 있는가. */
-export function ownCheck(item: { id: string; price: number; needRank?: number }, s: { wallet: number; rank: number; owned: Readonly<Record<string, number>> }): BuyCheck {
+/** 표시(needFlag)로만 얻는 꾸미기 가운데 표시가 선 것들. 살 수는 없고, 어려운 난이도로 한 주를 잘 마치면 내 것이 된다. */
+export function honorOwned(flags: Readonly<Record<string, unknown>>, cosmetics: Readonly<Record<string, readonly { id: string; needFlag?: string }[]>>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const list of Object.values(cosmetics)) for (const c of list) if (c.needFlag && flags[c.needFlag]) out[c.id] = 1;
+  return out;
+}
+
+/** 장비·꾸미기·큰 목표처럼 한 번 사면 남는 것을 살 수 있는가. 표시로만 얻는 것(needFlag)은 표시가 서야 내 것이라, 그 전에는 살 수 없다. */
+export function ownCheck(item: { id: string; price: number; needRank?: number; needFlag?: string }, s: { wallet: number; rank: number; owned: Readonly<Record<string, number>> }): BuyCheck {
+  if (item.needFlag && !s.owned[item.id]) return { ok: false, why: 'honor', short: 0 };
   return canBuy(item, s, s.owned[item.id] || item.price === 0 ? 'owned' : null);
 }
 

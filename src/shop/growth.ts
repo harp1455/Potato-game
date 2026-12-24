@@ -59,11 +59,11 @@ export function incInfo(id: string): { title: string; notice: string; hud: strin
   const n = (G.state.save.inc.count[id] || 0);
   const param = (G.state.save.today && G.state.save.today.param) || {};
   const who = (STORY.crew[param.who] || STORY.crew[param.absent] || {}).name || '';
-  const names: Record<string, string> = { who, station: GU().stationJosa[param.station] || stationName(param.station || ''), name: (STORY.crew[param.who] || STORY.crew[param.absent] || {}).name || '' };
+  const names: Record<string, string> = { who, station: GU().stationJosa[param.station] || stationName(param.station || ''), name: who || G.state.save.name }; // 상대가 정해진 사건의 {name} 은 그 크루, 아니면 주인공 (단골의 말)
   const put = (s: string) => fmt(s, names);
   return {
     title: put(asText(oneOf(w.title, n)) || f.title), hud: asText(w.hud) || f.hud,
-    notice: put((w.friend && G.state.save.flags[`inc_${id}_treatCone`] ? asText(w.friend) : '') || asText(oneOf(w.notice, n)) || asText(edition(w.customer, n)) || f.notice), // 콘을 사 준 단골이 다시 오면 그 손님의 말
+    notice: put((w.friend && G.state.save.flags[`inc_${id}_treatCone`] ? asText(w.friend) : '') || asText(oneOf(w.notice, n)) || asText(oneOf(edition(w.customer, n), n)) || f.notice), // 콘을 사 준 단골이 다시 오면 그 손님의 말
     choice(cid: string) {
       const a = (w.choices && w.choices[cid]) || {}, b = (f.choices && f.choices[cid]) || {};
       return { label: asText(a.label) || b.label || cid, result: asText(oneOf(a.result, n)) || b.result || '' };

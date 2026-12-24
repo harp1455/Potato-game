@@ -7,6 +7,8 @@ import { STORY } from './story';
 //   STORY.arcUi           관계 화면 글자: 길 꼬리표, 축 이름, 마감 후 한 줄, 이관 안내 장면
 //   crew.<크루>.mindR     길·서운함 판 속마음 { held, dating, friend, strain } (없으면 단계 속마음)
 //   crew.<크루>.weeklyR   길·서운함 판 주간 평가 한 줄 { dating, friend, strain }
+//   crew.<크루>.mindDay   특별한 날의 속마음 { first, hold, no, fight, makeup, touch, ninth } (mindR 보다 먼저)
+//   mind[단계] · mindR · mindDay · weekly[단계] · weeklyR 은 한 줄이거나 목록 (목록은 본 순서대로 돌려 쓴다)
 // 작성 형식과 새 키는 design/narrative/script-format.md.
 (function () {
   const S: Loose = STORY, ids = Object.keys(S.crew);
@@ -69,6 +71,25 @@ import { STORY } from './story';
     routeTag: { dating: '사귀는 중', held: '대답 대기', friend: '친구', best: '절친', strain: '서운함' },
     // 마감 후 결과 줄에 붙는 한 줄: 가장 많이 오른 축
     axisUp: { trust: '신뢰가 올랐어요', close: '친밀감이 올랐어요', heart: '설렘이 올랐어요' },
+    // 서운함이 오르거나 풀린 날, 다투는 동안의 결과 줄 (이때는 위의 '올랐어요' 대신 나온다)
+    strainUp: '{name이} 조금 서운해 보여요',
+    strainDown: '서운함이 조금 풀렸어요',
+    tenseNow: '아직 서먹해요',
+    tenseOver: '{name과} 화해했어요',
+    // 사귀기로 한 순간의 멈춤 화면
+    datingCard: { title: '오늘부터 1일', sub: '{name} 사귀기로 했어요' },
+    // 내 정보와 추억 화면의 크루 칸: 다음에 무엇을 하면 되는지
+    nextHint: {
+      tense: '지금은 서먹해요. 같이 근무하고, 마감 후에 말을 걸어 보세요.',
+      story: '마감 후에 볼 이야기가 있어요.',
+      locked: "'{stage}' 단계가 되면 다음 이야기가 열려요.",
+      closer: '조금 더 가까워지면 {name이} 할 말이 있대요.',
+      wait: '{name이} 할 말을 고르고 있어요. 며칠 뒤 마감 후에 만나 보세요.',
+      blocked: '아직 말하지 못한 게 있어요. 마감 후 이야기를 들어 보세요.',
+      ready: '마감 후에 {name이} 기다리고 있어요.',
+    },
+    // 막힌 까닭별 귀띔: 위에서부터 when 이 맞는 첫 줄 (<크루>-lines.ts 가 채운다)
+    gateHint: {},
     // 약속을 지켰을 때·어겼을 때 결과 줄
     promiseKept: '약속을 지켰어요. {name}의 신뢰가 올랐어요',
     promiseBroken: '{name와} 한 약속을 놓쳤어요',

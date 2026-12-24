@@ -28,7 +28,7 @@ test('퇴근 후 약속: 마감 후 약속을 지키고, 연인이 근무한 날
   const r = await page.evaluate(() => {
     const w = window as any, { T } = w, G = w.__gb.G, out: any = {};
     for (const how of ['talk', 'date']) {
-      const sv = T.mk(); sv.aff.minjun = 20; T.shift('minjun'); T.toAfter();
+      const sv = T.mk(); sv.aff.minjun = 30; T.shift('minjun'); T.toAfter(); // 30 = 커피 약속이 열리는 '친해지는 사이' (relationships.md 1절의 25 이상)
       sv.promises.push({ id: 'mj_rule', crew: 'minjun', keep: 'after:minjun', due: 99, made: 1 });
       if (how === 'talk') T.talk('minjun'); else T.date('minjun', 'coffee');
       T.vn(); out['promise_' + how] = { kept: !!sv.flags.mj_rule_kept, open: sv.promises.length, strain: sv.bond.minjun.strain };

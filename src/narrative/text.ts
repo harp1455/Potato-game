@@ -1,4 +1,4 @@
-// 대사 안의 {name}(+조사), {partner}(+조사), {weeks} 채우기 (design/gdd/relationships.md 부록 C, C-11)
+// 대사 안의 {name}(+조사), {partner}(+조사), {weeks}, {weeksDone} 채우기 (design/gdd/relationships.md 부록 C, C-11)
 import type { Loose } from '../core/types';
 import { G } from '../core/globals';
 import { STORY } from '../content/index';
@@ -11,6 +11,6 @@ export function fill(s: Loose) {
   const sv: Loose = G.state.save;
   if (!/\{(partner|weeks|name[^}])/.test(s)) return s.replace(/\{name\}/g, sv.name);
   const p = sv.partner && STORY.crew[sv.partner] ? STORY.crew[sv.partner].name : null;
-  const wd = (tune as Loose).weekDays || 5, weeks = sv.partnerSince ? Math.max(1, Math.floor((today() - sv.partnerSince) / wd) + 1) : 1;
-  return fillWith(s, sv.name, p, weeks);
+  const wd = (tune as Loose).weekDays || 5, done = sv.partnerSince ? Math.floor((today() - sv.partnerSince) / wd) : 0;
+  return fillWith(s, sv.name, p, Math.max(1, done + 1), Math.max(1, done));
 }

@@ -37,6 +37,8 @@ import './scenes/growth';
 import './scenes/memories';
 import './scenes/backlog';
 import { startNative } from './platform/native';
+import type { NativeHooks } from './platform/native';
+import { startWebBack } from './platform/web-back';
 import { memUI, openMemories } from './scenes/memories';
 import { openBacklog } from './scenes/backlog';
 import { memCatalog, memClear, memHas, memSetReview, memSize, noteScene } from './save/memories';
@@ -182,7 +184,8 @@ document.addEventListener('freeze', () => { flushSave(); });
 addEventListener('storage', e => otherTabChanged(e.key)); // 다른 탭이 저장을 바꿨다: 슬롯 요약을 다시 읽고, 지금 판의 슬롯이면 이 탭의 저장을 멈춘다
 // Android 앱(Capacitor) 안에서만: 뒤로 가기 버튼, 백그라운드로 갈 때 저장. 브라우저에서는 아무 일도 하지 않는다
 // 시작 화면의 첫 화면에서는 앱을 뒤로 보내고, 그 밖(슬롯 화면, 다른 장면)에서는 Escape 와 같다. 영업 중에 백그라운드로 가면 일시정지
-startNative({ back: () => (G.scene === 'title' && titleShowsName() ? 'leave' : 'key'), press: code => hit.add(code), flush: flushSave, pauseKey: () => (G.scene === 'play' ? 'KeyP' : null) });
+const shell: NativeHooks = { back: () => (G.scene === 'title' && titleShowsName() ? 'leave' : 'key'), press: code => hit.add(code), flush: flushSave, pauseKey: () => (G.scene === 'play' ? 'KeyP' : null) };
+if (!startNative(shell)) startWebBack(shell); // 브라우저: 뒤로 버튼·뒤로 쓸기를 게임 안의 뒤로로 (영업 중이면 일시정지). 시작 화면에서는 그대로 나간다
 reset();
 G.scene = params.get('scene') || 'title';
 lastScene = G.scene;

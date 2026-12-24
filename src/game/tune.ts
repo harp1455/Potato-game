@@ -4,7 +4,8 @@ import type { DayLenTune, UnlockTune } from './calendar';
 import type { GradeAffTune, GradeTune, RatingTune, RiderAffTune } from './rating';
 import type { PriceTune } from './menu';
 import type { OrderTune, PatienceTune, PeakTune, SpawnTune } from './orders';
+import type { CookTune, HelpTune, ShiftTune } from './shift';
 
 /** 규칙이 읽는 조정값 전부. */
-export type Tune = RelTune & DayLenTune & UnlockTune & GradeTune & GradeAffTune & RatingTune & RiderAffTune & PriceTune & OrderTune & PatienceTune & PeakTune & SpawnTune
+export type Tune = RelTune & DayLenTune & UnlockTune & GradeTune & GradeAffTune & RatingTune & RiderAffTune & PriceTune & OrderTune & PatienceTune & PeakTune & SpawnTune & CookTune & HelpTune & ShiftTune
   & { setDiscount: number; deliveryFee: number; riderPayMul: number; weekDays: number; seasonWeek: number; fastFrac: number };

@@ -7,6 +7,7 @@ export * from './calendar';
 export * from './rating';
 export * from './menu';
 export * from './orders';
+export * from './shift';
 export * from './story';
 export * from './difficulty';
 export * from './progression';

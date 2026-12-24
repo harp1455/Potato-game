@@ -8,6 +8,8 @@ import { tune } from './helpers/tune';
 import { fillWith } from '../../src/game/fill';
 
 const cfg = cfgOf();
+/** 6 판까지의 문턱: 5 → 6 이관이 축을 나눌 때 쓴다 (store.ts). */
+const OLD: B.BondCfg = { ...cfg, rel1: B.OLD_CUTS[0], rel2: B.OLD_CUTS[1], rel3: B.OLD_CUTS[2], relR: B.OLD_CUTS[3], relRiderMul: 1 };
 const sum = (b: { trust: number; close: number; heart: number }) => b.trust + b.close + b.heart;
 /** 그 크루의 답 장면 조건 평가 값. */
 const ctxOf = (sv: B.BondSave, owner: string, today: number) => B.condCtx(sv, owner, { today, week: 3, day: 1, rank: 1, ranks: ['trainee', 'crew'] }, cfg);
@@ -217,35 +219,47 @@ describe('약속 (3.6)', () => {
 describe('답 장면 문 (4.4, 크루별 3.4)', () => {
   const T9 = 10;
   it('이야기 9 전, 9 뒤 ansDelay 미만, relR 미만이면 아직 아니다', () => {
-    const sv = ninth('daeheon', cfg.relR, T9, { close: 12, heart: 10, trust: 8 });
+    const sv = ninth('daeheon', B.cutsOf('daeheon', cfg)[3], T9, { close: 12, heart: 10, trust: 12 }); sv.flags.dh_val = true;
     expect(B.ansGate(sv, 'daeheon', ctxOf(sv, 'daeheon', T9 + cfg.ansDelay - 1), cfg)).toBeNull();
     expect(B.ansGate(sv, 'daeheon', ctxOf(sv, 'daeheon', T9 + cfg.ansDelay), cfg)).toBe('open');
-    sv.aff.daeheon = cfg.relR - 1;
+    sv.aff.daeheon = B.cutsOf('daeheon', cfg)[3] - 1;
     expect(B.ansGate(sv, 'daeheon', ctxOf(sv, 'daeheon', T9 + cfg.ansDelay), cfg)).toBeNull();
   });
+  it('이야기 9 뒤의 데이트는 답을 늦추지 않고 앞당긴다: 종류마다 하루, 적어도 하루는 남는다', () => {
+    const sv = ninth('minjun', cfg.relR, T9, { trust: 12, heart: 24 }); sv.flags.mj_reply_kept = true;
+    sv.seenAt.date_minjun_meal = T9 - 2; // 이야기 9 전의 데이트는 세지 않는다
+    expect(B.ansWait(sv, 'minjun', T9, cfg)).toBe(cfg.ansDelay);
+    sv.seenAt.date_minjun_cafe = T9 + 1;
+    expect(B.ansWait(sv, 'minjun', T9, cfg)).toBe(cfg.ansDelay - 1);
+    expect(B.ansGate(sv, 'minjun', ctxOf(sv, 'minjun', T9 + cfg.ansDelay - 1), cfg)).toBe('open');
+    for (const t of ['walk', 'movie', 'drink']) sv.seenAt['date_minjun_' + t] = T9 + 1;
+    expect(B.ansWait(sv, 'minjun', T9, cfg)).toBe(1);
+  });
   it('축이 모자라면 blocked (막힘 조각의 자리)', () => {
-    const sv = ninth('daeheon', cfg.relR, T9, { close: 12, heart: 10, trust: 7 });
+    const sv = ninth('daeheon', cfg.relR, T9, { close: 12, heart: 10, trust: 11 }); sv.flags.dh_val = true;
     expect(B.ansGate(sv, 'daeheon', ctxOf(sv, 'daeheon', 20), cfg)).toBe('blocked');
   });
-  it('성도: 신뢰 18·친밀 10·설렘 5, 서운함 4 면 막힌다', () => {
-    const sv = ninth('seongdo', cfg.relR, T9, { trust: 18, close: 10, heart: 5 });
+  it('성도: 신뢰 26·친밀 10·설렘 8 과 이야기 9 의 답(sd_val), 서운함 4 면 막힌다', () => {
+    const sv = ninth('seongdo', cfg.relR, T9, { trust: 26, close: 10, heart: 8 });
+    expect(B.ansGate(sv, 'seongdo', ctxOf(sv, 'seongdo', 20), cfg)).toBe('blocked');
+    sv.flags.sd_val = true;
     expect(B.ansGate(sv, 'seongdo', ctxOf(sv, 'seongdo', 20), cfg)).toBe('open');
     sv.bond.seongdo.strain = 4;
     expect(B.ansGate(sv, 'seongdo', ctxOf(sv, 'seongdo', 20), cfg)).toBe('blocked');
   });
-  it('민준: 신뢰 10, 설렘 12 와 지킨 약속이 있어야. 설렘이 신뢰보다 훨씬 높아도 열린다', () => {
-    const sv = ninth('minjun', cfg.relR, T9, { trust: 10, close: 0, heart: 16 });
+  it('민준: 신뢰 12, 설렘 24 와 지킨 약속이 있어야. 설렘이 신뢰보다 훨씬 높아도 열린다', () => {
+    const sv = ninth('minjun', cfg.relR, T9, { trust: 12, close: 0, heart: 24 });
     sv.flags.mj_reply_kept = true;
     expect(B.ansGate(sv, 'minjun', ctxOf(sv, 'minjun', 20), cfg)).toBe('open');
     sv.bond.minjun.heart = 240; // 민준은 설렘이 빨리 오른다: 차이가 커도 막지 않는다 (2026-12-13)
     expect(B.ansGate(sv, 'minjun', ctxOf(sv, 'minjun', 20), cfg)).toBe('open');
-    sv.bond.minjun.trust = 9;
+    sv.bond.minjun.trust = 11;
     expect(B.ansGate(sv, 'minjun', ctxOf(sv, 'minjun', 20), cfg)).toBe('blocked');
-    sv.bond.minjun.trust = 10; delete sv.flags.mj_reply_kept;
+    sv.bond.minjun.trust = 12; delete sv.flags.mj_reply_kept;
     expect(B.ansGate(sv, 'minjun', ctxOf(sv, 'minjun', 20), cfg)).toBe('blocked');
   });
   it('태범: 밤일을 캐물은 기억이 있으면 신뢰 22', () => {
-    const sv = ninth('taebeom', cfg.relR, T9, { trust: 16, close: 14, heart: 6 });
+    const sv = ninth('taebeom', cfg.relR, T9, { trust: 16, close: 14, heart: 8 }); sv.flags.tb_val = true;
     expect(B.ansGate(sv, 'taebeom', ctxOf(sv, 'taebeom', 20), cfg)).toBe('open');
     sv.flags.tb_pried = true;
     expect(B.ansGate(sv, 'taebeom', ctxOf(sv, 'taebeom', 20), cfg)).toBe('blocked');
@@ -253,13 +267,13 @@ describe('답 장면 문 (4.4, 크루별 3.4)', () => {
     expect(B.ansGate(sv, 'taebeom', ctxOf(sv, 'taebeom', 20), cfg)).toBe('open');
   });
   it('관철: 아들에게 말한 조각(gwancheol_pre)을 본 뒤', () => {
-    const sv = ninth('gwancheol', cfg.relR, T9, { trust: 10, close: 16, heart: 4 });
+    const sv = ninth('gwancheol', cfg.relR, T9, { trust: 16, close: 40, heart: 10 }); sv.flags.gc_val = true;
     expect(B.ansGate(sv, 'gwancheol', ctxOf(sv, 'gwancheol', 20), cfg)).toBe('blocked');
     sv.seenAt.gwancheol_pre = 15;
     expect(B.ansGate(sv, 'gwancheol', ctxOf(sv, 'gwancheol', 20), cfg)).toBe('open');
   });
   it('다른 크루와 사귀는 중이면 친구판, 보류 뒤 holdDays 가 지나야 다시', () => {
-    const sv = ninth('daeheon', cfg.relR, T9, { close: 12, heart: 10, trust: 8 });
+    const sv = ninth('daeheon', cfg.relR, T9, { close: 12, heart: 10, trust: 12 }); sv.flags.dh_val = true;
     B.setRoute(sv, 'daeheon', 'held', 14, cfg);
     expect(B.ansGate(sv, 'daeheon', ctxOf(sv, 'daeheon', 14 + cfg.holdDays - 1), cfg)).toBeNull();
     expect(B.ansGate(sv, 'daeheon', ctxOf(sv, 'daeheon', 14 + cfg.holdDays), cfg)).toBe('held');
@@ -267,7 +281,7 @@ describe('답 장면 문 (4.4, 크루별 3.4)', () => {
     expect(B.ansGate(sv, 'daeheon', ctxOf(sv, 'daeheon', 21), cfg)).toBe('friend');
   });
   it('이관 저장(seenAt 없이 seen 9)은 날짜 0 으로 친다', () => {
-    const sv = bsaveOf({ daeheon: cfg.relR }); sv.seen.daeheon = 9; Object.assign(sv.bond.daeheon, { close: 12, heart: 10, trust: 8 });
+    const sv = bsaveOf({ daeheon: cfg.relR }); sv.seen.daeheon = 9; Object.assign(sv.bond.daeheon, { close: 12, heart: 10, trust: 12 }); sv.flags.dh_val = true;
     expect(B.ansGate(sv, 'daeheon', ctxOf(sv, 'daeheon', cfg.ansDelay), cfg)).toBe('open');
   });
 });
@@ -339,6 +353,7 @@ describe('반복 줄이기 (3.9)', () => {
 });
 
 describe('5 → 6 이관의 처음 축 (4.3)', () => {
+  const cfg = OLD; // 이관은 그때의 문턱으로 나눈다 (store.ts 의 5 → 6)
   it('축의 합 = aff (정수 몫), aff 0 이면 0', () => {
     for (const c of CREW6) for (const a of [0, 7, cfg.rel2, cfg.rel3, 60, 61.5]) expect(sum(B.migrateBond(c, a, {}, cfg)), `${c} ${a}`).toBe(Math.floor(a));
   });
@@ -402,4 +417,61 @@ describe('대사 치환 {partner}·{weeks} (부록 C)', () => {
     expect(fillWith('{weeks}주째', '감자', null, 3)).toBe('3주째');
     expect(fillWith('{partner}', '감자', null, 1)).toBe('그 사람');
   });
+});
+
+describe('다투는 동안 (22번, 39번)', () => {
+  it('연인의 갈등(rd3)을 보고 화해(rd4) 전이면 다투는 중이다. 화해하면 끝난다', () => {
+    const sv = bsaveOf();
+    B.setRoute(sv, 'seongdo', 'dating', 10, cfg);
+    expect(B.isTense(sv, 'seongdo', cfg)).toBe(false);
+    sv.seenAt.seongdo_rd3 = 20;
+    expect(B.isTense(sv, 'seongdo', cfg)).toBe(true);
+    expect(B.mindKey(sv, 'seongdo', cfg)).toBe('strain');
+    sv.seenAt.seongdo_rd4 = 26;
+    expect(B.isTense(sv, 'seongdo', cfg)).toBe(false);
+    expect(B.mindKey(sv, 'seongdo', cfg)).toBe('dating');
+  });
+  it('사귀지 않아도 서운함이 conflictStrain 이상이면 다투는 중이다', () => {
+    const sv = bsaveOf();
+    sv.bond.taebeom.strain = cfg.conflictStrain - 1; expect(B.isTense(sv, 'taebeom', cfg)).toBe(false);
+    sv.bond.taebeom.strain = cfg.conflictStrain; expect(B.isTense(sv, 'taebeom', cfg)).toBe(true);
+  });
+});
+
+describe('특별한 날의 속마음 칸 (28번)', () => {
+  it('길이 정해진 날이 먼저, 그다음 화해·다툼·첫 입맞춤·이야기 9. 다음 날이면 없다', () => {
+    const sv = bsaveOf(), day = (t: number) => B.mindDayKey(sv, 'minjun', t);
+    expect(day(5)).toBeNull();
+    sv.seenAt.minjun9 = 10; expect([day(10), day(11)]).toEqual(['ninth', null]);
+    B.setRoute(sv, 'minjun', 'held', 13, cfg); expect(day(13)).toBe('hold');
+    B.setRoute(sv, 'minjun', 'dating', 17, cfg); expect([day(17), day(18)]).toEqual(['first', null]);
+    sv.seenAt.minjun_rd6 = 19; expect(day(19)).toBe('touch');
+    sv.seenAt.minjun_rd3 = 25; expect(day(25)).toBe('fight');
+    sv.seenAt.minjun_rd4 = 31; expect(day(31)).toBe('makeup');
+    B.setRoute(sv, 'daeheon', 'friend', 31, cfg); expect(B.mindDayKey(sv, 'daeheon', 31)).toBe('no');
+  });
+});
+
+describe('6 → 7 이관: 문턱이 올라도 자리는 그대로 (10번)', () => {
+  const NEW = B.cutsOf('seongdo', cfg), RID = B.cutsOf('taebeom', cfg);
+  it('라이더의 문턱은 relRiderMul 배다', () => expect(RID).toEqual(NEW.map(n => Math.round(n * cfg.relRiderMul))));
+  it('옛 문턱에 딱 있던 값은 새 문턱에, 그 바로 아래는 새 문턱 아래에 놓인다', () => {
+    for (const cuts of [NEW, RID]) B.OLD_CUTS.forEach((o, i) => {
+      expect(B.rescaleAff(o, cuts), `문턱 ${i}`).toBe(cuts[i]);
+      expect(B.rescaleAff(o - 1, cuts), `문턱 ${i} 아래`).toBeLessThan(cuts[i]);
+    });
+  });
+  it('커지는 값이고, 0 과 음수는 그대로, relR 을 넘은 몫은 그대로 더한다', () => {
+    let last = -1;
+    for (let a = 0; a <= 80; a++) { const n = B.rescaleAff(a, NEW); expect(n).toBeGreaterThanOrEqual(last); last = n; }
+    expect([B.rescaleAff(0, NEW), B.rescaleAff(-4, NEW), B.rescaleAff(B.OLD_CUTS[3] + 7, NEW)]).toEqual([0, -4, NEW[3] + 7]);
+  });
+  it('늘어난 몫은 축의 비율대로 쌓이고 합이 맞는다. 빈 축이면 친밀로', () => {
+    const b = { ...B.blankBond(40), trust: 10, close: 20, heart: 10 };
+    B.growAxes(b, 41);
+    expect([b.trust + b.close + b.heart, b.base]).toEqual([81, 81]);
+    expect([b.trust, b.heart]).toEqual([20, 20]); expect(b.close).toBe(41);
+    const e = B.blankBond(0); B.growAxes(e, 5); expect([e.trust, e.close, e.heart]).toEqual([0, 5, 0]);
+  });
+  it('절친 문턱도 라이더는 relRiderMul 배', () => expect([B.bestAt('minjun', cfg), B.bestAt('daeheon', cfg)]).toEqual([cfg.friendBest, Math.ceil(cfg.friendBest * cfg.relRiderMul)]));
 });

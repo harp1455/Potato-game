@@ -7,7 +7,8 @@ import { H, W } from '../core/env';
 import { ctx } from '../core/screen';
 import { UI, clamp, clear, easeOut, text, uiCard, uiIcon, uiTag, wrap } from '../render/art';
 import { zone } from '../input/input';
-import { uiBtn, uiDialog } from '../render/widgets';
+import { menuText, uiBtn, uiDialog } from '../render/widgets';
+import { Capacitor } from '@capacitor/core';
 import { checkImport, exportSave, failText, importSave, slotList, storageReady, wasRecovered, wipeSave } from '../save/save';
 import type { SlotInfo } from '../save/save';
 import { FS, MOTION } from '../render/tokens';
@@ -56,6 +57,13 @@ function saveFile(name: string, s: string) {
   a.href = url; a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
+/** 그 슬롯의 저장을 파일로 내려받는다. 저장이 없거나 브라우저가 막으면 false. */
+export function downloadSave(slot: number): boolean {
+  const r = exportSave(slot); if (!r.ok) return false;
+  try { saveFile(fileName(slot), r.text); return true; } catch (e) { return false; }
+}
+/** 저장이 브라우저에 있는가: 오래 열지 않으면 브라우저가 지울 수 있다. 앱에서는 아니다. */
+export function browserStorage(): boolean { return !Capacitor.isNativePlatform(); }
 function pickFile(got: (s: string) => void, fail: () => void) {
   const inp = document.createElement('input');
   inp.type = 'file'; inp.accept = '.txt,.gbsave,text/plain';
@@ -67,6 +75,8 @@ function pickFile(got: (s: string) => void, fail: () => void) {
   inp.click();
 }
 function stamp(ms: number) { const d = new Date(ms), p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}`; }
+
+const fileName = (slot: number) => `golden-bun-slot${slot}-${stamp(Date.now())}.gbsave.txt`;
 
 /** 가져올 문자열을 받았다: 검증하고, 슬롯이 차 있으면 확인을 받고, 넣는다. */
 function gotImport(slot: number, s: string) {
@@ -95,7 +105,7 @@ export function slotsAct(id: string, flow: SlotFlow) {
       copyText(d.text).then(() => say('저장 코드를 복사했어요. 메모장에 붙여 넣어 보관해 주세요'), () => say('복사하지 못했어요. 파일로 저장해 주세요', true));
       ui.dlg = null;
     } else if (id === 'dlg_b' && d.kind === 'export' && d.text) {
-      try { saveFile(`golden-bun-slot${d.slot}-${stamp(Date.now())}.gbsave.txt`, d.text); say('저장 파일을 내려받았어요'); } catch (e) { say('파일로 저장하지 못했어요. 코드를 복사해 주세요', true); }
+      try { saveFile(fileName(d.slot), d.text); say('저장 파일을 내려받았어요'); } catch (e) { say('파일로 저장하지 못했어요. 코드를 복사해 주세요', true); }
       ui.dlg = null;
     } else if (id === 'dlg_a' && d.kind === 'import') {
       const slot = d.slot, ask = () => { const s = window.prompt('내보낸 저장 코드를 붙여 넣어 주세요'); if (s) gotImport(slot, s); else ui.dlg = null; };
@@ -120,7 +130,8 @@ export function slotsAct(id: string, flow: SlotFlow) {
 
 // ---- 그리기 -----------------------------------------------------------------------------
 function when(ms: number) { const d = new Date(ms), p = (n: number) => String(n).padStart(2, '0'); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${p(d.getHours())}:${p(d.getMinutes())}`; }
-function progress(s: SlotInfo) { return (s.day || 1) > tune.weekDays ? `${s.week}주차 마감` : `${s.week}주차 ${s.day}일째`; }
+/** 저장이 어디까지 왔는지 한마디. 예: '8주차 3일째' (시작 화면의 이어하기도 쓴다) */
+export function progress(s: SlotInfo) { return (s.day || 1) > tune.weekDays ? `${s.week}주차 마감` : `${s.week}주차 ${s.day}일째`; }
 function closest(s: SlotInfo): string { // 호감도가 가장 높은 크루의 이름. 아직 아무와도 가까워지지 않았으면 ''
   let best = '', top = 0;
   for (const id in (s.aff || {})) if (STORY.crew[id] && s.aff![id] > top) { top = s.aff![id]; best = STORY.crew[id].name; }
@@ -135,14 +146,14 @@ function drawSlot(s: SlotInfo, y: number, on: boolean) {
     text(s.name, x + 28, y + 96, FS.xl, UI.ink, 'left', true);
     text(progress(s), x + w - 28, y + 98, FS.lg, UI.ink, 'right', true);
     const who = closest(s);
-    if (who) uiTag(x + 24, y + 150, `가장 가까운 크루 ${who}`, UI.pinkL, UI.pinkD, { size: FS.xs, h: 36, icon: 'heart' });
+    if (who) uiTag(x + 24, y + 150, `가장 가까운 크루 ${who}`, UI.pinkL, UI.ink, { size: FS.xs, h: 36, icon: 'heart' });
     else text('아직 가까워진 크루가 없어요', x + 28, y + 150, FS.xs, UI.ink2, 'left');
     if (wasRecovered(s.slot)) uiTag(x + w - 24, y + 150, '직전 저장으로 복구됨', UI.cherryL, UI.cherryD, { size: FS.xs, h: 34, align: 'right' });
   } else if (s.state === 'corrupt') {
     text('불러올 수 없는 저장이에요', x + w / 2, y + 100, FS.lg, UI.cherryD, 'center', true);
     text(s.reason === 'newer' ? '더 새로운 버전에서 만든 저장이에요. 게임을 업데이트해 주세요' : '저장이 손상됐어요. 새 게임을 시작하거나 저장을 가져올 수 있어요', x + w / 2, y + 146, FS.xs, UI.ink2);
   } else {
-    text('비어 있음', x + w / 2, y + 100, FS.xl, UI.ink3, 'center', true);
+    text('비어 있음', x + w / 2, y + 100, FS.xl, UI.ink2, 'center', true);
     text('새 게임을 시작하거나 저장을 가져올 수 있어요', x + w / 2, y + 146, FS.xs, UI.ink2);
   }
   if (on) { ctx.fillStyle = UI.brand; ctx.beginPath(); ctx.arc(x + w - 4, y + 4, 18, 0, Math.PI * 2); ctx.fill(); uiIcon('check', x + w - 4, y + 4, 22, UI.ink); }
@@ -186,10 +197,13 @@ export function drawSlots() {
   uiBtn('s_export', 32, y0 + 128, 208, 80, '내보내기', 'ghost', { size: FS.md, disabled: !has });
   uiBtn('s_import', 256, y0 + 128, 208, 80, '가져오기', 'ghost', { size: FS.md });
   uiBtn('s_delete', 480, y0 + 128, 208, 80, '삭제', 'ghost', { size: FS.md, disabled: !any });
-  if (ui.msg) uiTag(360, 1090, ui.msg, ui.bad ? UI.cherryL : UI.mintL, ui.bad ? UI.cherryD : UI.mintD, { size: FS.xs, h: 44, align: 'center' });
-  if (!storageReady()) text('이 브라우저에서는 저장이 꺼져 있어요. 사생활 보호 모드를 끄고 다시 열어 주세요', 360, 1150, FS.xs, UI.cherryD);
-  text('저장은 이 기기에만 남아요. 내보내기로 따로 보관해 둘 수 있어요', 360, 1196, FS.xs, UI.ink2);
-  text('저장은 하루 영업을 마칠 때마다 자동으로 돼요', 360, 1228, FS.xs, UI.ink3);
+  if (ui.msg) uiTag(360, 1072, ui.msg, ui.bad ? UI.cherryL : UI.mintL, ui.bad ? UI.cherryD : UI.ink, { size: FS.xs, h: 44, align: 'center' });
+  if (!storageReady()) menuText('이 브라우저에서는 저장이 꺼져 있어요. 사생활 보호 모드를 끄고 다시 열어 주세요', 360, 1144, FS.xs, UI.cherryD, 'center', true, 680);
+  else { // 저장이 어디에 남고 언제 사라질 수 있는지
+    const web = browserStorage(), notes = ['하루 영업을 마칠 때마다 자동으로 저장돼요', web ? '저장은 이 브라우저에만 남아요. 오래 안 열면 지워질 수 있어요' : '저장은 이 기기에만 남아요', "'내보내기'로 파일을 받아 두면 잃어버려도 다시 이어서 할 수 있어요"];
+    uiCard(32, 1112, 656, 140, { fill: UI.paper2, shadow: false });
+    notes.forEach((l, i) => menuText(l, 360, 1144 + i * 38, FS.xs, i === 1 && web ? UI.ink : UI.ink2, 'center', i === 1 && web, 620));
+  }
   ctx.restore();
   if (ui.dlg) drawDlg(ui.dlg);
 }

@@ -207,6 +207,12 @@ export function staminaAfter(stamina: number, t: { staminaDayCost: number; stami
   return clamp(stamina - (t.staminaDayCost + def.staminaCostAdd) + t.staminaSleep, 1, t.staminaStart);
 }
 
+/** 하루에 쌓이는 근무 점수: 근무 길이의 점수 × 그날 평가의 배율. @example dayWork('S', 'normal', P)  // 15 */
+export function dayWork(grade: string, len: string, data: ProgressionData): number {
+  const k = data.gradeWork[grade];
+  return Math.round(shiftDef(len, data).workPts * (k === undefined ? 1 : k));
+}
+
 /** 근무 길이의 정의. 모르는 이름이면 보통. */
 export function shiftDef(len: string, data: ProgressionData): ShiftDef {
   return data.shift[len as ShiftLen] || data.shift.normal;
@@ -220,7 +226,7 @@ export function blankGrowth(data: ProgressionData, riders: readonly string[], se
     gifts: {}, giftPending: {}, giftWeek: {}, bought: { snackDay: 0, shareWeek: 0, treatWeek: 0 },
     rideCount: Object.fromEntries(riders.map(r => [r, 0])), streak: { partner: '', n: 0 }, review: { fails: 0 },
     inc: { log: [], last: {}, lastCat: {}, count: {}, streak: 0, quiet: 0, queue: [] },
-    today: null, weekly: { focus: null, launch: false, targetSold: 0, riderSwaps: 0 }, goalsDone: {}, lastGoal: null, lastLen: 'normal',
+    today: null, weekly: { focus: null, launch: false, targetSold: 0, riderSwaps: 0, diffDays: {} }, goalsDone: {}, lastGoal: null, lastLen: 'normal',
   };
 }
 

@@ -126,12 +126,12 @@
     ]
   },
   "gate": {
-    "seongdo": "trust>=18,close>=10,heart>=5,strain<4",
-    "minjun": "heart>=12,trust>=10,any(kept:mj_reply,kept:mj_open)",
-    "gwangsik": "trust>=16,close>=10,any(flag:gs_refuse,flag:gs_cant,flag:gs_wait,flag:gs_light,flag:gs_refuse2)",
-    "gwancheol": "close>=16,trust>=10,heart>=4,seen:gwancheol_pre,strain<3",
-    "daeheon": "close>=12,heart>=10,trust>=8,strain<=4",
-    "taebeom": "close>=14,heart>=6,any(trust>=22,!flag:tb_pried),trust>=16"
+    "seongdo": "trust>=26,close>=10,heart>=8,strain<4,flag:sd_val",
+    "minjun": "heart>=24,trust>=12,any(kept:mj_reply,kept:mj_open)",
+    "gwangsik": "trust>=24,close>=10,any(flag:gs_refuse,flag:gs_cant,flag:gs_wait,flag:gs_light,flag:gs_refuse2)",
+    "gwancheol": "close>=40,trust>=16,heart>=10,seen:gwancheol_pre,strain<3,flag:gc_val",
+    "daeheon": "close>=12,heart>=10,trust>=12,strain<4,flag:dh_val",
+    "taebeom": "close>=14,heart>=8,any(trust>=22,!flag:tb_pried),trust>=16,flag:tb_val"
   },
   "firstMover": {
     "seongdo": "me",

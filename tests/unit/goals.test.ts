@@ -1,8 +1,8 @@
 // 오늘의 목표(src/game/goals.ts)와 하루·한 주 마감(src/game/growth.ts): 후보 뽑기, 기준, 달성의 문턱, 보상 (설계 3.7, 인수 기준 30~32).
 import { describe, expect, it } from 'vitest';
-import { eligibleGoals, emptyGoalTally, goalProgress, goalTarget, rewardKind, rollGoals } from '../../src/game/goals';
+import { eligibleGoals, emptyGoalTally, goalProgress, goalReward, goalTarget, rewardKind, rollGoals } from '../../src/game/goals';
 import type { GoalContext } from '../../src/game/goals';
-import { PROMO_FLAG, closeDay, closeWeek } from '../../src/game/growth';
+import { PROMO_FLAG, closeDay, closeWeek, weekHonor } from '../../src/game/growth';
 import type { DayResult } from '../../src/game/growth';
 import { emptyTally, zeroXp } from '../../src/game/progression';
 import { createRng } from '../../src/game/rng';
@@ -136,6 +136,35 @@ describe('하루 마감', () => {
   });
 });
 
+describe('목표 보상 추가 (부점장의 재량, 36번)', () => {
+  const at = P.ranks.findIndex(r => (r.unlock as string[]).includes('goalBoost')), mul = P.unlocks.goalBoost.mul!;
+  it('열리기 전에는 그대로, 열리면 배율만큼: 돈은 100원 단위, 나머지는 올림', () => {
+    for (const g of G.list) {
+      expect(goalReward(g, at - 1, P), g.id).toEqual(g.reward);
+      const r = goalReward(g, at, P);
+      if (g.reward.wallet) { expect(r.wallet).toBe(Math.ceil(g.reward.wallet * mul / 100) * 100); expect(r.wallet! % 100).toBe(0); }
+      if (g.reward.xp) expect(r.xp).toEqual({ ...g.reward.xp, n: Math.ceil(g.reward.xp.n * mul) });
+      if (g.reward.aff) expect(r.aff!.n).toBe(Math.ceil(g.reward.aff.n * mul));
+    }
+  });
+});
+
+describe('어려운 난이도의 칭호 (37번)', () => {
+  const D = GROWTH.difficulty, H = D.weekHonor, avg = H.gradeAvg;
+  it('기준 일수를 그 난이도 이상으로 채우고 평균이 넘으면 그 난이도, 하루나 0.1 이 모자라면 없다', () => {
+    expect(weekHonor({ hard: H.days }, avg, D)).toBe('hard');
+    expect(weekHonor({ hard: H.days - 1, normal: 1 }, avg, D)).toBeNull();
+    expect(weekHonor({ hard: H.days }, avg - 0.1, D)).toBeNull();
+    expect(weekHonor({ normal: H.days }, 4, D)).toBeNull();
+    expect(weekHonor(undefined, 4, D)).toBeNull();
+  });
+  it('섞었으면 낮은 쪽으로 친다. 아주 어려움으로만 채우면 두 칭호를 다 받는다', () => {
+    expect(weekHonor({ hard: 1, expert: H.days - 1 }, avg, D)).toBe('hard');
+    const r = closeWeek(fresh({ weekly: { focus: null, launch: false, targetSold: 0, riderSwaps: 0, diffDays: { expert: H.days } } }), ['A', 'A', 'A', 'A', 'S'], [], GROWTH).report;
+    expect([r.honor, r.flags]).toEqual(['expert', [H.flags.hard, H.flags.expert]]);
+  });
+});
+
 describe('주간 마감', () => {
   const launch = inc('new_menu_week'), weekMods = weekModsFor([launch], mem({ last: { new_menu_week: 6 } }), 6);
   it('주급이 지갑으로 들어오고 급여 기록이 비워진다', () => {
@@ -160,7 +189,11 @@ describe('주간 마감', () => {
   });
   it('주간 상태(중점, 주간 목표, 라이더 바꾸기)는 새 주에 비워진다', () => {
     const r = closeWeek(fresh({ weekly: { focus: 'sales', launch: true, targetSold: 31, riderSwaps: 2 } }), [], weekMods, GROWTH).save;
-    expect(r.weekly).toEqual({ focus: null, launch: false, targetSold: 0, riderSwaps: 0 });
+    expect(r.weekly).toEqual({ focus: null, launch: false, targetSold: 0, riderSwaps: 0, diffDays: {} });
+  });
+  it('난이도별 근무 수가 하루에 하나씩 쌓인다', () => {
+    let s = fresh(); for (const diff of ['normal', 'hard', 'hard'] as const) s = closeDay(s, result({ diff }), 0, GROWTH).save;
+    expect(s.weekly.diffDays).toEqual({ normal: 1, hard: 2 });
   });
   it('체력 흐름은 조정값 그대로다 (월 5 → 금 1)', () => {
     expect([tune.staminaStart, tune.staminaDayCost, tune.staminaSleep]).toEqual([5, 2, 1]);

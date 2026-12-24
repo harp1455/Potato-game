@@ -11,6 +11,7 @@ import { EFFECT_KEYS, INCIDENT_KEYS, MOD_KEYS, NEED_KEYS, STATION_IDS, TIMINGS, 
 import type { GrowthData } from '../../src/game/data';
 import { GOAL_STATS } from '../../src/game/goals';
 import { ROUTES, condRefs, flagMatch, parseCond, type Term } from '../../src/game/cond';
+import { MIND_DAYS } from '../../src/game/bond';
 
 /** 대본의 한 줄: 지문(n), 대사(s + t), 선택(c) 가운데 하나. */
 export interface StoryNode {
@@ -94,13 +95,17 @@ export const DAEHEON_BAN = /됐거든|됐냐|뭐요\?|뭘 봐|귀찮|주제에|�
 /** 대헌 → 태범 호칭은 "형님" (voice-guide.md 1장, 2026-12-04). 낱말 첫머리의 "형" 뒤에 "님"이 없으면 걸린다. 광식이·관철이·성도 형은 그대로라 뺀다. */
 export const DAEHEON_HYUNG = /(?<![가-힣])(?<!(?:광식이?|관철이?|성도) )형(?![님광편식제태사])/;
 /** 연애 길 수위 (C-14): BAN 의 수위 항목에 더한다. 새 장면은 오류. */
-export const ARC_BAN = /키스|입을 맞|입술|안아 들|허리를 감|혀를|벗기|벗었|알몸|침대에 눕|신음|섹스|성관계|잠자리를/;
+export const ARC_BAN = /안아 들|혀를|벗기|벗었|알몸|침대에 눕|신음|섹스|성관계|잠자리를/;
+/** 가벼운 스킨십 낱말 (C-14): 사귄 뒤 첫 포옹·첫 입맞춤 장면(<크루>_rd6)에서만 쓴다 (romance-branches.md 3.0). 다른 장면은 오류. */
+export const TOUCH_BAN = /키스|입을 맞|입 맞추|입맞춤|입술|허리를 감/;
+/** 가벼운 스킨십을 쓸 수 있는 장면. */
+export const TOUCH_SCENE = /_rd6$/;
 /** 태범 🔒 단서 (C-14): 4단계 장면(arc·ens·react)의 모든 화자와 지문. 오류. */
 export const TAEBEOM_BAN = /OFFSHIFT|구독|촬영|채널|성인|영상/;
 /** 장면의 줄 수 기준 (romance-branches.md 3.0): [본줄기 최소, 최대, 선택 최소, 최대]. */
 export const ARC_NEED: Record<string, [number, number, number, number]> = { long: [16, 22, 2, 2], mid: [12, 16, 1, 2], frag: [4, 8, 0, 1], ens: [9, 20, 1, 2], react: [1, 8, 0, 1] };
 /** 크루마다 있어야 하는 연애 길 장면 (C-15). */
-export const ARC_REQUIRED = ['q', 'ans', 'rd1', 'rd2', 'rd3', 'rd4', 'rd5', 'h1', 'f1', 'f2', 'dl1', 'dl2', 'anniv', 'fl1']; // 설계서의 d1~d5 는 rd1~rd5 (일상 장면 id <크루>_d<n> 과 겹치지 않게)
+export const ARC_REQUIRED = ['q', 'ans', 'rd1', 'rd2', 'rd3', 'rd4', 'rd5', 'rd6', 'ts', 'care', 'life', 'h1', 'f1', 'f2', 'dl1', 'dl2', 'anniv', 'fl1']; // 설계서의 d1~d5 는 rd1~rd5 (일상 장면 id <크루>_d<n> 과 겹치지 않게). rd6 = 첫 포옹·입맞춤, ts = 서먹한 출근, care = 지친 날, life = 큰 물건을 산 뒤
 
 /** 말끝이 존댓말인가 (C-9, 단순 규칙: 마지막 어절의 요·니다·세요·죠). */
 export function endsPolite(t: string): boolean {
@@ -170,6 +175,8 @@ export const LOCS = ['crewroom', 'alley', 'hall', 'grill', 'freezer', 'eaves', '
 export const MAX_T = 88, MAX_OPT = 30, MAX_PLACE = 9, MAX_ASK = 48;
 /** 잡담의 글자 수 한도: 질문, 대답, 반응. */
 export const MAX_CHAT_Q = 17, MAX_CHAT_A = 9, MAX_CHAT_RE = 40;
+/** 근무 중 한마디(말풍선 두 줄), 속마음, 주간 평가, 막힌 까닭 귀띔의 글자 수 한도. */
+export const MAX_WORK = 42, MAX_MIND = 34, MAX_WEEKLY = 72, MAX_HINT = 44;
 /** 금칙어: [찾는 것, 까닭]. 걸리면 경고다. */
 export const BAN: [RegExp, string][] = [
   [/맥도날드|버거킹|롯데리아|맘스터치|KFC|빅맥|와퍼|불고기버거|해피밀|쉐이크쉑|서브웨이|스타벅스/, '실제 브랜드/메뉴 이름'],
@@ -189,6 +196,8 @@ type Kind = 'events' | 'daily' | 'before' | 'weekend' | 'dates';
 type Stat = { id?: string; rel: number; max?: number; nodes: number; choices: number; old: boolean; bonus: boolean };
 
 // 처음 쓴 장면들(길이 기준을 정하기 전의 것)은 형식만 본다
+/** 장면의 자리 목록 (slot 은 하나이거나 목록). */
+export function slotsOf(ev: object): string[] { const e = ev as { slot?: unknown }; return Array.isArray(e.slot) ? e.slot.map(String) : e.slot ? [String(e.slot)] : []; }
 const OLD = (id: string) => /^(seongdo|minjun|gwangsik|gwancheol|daeheon|taebeom)[1-4]$/.test(id) || /_d[12]$/.test(id) || /_g[0-2]$/.test(id) || /^date_[a-z]+_(coffee|walk|meal|drink|home)$/.test(id);
 
 /** 대본 전체를 검사한다. */
@@ -271,9 +280,9 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
     if (typeof s !== 'string' || !s.trim()) { errs.push(`${where}: 빈 문장`); return; }
     if (isOld) return;
     if (s.length > max) errs.push(`${where}: ${s.length}자 (최대 ${max}자) "${s.slice(0, 24)}…"`);
-    for (const [re, why] of BAN) { const m = s.match(re); if (m) { const msg = `${where}: ${why} "${m[0]}" → "${s.slice(0, 40)}"`; if (cur.newer && re === BAN[0][0]) errs.push(msg); else ban(msg); } } // 실제 브랜드·메뉴는 4단계 장면(arc·ens·react)에서 오류
+    for (const [re, why] of BAN) { const m = s.match(re); if (m && !(TOUCH_SCENE.test(cur.id) && /^수위/.test(why) && !ARC_BAN.test(s))) { const msg = `${where}: ${why} "${m[0]}" → "${s.slice(0, 40)}"`; if (cur.newer && re === BAN[0][0]) errs.push(msg); else ban(msg); } } // 실제 브랜드·메뉴는 4단계 장면(arc·ens·react)에서 오류
     if (/\{name\}(이|가|을|를|과|와|은|는)(?=[\s,.!?…])/.test(s)) warns.push(`${where}: {name} 뒤 조사를 고정함. {name을} 처럼 붙여 써야 받침에 맞음 "${s.slice(0, 30)}"`);
-    if (/\{(?!name(이|가|을|를|과|와|은|는)?\}|partner(이|가|을|를|과|와|은|는)?\}|weeks\})/.test(s)) errs.push(`${where}: {name} · {partner} · {weeks} 말고 다른 중괄호`);
+    if (/\{(?!name(이|가|을|를|과|와|은|는)?\}|partner(이|가|을|를|과|와|은|는)?\}|weeks\}|weeksDone\})/.test(s)) errs.push(`${where}: {name} · {partner} · {weeks} · {weeksDone} 말고 다른 중괄호`);
     if (/\{partner/.test(s) && !cur.conds.some(w => /partner=(other|me)/.test(w))) errs.push(`${where}: {partner} 를 쓰는데 조건에 partner=other 또는 partner=me 가 없음 (C-11)`);
   }
   function checkNodes(where: string, nodes: StoryNode[] | undefined, isOld: boolean, depth = 0) {
@@ -392,7 +401,7 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
   /** 화자 규칙 (C-8 cast, C-9 말끝, C-10 대헌 금칙, C-14 수위·태범). */
   function voice(w: string, n: StoryNode) {
     const texts = [n.t, n.tb, n.n].filter((x): x is string => typeof x === 'string');
-    if (cur.newer) for (const t of texts) { if (ARC_BAN.test(t)) errs.push(`${w}: 연애 길 수위 (C-14) "${t.slice(0, 30)}"`); if (TAEBEOM_BAN.test(t)) errs.push(`${w}: 태범 정체 단서 (C-14) "${t.slice(0, 30)}"`); }
+    if (cur.newer) for (const t of texts) { if (ARC_BAN.test(t) || (TOUCH_BAN.test(t) && !TOUCH_SCENE.test(cur.id))) errs.push(`${w}: 연애 길 수위 (C-14) "${t.slice(0, 30)}"`); if (TAEBEOM_BAN.test(t)) errs.push(`${w}: 태범 정체 단서 (C-14) "${t.slice(0, 30)}"`); }
     if (!n.s) { talk = null; return; } // 지문·선택지: 주고받기가 끊긴다
     if (cur.cast && !cur.cast.includes(n.s)) errs.push(`${w}: 화자 ${n.s} 가 cast 에 없음 (C-8)`);
     if (n.s === 'daeheon' && typeof n.t === 'string' && DAEHEON_BAN.test(n.t)) (cur.newer ? errs : warns).push(`${w}: 대헌 말투 금칙 (C-10) "${n.t.slice(0, 40)}"`);
@@ -464,20 +473,23 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
     if (!Array.isArray(list)) { errs.push(`${kind}.${c}: 목록이 아님`); continue; }
     for (const [i, e] of list.entries()) {
       const w = `${kind}${c ? '.' + c : ''}.${e.id || i}`, isPending = e.pending !== undefined;
-      cur = { id: e.id || '', kind, crew: c, pending: isPending, conds: e.when ? [String(e.when)] : [], cast: kind === 'ens' && Array.isArray(e.cast) ? (e.cast as string[]) : kind === 'ens' ? CREW : null, newer: true, slot: e.slot as string, onShift: e.onShift === true, tb: hasTaebeom(e) }; cur.present = presentIn(e, c, cur.cast === CREW ? null : cur.cast);
+      cur = { id: e.id || '', kind, crew: c, pending: isPending, conds: e.when ? [String(e.when)] : [], cast: kind === 'ens' && Array.isArray(e.cast) ? (e.cast as string[]) : kind === 'ens' ? CREW : null, newer: true, slot: String(slotsOf(e)[0] || ''), onShift: e.onShift === true, tb: hasTaebeom(e) }; cur.present = presentIn(e, c, cur.cast === CREW ? null : cur.cast);
       if (!e.id) errs.push(`${w}: id 없음`); else if (ids.has(e.id)) errs.push(`${w}: id 중복`); else ids.add(e.id);
       const st = arcStat[c || 'ensemble'] = arcStat[c || 'ensemble'] || { written: 0, pending: 0 };
-      const allowed = ['id', 'slot', 'gate', 'when', 'once', 'gapDays', 'onShift', 'memo', 'card', 'cast', 'castRule', 'owner', 'pending', 'loc', 'place', 'nodes', 'bonus', 'rel', 'max', 'on', 'about', 'tail'];
+      const allowed = ['id', 'slot', 'gate', 'when', 'once', 'gapDays', 'onShift', 'memo', 'card', 'cast', 'castRule', 'soon', 'owner', 'pending', 'loc', 'place', 'nodes', 'bonus', 'rel', 'max', 'on', 'about', 'tail'];
       for (const k of Object.keys(e)) if (!allowed.includes(k)) errs.push(`${w}: 모르는 장면 키 ${k}`);
       if (kind === 'arc' && e.id && !e.id.startsWith(c + '_')) errs.push(`${w}: 연애 길 장면 id 는 ${c}_ 로 시작`);
       if (kind !== 'react') {
-        const slot = String(e.slot || '');
+        const slots = slotsOf(e);
+        if (!slots.length) errs.push(`${w}: slot 없음`);
+        for (const slot of slots) { // 자리가 여럿인 장면(첫 데이트: 약속과 주말)은 자리마다 본다
         if (!(SLOTS.includes(slot) || (/^date:/.test(slot) && S.dateTypes.some(t => 'date:' + t.id === slot)))) errs.push(`${w}: 모르는 slot ${e.slot}`);
         else if (!(kind === 'ens' ? ENS_SLOTS : ARC_SLOTS).includes(slot) && !/^date:/.test(slot) || (kind === 'ens' && /^date:/.test(slot))) errs.push(`${w}: 엔진이 ${kind === 'ens' ? '다인 장면' : '연애 길 장면'}에서 읽지 않는 slot ${slot}`);
         if (kind === 'arc' && !e.once && e.gapDays === undefined && !e.gate && ['before', 'weekend', 'card'].includes(slot)) warns.push(`${w}: once 도 gapDays 도 없이 다시 나오는 연애 길 장면 (반복 노출)`);
         if (kind === 'ens' && !e.once && e.gapDays === undefined) warns.push(`${w}: once 도 gapDays 도 없이 다시 나오는 다인 장면 (반복 노출)`);
         if (e.gate !== undefined && (kind !== 'arc' || !GATES.includes(e.gate as string))) errs.push(`${w}: gate 는 연애 길 장면의 ${GATES.join('/')}`);
         if (slot === 'card') { const cd = e.card as { label?: string } | undefined; if (!cd || typeof cd.label !== 'string' || !cd.label || cd.label.length > MAX_CARD) errs.push(`${w}: card.label (1~${MAX_CARD}자)`); }
+        }
       } else {
         if (!REACT_ON.includes(e.on as string)) errs.push(`${w}: on 은 ${REACT_ON.join('/')}`);
         if (e.about !== undefined && !CREW.includes(e.about as string)) errs.push(`${w}: 모르는 크루 about=${e.about}`);
@@ -494,7 +506,7 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
       if (typeof e.place !== 'string' || !e.place) errs.push(`${w}: place 없음`); else if (e.place.length > MAX_PLACE) errs.push(`${w}: place ${e.place.length}자 (최대 ${MAX_PLACE}자)`);
       const r = checkNodes(w, e.nodes, false);
       if (e.bonus) checkNodes(w + '.bonus', e.bonus, false);
-      const sfx = (e.id || '').replace(/^[a-z]+_/, ''), size = kind === 'ens' ? 'ens' : kind === 'react' ? 'react' : /^(ans|rd[1-5])$/.test(sfx) ? 'long' : /^(h1|f1|f2|pre)$/.test(sfx) ? 'mid' : 'frag';
+      const sfx = (e.id || '').replace(/^[a-z]+_/, ''), size = kind === 'ens' ? 'ens' : kind === 'react' ? 'react' : /^(ans|rd[1-6])$/.test(sfx) ? 'long' : /^(h1|f1|f2|pre|past)$/.test(sfx) ? 'mid' : 'frag';
       const need = ARC_NEED[size];
       if (r.count < need[0] || r.count > need[1]) warns.push(`${w}: 본줄기 ${r.count}줄 (권장 ${need[0]}~${need[1]})`);
       if (r.choices < need[2] || r.choices > need[3]) errs.push(`${w}: 선택 ${r.choices}번 (${need[2]}~${need[3]}번이어야 함)`);
@@ -569,6 +581,33 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
   if (!only) { const three = (S.ensemble || []).filter(e => e.pending === undefined && (e.castRule || (Array.isArray(e.cast) && e.cast.length >= 3))).length; if (three < 8) warns.push(`ensemble: 3인 이상 다인 장면 작성 ${three}개 (목표 8) (C-8)`); }
   // 답 장면 조건 (data/bonds.json gate): 문법과 표시. 표시는 장면이 아직 대기라 경고로
   for (const [c, g] of Object.entries(opts.gates || {})) { cur = { id: c + '_gate', kind: 'gate', crew: c, pending: true, conds: [], cast: null, newer: false }; checkWhen(`bonds.gate.${c}`, g, true); }
+  // 상태에 따라 달라지는 짧은 말 (<크루>-lines.ts): 근무 중 한마디, 라이더의 콜·인사, 속마음, 주간 평가, 막힌 까닭 귀띔
+  const LINE_KEYS = ['base', 'r1', 'r2', 'r3', 'dating', 'tense'], MIND_ROADS = ['held', 'dating', 'friend', 'strain'];
+  const arr = (x: unknown): unknown[] => (Array.isArray(x) ? x : x === undefined || x === null ? [] : [x]);
+  for (const c of CREW) {
+    if (only && c !== only) continue;
+    const cr = S.crew[c] as Record<string, unknown>, rider = !PARTNERS.includes(c);
+    cur = { id: c + '_lines', kind: 'lines', crew: c, pending: false, conds: [], cast: null, newer: true };
+    const line = (w: string, t: unknown, max: number, polite: boolean) => { checkText(w, t, max, false); if (typeof t !== 'string') return; if (ARC_BAN.test(t) || TOUCH_BAN.test(t)) errs.push(`${w}: 수위 (C-14) "${t}"`); if (c === 'daeheon' && DAEHEON_BAN.test(t)) errs.push(`${w}: 대헌 말투 금칙 (C-10) "${t}"`); if (polite && noPoliteSentence(t) && endsBanmal(t) && !(c === 'taebeom' && endsNe(t)) && !/시네[.!~…]*$/.test(t)) errs.push(`${w}: 근무 중 대사는 존댓말 (C-9, C-12) "${t}"`); };
+    const set = (w: string, x: unknown, max: number, polite: boolean) => { // 한 줄 · 목록 · { base, r1, r2, r3, dating, tense }
+      if (typeof x === 'object' && x !== null && !Array.isArray(x)) { for (const [k, v] of Object.entries(x)) { if (!LINE_KEYS.includes(k)) errs.push(`${w}: 모르는 판 ${k} (${LINE_KEYS.join('/')})`); arr(v).forEach((t, i) => line(`${w}.${k}[${i}]`, t, max, polite)); } if (!arr((x as Record<string, unknown>).base).length) errs.push(`${w}: base 가 비었음 (처음부터 쓸 줄)`); return; }
+      arr(x).forEach((t, i) => line(`${w}[${i}]`, t, max, polite));
+    };
+    for (const [k, v] of Object.entries((cr.work || {}) as Record<string, unknown>)) set(`${c}.work.${k}`, v, MAX_WORK, true);
+    if (rider) { set(`${c}.call`, cr.call, MAX_WORK, true); for (const [k, v] of Object.entries((cr.helloR || {}) as Record<string, unknown>)) { if (!['dating', 'tense'].includes(k)) errs.push(`${c}.helloR: 모르는 판 ${k}`); set(`${c}.helloR.${k}`, v, MAX_T, true); } }
+    arr(cr.mind).forEach((x, i) => arr(x).forEach((t, k) => line(`${c}.mind[${i}][${k}]`, t, MAX_MIND, false)));
+    for (const [k, v] of Object.entries((cr.mindR || {}) as Record<string, unknown>)) { if (!MIND_ROADS.includes(k)) errs.push(`${c}.mindR: 모르는 판 ${k}`); arr(v).forEach((t, i) => line(`${c}.mindR.${k}[${i}]`, t, MAX_MIND, false)); }
+    for (const [k, v] of Object.entries((cr.mindDay || {}) as Record<string, unknown>)) { if (!(MIND_DAYS as readonly string[]).includes(k)) errs.push(`${c}.mindDay: 모르는 날 ${k} (${MIND_DAYS.join('/')})`); arr(v).forEach((t, i) => line(`${c}.mindDay.${k}[${i}]`, t, MAX_MIND, false)); }
+    for (const [i, x] of arr(cr.weekly).entries()) arr(x).forEach((t, k) => line(`${c}.weekly[${i}][${k}]`, t, MAX_WEEKLY, false));
+    for (const [k, v] of Object.entries((cr.weeklyR || {}) as Record<string, unknown>)) arr(v).forEach((t, i) => line(`${c}.weeklyR.${k}[${i}]`, t, MAX_WEEKLY, false));
+    const hints = ((S as { arcUi?: { gateHint?: Record<string, { when?: string; t?: string }[]> } }).arcUi?.gateHint || {})[c] || [];
+    hints.forEach((h, i) => { checkText(`arcUi.gateHint.${c}[${i}]`, h.t, MAX_HINT, false); if (h.when !== undefined) checkWhen(`arcUi.gateHint.${c}[${i}].when`, h.when, true); });
+    if (hints.length && hints[hints.length - 1].when !== undefined) errs.push(`arcUi.gateHint.${c}: 마지막 귀띔에는 when 이 없어야 함 (어느 까닭에도 한 줄은 나오게)`);
+    // 개수 (24번, 10번): 부족하면 경고, --final 이면 오류
+    if (arr(cr.mind).some(x => arr(x).length < 3)) missArc.push(`${c}: 단계 속마음이 단계마다 3줄 미만`);
+    if (MIND_DAYS.some(k => !arr((cr.mindDay as Record<string, unknown> | undefined)?.[k]).length)) missArc.push(`${c}: 특별한 날 속마음(mindDay)이 비어 있는 날이 있음`);
+    if (!hints.length) missArc.push(`${c}: 막힌 까닭 귀띔(arcUi.gateHint) 없음`);
+  }
   const setHas = (f: string) => (f.includes('*') ? [...flagsSet].some(x => flagMatch(f, x)) : flagsSet.has(f));
   for (const [w, f] of softFlags) if (!setHas(f)) warns.push(`${w}: 아직 아무도 세우지 않는 표시 ${f} (작성 대기 장면이 세울 것)`);
   for (const [w, f] of flagsUsed) if (!setHas(f)) errs.push(`${w}: 쓰이지만 어디서도 세우지 않는 표시 ${f}`);
@@ -660,6 +699,7 @@ export function engineFlags(data: GrowthData, crewIds: readonly string[]): strin
       if (st) { if (st.first) add(st.first); if (st.then) add(st.then); }
     }
   }
+  for (const f of Object.values(data.difficulty.weekHonor.flags)) add(f); // 어려운 난이도의 칭호
   add(data.shop.treat.flag); add(data.shop.nestEgg.flagCount);
   for (const sv of data.shop.savings) add(sv.flag);
   for (const c of crewIds) { add(`gift_fav_${c}`); add(`treated_by_${c}`); }
@@ -735,6 +775,8 @@ export function validateGrowthData(data: GrowthData, c: GrowthCheck): Report {
   }
   if (P.promotionBonus.length !== P.ranks.length) errs.push('progression.promotionBonus: 직급 수와 같아야 함');
   for (const g of ['D', 'C', 'B', 'A', 'S']) { if (!num(P.gradePoints[g])) errs.push(`progression.gradePoints: ${g} 없음`); if (!num(P.pay.gradeBonus[g])) errs.push(`progression.pay.gradeBonus: ${g} 없음`); }
+  ['D', 'C', 'B', 'A', 'S'].forEach((g, i, all) => { const k = P.gradeWork[g]; if (!num(k) || k <= 0 || (i > 0 && k <= P.gradeWork[all[i - 1]])) errs.push(`progression.gradeWork: ${g} 는 0 보다 크고 아래 등급보다 커야 함`); });
+  inRange('progression.unlocks.goalBoost.mul', P.unlocks.goalBoost.mul, 1, 3);
   inRange('progression.pay.tipShare', P.pay.tipShare, 0, 1); inRange('progression.pay.startWallet', P.pay.startWallet, 0, 1e7); inRange('progression.pay.overflowXpPer', P.pay.overflowXpPer, 1, 1e6);
   for (const k of ['normal', 'short'] as const) { const L = P.shift[k]; if (!L) { errs.push(`progression.shift: ${k} 없음`); continue; } named(`progression.shift.${k}`, L); inRange(`progression.shift.${k}.lenMul`, L.lenMul, 0.3, 1); inRange(`progression.shift.${k}.hours`, L.hours, 1, 12); inRange(`progression.shift.${k}.workPts`, L.workPts, 1, 100); if (L.xpMul !== undefined) inRange(`progression.shift.${k}.xpMul`, L.xpMul, 0.5, 2); }
   if (P.shift.normal && P.shift.normal.lenMul !== 1) errs.push('progression.shift.normal.lenMul: 보통 근무는 1 이어야 함 (기존 영업 시간 그대로)');
@@ -774,6 +816,11 @@ export function validateGrowthData(data: GrowthData, c: GrowthCheck): Report {
     for (const k of ['complexMul', 'deliveryMul', 'customMul', 'coneSpeedMul', 'wageMul', 'xpMul'] as const) inRange(`difficulty.levels.${id}.${k}`, L[k], 1, 2);
     inRange(`difficulty.levels.${id}.gradeShift`, L.gradeShift, 0, 6);
   }
+  const H = D.weekHonor, honorFlags = Object.values(H.flags);
+  inRange('difficulty.weekHonor.days', H.days, 1, c.weekDays, true); inRange('difficulty.weekHonor.gradeAvg', H.gradeAvg, 0, 4);
+  for (const id of Object.keys(H.flags)) if (!(D.order as readonly string[]).includes(id) || id === D.default) errs.push(`difficulty.weekHonor.flags: ${id} 는 기본이 아닌 난이도여야 함`);
+  for (const f of honorFlags) if (!Object.values(SH.cosmetics).some(l => l.some(x => x.needFlag === f))) errs.push(`difficulty.weekHonor.flags: ${f} 로 얻는 꾸미기가 data/shop.json 에 없음`);
+  for (const x of Object.values(SH.cosmetics).flat()) if (x.needFlag && (!honorFlags.includes(x.needFlag) || x.price !== 0 || !x.desc)) errs.push(`shop.${x.id}: 표시로 얻는 꾸미기는 값이 0 이고, 얻는 법(desc)과 난이도의 표시가 있어야 함`);
   const N = D.levels[D.default];
   if (N && (['spawnMul', 'patienceMul', 'complexMul', 'deliveryMul', 'customMul', 'coneSpeedMul', 'wageMul', 'xpMul'] as const).some(k => N[k] !== 1) || (N && N.gradeShift !== 0)) errs.push('difficulty: 기본 난이도는 모든 배율이 1, 문턱 변화가 0 이어야 함 (지금의 영업 그대로)');
   for (const k of [...D.complexKeys, ...Object.keys(D.gradeCap), ...Object.keys(D.chanceCap)]) if (!c.configKeys.includes(k)) errs.push(`difficulty: data/config.json 에 없는 키 ${k}`);

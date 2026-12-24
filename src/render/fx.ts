@@ -3,7 +3,7 @@ import { tune } from '../config';
 import type { Loose } from '../core/types';
 import { H, W } from '../core/env';
 import { ctx, view } from '../core/screen';
-import { C, UI, clamp, darkA, easeBack, easeInOut, easeOut, lerp, luma, rgbA, setFont, shade, text } from './art';
+import { C, UI, clamp, darkA, easeBack, easeInOut, easeOut, lerp, luma, rgbA, setFont, shade, text, uiIcon } from './art';
 import { drawCoin, drawHeart, drawItem, drawStar } from './figures';
 import { press } from '../input/input';
 import { calmFx } from '../settings/index';
@@ -49,8 +49,9 @@ const blink: Loose = { c: null, t: 0, dur: 0 };
 export function flash(color = UI.white, dur = 0.15) { if (calmFx()) return; blink.c = color; blink.t = 0; blink.dur = dur; }
 // banner(text, sub, color, dur, y): 화면 가운데를 지나가는 띠 알림. 어느 장면에서나 맨 위에 그려진다. sub 는 작은 둘째 줄(없어도 된다). dur 기본 1.4초. y = 띠의 위 끝(기본 566: 화면 가운데. 얼굴을 가리면 안 될 때만 옮긴다)
 // h = 띠의 높이(기본 148). 낮은 띠(예: 88)는 글자도 그만큼 작아진다: 영업 화면에서 손님 얼굴을 가리지 않게 카운터 줄에만 띄울 때 쓴다
-const ribbon: Loose = { text: null, sub: '', c: null, t: 0, dur: 0, y: 566, h: 148 };
-export function banner(txt: Loose, sub = '', color = UI.cherry, dur = 1.4, y = 566, h = 148) { ribbon.text = txt; ribbon.sub = sub || ''; ribbon.c = color; ribbon.t = 0; ribbon.dur = dur; ribbon.y = y; ribbon.h = h; }
+// icon = 글자 왼쪽의 표식(uiIcon 이름, 없어도 된다)
+const ribbon: Loose = { text: null, sub: '', c: null, t: 0, dur: 0, y: 566, h: 148, icon: null };
+export function banner(txt: Loose, sub = '', color = UI.cherry, dur = 1.4, y = 566, h = 148, icon: string | null = null) { ribbon.text = txt; ribbon.sub = sub || ''; ribbon.c = color; ribbon.t = 0; ribbon.dur = dur; ribbon.y = y; ribbon.h = h; ribbon.icon = icon; }
 // 장면 전환은 한 가지다: 남색 가림막이 화면 전체(무대 밖 띠까지)를 덮었다가 걷힌다 (tune.fadeTime). 대화 중 장소가 바뀔 때도 같다(조금 짧게).
 // 팝업처럼 뜨는 화면(일시정지, 설정)은 가림막 없이 그 화면의 창이 제자리에서 뜬다. 창의 움직임은 widgets.ts 의 popIn 이 맡는다.
 const POP_SCENES: Record<string, boolean> = { pause: true, settings: true };
@@ -136,7 +137,7 @@ function cover(c: Loose) { ctx.fillStyle = c; ctx.fillRect(view.x0, view.y0, vie
 export function drawOverlay() { // 장면과 입자 위: 번쩍, 띠 알림, 장면 전환 (흔들리지 않는다)
   if (blink.c) { ctx.globalAlpha = 0.5 * Math.pow(1 - blink.t / blink.dur, 1.5); cover(blink.c); ctx.globalAlpha = 1; }
   if (ribbon.text) {
-    const t = ribbon.t, out = ribbon.dur - t, h = ribbon.h, hk = h / 148, y = ribbon.y, light = luma(ribbon.c) > 0.68, fg = light ? UI.ink : UI.white;
+    const t = ribbon.t, out = ribbon.dur - t, h = ribbon.h, hk = h / 148, y = ribbon.y, light = luma(ribbon.c) > 0.6 /* 노랑과 분홍 위에는 남색 글자 */, fg = light ? UI.ink : UI.white;
     const open = easeOut(t / MOTION.base) * easeOut(out / MOTION.fast), hh = h * open; // 띠가 세로로 열렸다 닫힌다
     const slide = (1 - easeOut((t - 0.05) / MOTION.pop)) * -90 + (1 - easeOut(out / MOTION.base)) * 120; // 글자는 왼쪽에서 들어와 오른쪽으로 나간다
     const bx = view.x0, bw = view.x1 - view.x0; // 띠는 화면 끝까지
@@ -144,8 +145,10 @@ export function drawOverlay() { // 장면과 입자 위: 번쩍, 띠 알림, 장
     ctx.fillStyle = ribbon.c; ctx.fillRect(bx, y + h / 2 - hh / 2, bw, hh);
     ctx.save(); ctx.beginPath(); ctx.rect(0, y + h / 2 - hh / 2, W, hh); ctx.clip();
     ctx.globalAlpha = clamp((t - 0.05) / MOTION.base, 0, 1) * clamp(out / MOTION.fast, 0, 1);
-    let size = Math.round(60 * Math.max(0.7, hk)); setFont(size, true); const tw = ctx.measureText(ribbon.text).width; if (tw > W - 72) size = Math.max(30, Math.floor(size * (W - 72) / tw));
-    text(ribbon.text, 360 + slide, y + (ribbon.sub ? 56 : 76) * hk, size, fg, 'center', true);
+    let size = Math.round(60 * Math.max(0.7, hk)); setFont(size, true); const tw = ctx.measureText(ribbon.text).width, room = W - 72 - (ribbon.icon ? size * 1.1 : 0); if (tw > room) size = Math.max(30, Math.floor(size * room / tw));
+    const ry = y + (ribbon.sub ? 56 : 76) * hk, is = ribbon.icon ? size * 0.8 : 0, ig = is ? size * 0.3 : 0;
+    text(ribbon.text, 360 + slide + (is + ig) / 2, ry, size, fg, 'center', true);
+    if (is) uiIcon(ribbon.icon, 360 + slide - ctx.measureText(ribbon.text).width / 2 - ig / 2, ry, is, fg);
     if (ribbon.sub) text(ribbon.sub, 360 + slide * 1.5, y + 112 * hk, FS.md, light ? UI.ink : UI.white, 'center');
     ctx.restore(); ctx.globalAlpha = 1;
   }
