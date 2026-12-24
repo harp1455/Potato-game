@@ -99,7 +99,7 @@ STORY.before.gwancheol.push(
       { t: '이름으로 불러 주세요.', aff: 2, then: [
         { s: 'gwancheol', t: '{name} 씨. 네, 외웠어요. 저는 관철 씨든 형이든 편한 대로 불러요.', f: 'smile' } ] },
       { t: '신입도 괜찮아요. 아직 신입이라.', aff: 1, then: [
-        { s: 'gwancheol', t: '그럼 딱 한 달만 신입이라고 할게요. 한 달 지나면 이름으로 부를 거예요.', f: 'smile' } ] },
+        { s: 'gwancheol', t: '그럼 바쁠 때만 신입이라고 할게요. 평소엔 이름으로 부를 거예요, {name} 씨.', f: 'smile' } ] },
     ] },
     { s: 'gwancheol', t: '가요. 오늘 점심은 줄이 좀 길 거예요.', f: 'smile' },
   ] },
@@ -202,7 +202,7 @@ STORY.before.gwancheol.push(
 // 주말 약속: 호감 단계부터
 STORY.weekend.gwancheol.push(
   { id: 'gwancheol_w1', loc: 'park', place: '재래시장', ask: '일요일 오전에 시장 가는데, 같이 갈래요? 국수는 제가 살게요.', nodes: [
-    { n: '일요일 오전, 재래시장 입구. 관철이 바퀴 달린 장바구니를 끌고 서 있다. 남색 니트에 운동화다.' },
+    { n: '일요일 오전, 재래시장 입구. 관철이 바퀴 달린 장바구니를 끌고 서 있다.' },
     { s: 'gwancheol', t: '왔어요? 시장은 오전에 와야 돼요. 오후엔 좋은 게 다 빠져요.', f: 'smile' },
     { n: '관철이 들어서자 가게마다 인사가 날아온다. 생선가게 사장님이 소리친다. "오늘은 아들 말고 누구랑 왔대!"' },
     { s: 'gwancheol', t: '아, 그게… 같이 일하는 분이에요. 고등어 두 마리만 주세요.', f: 'flustered' },
@@ -284,8 +284,10 @@ STORY.dates.gwancheol.night = { loc: 'rooftop', place: '빌라 옥상', ask: '�
       { s: 'gwancheol', t: '이상하다. 창문 셀 때는 부럽기만 했는데, 막상 되니까 떨려요.', f: 'shy' } ] },
   ] },
   { n: '타워 불빛이 초록에서 파랑으로 바뀐다. 관철은 그쪽을 보고 있지 않다.' },
-  { s: 'gwancheol', t: '내려가면 아들이 누가 왔었냐고 물을 텐데. 뭐라고 할지 아직 못 정했어요.', f: 'shy' },
-  { s: 'gwancheol', t: '정할 때까지만 조금 더 있다 가요. 금방은 못 정할 것 같지만.', f: 'smile' },
+  { s: 'gwancheol', t: '내려가면 아들이 누가 왔었냐고 물을 텐데. 뭐라고 할지 아직 못 정했어요.', f: 'shy', alt: [
+    { when: 'seen:gwancheol_pre', t: '아들이 또 물어볼 거예요. 오늘은 뭐 했냐고. 창문 안 셌다고 할래요.', f: 'smile' } ] },
+  { s: 'gwancheol', t: '정할 때까지만 조금 더 있다 가요. 금방은 못 정할 것 같지만.', f: 'smile', alt: [
+    { when: 'seen:gwancheol_pre', t: '조금만 더 있다 가요. 급할 거 없잖아요.' } ] },
 ] };
 STORY.dates.gwancheol.cinema = { loc: 'cinema', place: '심야 영화관', ask: '심야 영화 볼래요? 극장은 십 년 만이라, 좀 데려가 줘요.', nodes: [
   { n: '심야 영화관. 관객은 여섯 명쯤. 관철이 제일 큰 팝콘을 사서 {name} 쪽으로 기울여 들고 있다.' },

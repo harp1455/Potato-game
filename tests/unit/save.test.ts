@@ -36,7 +36,7 @@ class MemStorage implements StorageLike {
 function blank(name: string): SaveData {
   const zero = () => Object.fromEntries(CREW.map(k => [k, 0]));
   return { v: SCHEMA_V, name: name || '신입', week: 1, day: 1, aff: zero(), count: zero(), seen: zero(), dates: {}, flags: {}, grades: [],
-    sales: 0, total: 0, stamina: STAMINA_START, daily: {}, before: {}, weekend: {}, ...blankGrowth(PROGRESSION, RIDERS, SEED), ...blankBondSave(zero(), BOND_CFG) };
+    sales: 0, total: 0, stamina: STAMINA_START, closing: null, daily: {}, before: {}, weekend: {}, ...blankGrowth(PROGRESSION, RIDERS, SEED), ...blankBondSave(zero(), BOND_CFG) };
 }
 /** v4 가 쓰던 모양의 저장 (성장 필드가 없다). */
 function v4Save(name = '감자', week = 3, day = 2): Record<string, unknown> {
@@ -75,6 +75,15 @@ describe('왕복', () => {
     expect(env).toMatchObject({ v: SCHEMA_V, slot: 2, data: s });
     expect(env.savedAt).toBeGreaterThan(T0);
     expect(env.checksum).toBe(checksumOf(env.v, env.slot, env.savedAt, env.data));
+  });
+  it('정산까지 저장한 하루(closing)도 그대로 읽고, 모양이 틀리면 거른다', () => {
+    const { store } = setup(), s = played(), closing = { day: 12, partner: 'seongdo', rider: 'daeheon', grade: 'A', len: 'normal' as const, request: { id: 'seongdo', type: 'coffee' } };
+    s.closing = closing;
+    expect(store.write(1, s)).toMatchObject({ ok: true });
+    const r = store.read(1);
+    expect(r.status === 'ok' && r.data.closing).toEqual(closing);
+    for (const bad of [{ ...closing, partner: 'nobody' }, { ...closing, len: 'long' }, { ...closing, day: '12' }, { ...closing, request: { id: 'x', type: 'coffee' } }, 'oops'])
+      expect(store.write(1, { ...s, closing: bad as never })).toMatchObject({ ok: false, reason: 'invalid' });
   });
   it('빈 슬롯은 empty', () => {
     expect(setup().store.read(1)).toEqual({ status: 'empty' });

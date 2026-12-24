@@ -17,6 +17,8 @@ import { afterActs, afterScene, lockedStory, startBefore, startCard, startDate, 
 import { CREW_SKILLS, GU, SHOP, absentToday, beginShift, fmt, incDef, pp, todayRider } from '../shop/growth';
 import { specialtyCharges, teamworkLevel } from '../game/crewskills';
 import { castOf } from '../game/incidents';
+import { gainAff } from '../game/bond';
+import { bondCfg, bsave } from '../relationship/bonds';
 import { totalDay } from '../shop/calendar';
 import { openMe, openShop } from './growth';
 import { btn, drawChibi, drawPortrait, enter, enterEnd, header, relLabel, stagger, staminaRow, uiBtn, uiRow } from '../render/widgets';
@@ -46,7 +48,7 @@ scenes.pick = {
     if (id === 'shop') { openShop('pick'); return; }
     const k = PARTNERS[Number(id[1])], sv = G.state.save;
     if (!k || id[0] !== 'p' || k === absentToday()) return;
-    if (sv.flags.share_day === totalDay(sv)) sv.aff[k] += (SHOP.snacks.items.find(x => x.aff) || { aff: { n: 0 } }).aff!.n; // 출근 전에 돌린 간식: 오늘의 파트너도 받는다
+    if (sv.flags.share_day === totalDay(sv)) gainAff(bsave(), k, (SHOP.snacks.items.find(x => x.aff) || { aff: { n: 0 } }).aff!.n, 'snack', bondCfg()); // 출근 전에 돌린 간식: 오늘의 파트너도 받는다
     delete sv.flags.share_day;
     const xp = beginShift(k); // 브리핑 사건의 결과를 입힌다 (설계 3.5)
     startDay(k, xp); sfx.choice(); startBefore(k);

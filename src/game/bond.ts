@@ -307,10 +307,10 @@ export function makePromise(sv: BondSave, p: { id: string; crew: string; keep: s
   while (sv.promises.length > cfg.promiseMax) sv.promises.shift();
 }
 
-/** 약속을 지키는 행동인가. kind 는 pick / after / date / weekend. */
+/** 약속을 지키는 행동인가. kind 는 pick / after / date / weekend. 퇴근 후 약속(date)도 마감 후에 그 크루를 고른 것이라 after 를 지킨다 (3.6). */
 export function keepMatches(keep: string, kind: string, crew: string, type?: string): boolean {
   const [k, c, t] = keep.split(':');
-  return k === kind && c === crew && (!t || t === type);
+  return (k === kind || (k === 'after' && kind === 'date')) && c === crew && (!t || t === type);
 }
 
 /** 행동 하나로 지켜진 약속들. 지키면 신뢰 promiseKeepTrust (aff 도), 표시 <id>_kept. */
@@ -410,6 +410,13 @@ export function mindKey(sv: BondSave, crew: string, cfg: BondCfg): 'strain' | 'h
   const b = sv.bond[crew], r = sv.route[crew] || 'none';
   if (b && b.strain >= cfg.strainMind) return 'strain';
   return r === 'none' ? null : r;
+}
+
+/** 주간 평가 판 (E-14): 서운함 ≥ strainEmoji 이면 strain, 사귀는 중·친구면 그 길. 그 밖에는 null (단계 한 줄). */
+export function weeklyKey(sv: BondSave, crew: string, cfg: BondCfg): 'strain' | 'dating' | 'friend' | null {
+  const b = sv.bond[crew], r = sv.route[crew] || 'none';
+  if (b && b.strain >= cfg.strainEmoji) return 'strain';
+  return r === 'dating' || r === 'friend' ? r : null;
 }
 
 /** 가장 많이 오른 축 (마감 후 한 줄). 아무것도 안 올랐으면 null. */

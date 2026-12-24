@@ -192,7 +192,7 @@ export function kindOf(id: string): Kind | null {
   return null;
 }
 
-/** 호감도가 엔진 바깥(근무 평가, 잡담, 사건, 간식)에서 오른 몫을 축으로: 라이더는 같이 뛴 신뢰, 파트너는 같이 근무한 친밀, 나머지는 대화. */
+/** 근무에서 오른 호감도(평가, 배달, 목표)를 축으로 (정산 때 부른다): 라이더는 같이 뛴 신뢰, 파트너는 같이 근무한 친밀, 나머지는 대화. */
 export function syncDay(partner: string | null, rider: string | null): void {
   const sv = bsave(), cfg = bondCfg();
   B.syncAll(sv, c => (c === rider ? 'ride' : c === partner ? 'work' : 'talk'), cfg);
@@ -218,6 +218,12 @@ export function keepPromises(kind: string, crew: string, type?: string): string[
 export function mindOf(crew: string): string {
   const cr = STORY.crew[crew], k = B.mindKey(bsave(), crew, bondCfg());
   return (k && cr.mindR && cr.mindR[k]) || cr.mind[relIdx(G.state.save.aff[crew])];
+}
+
+/** 주간 평가 한 줄과 얼굴: 길·서운함 판이 있으면 그것, 없으면 단계 한 줄. 서운한 주에는 웃지 않는다. */
+export function weeklyOf(crew: string): { text: string; face: string } {
+  const cr = STORY.crew[crew], k = B.weeklyKey(bsave(), crew, bondCfg());
+  return { text: (k && cr.weeklyR && cr.weeklyR[k]) || cr.weekly[relIdx(G.state.save.aff[crew])], face: k === 'strain' ? 'neutral' : 'smile' };
 }
 
 /** 관계 표시 옆 꼬리표 (사귀는 중, 친구, 절친, 서운함, 대답 대기). 없으면 null. */

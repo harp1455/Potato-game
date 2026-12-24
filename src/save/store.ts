@@ -309,6 +309,12 @@ export function createSaveStore(opt: StoreOptions) {
       for (const id in m) if (!fin(m[id])) return `${k}.${id}`;
     }
     if (!Array.isArray(s.grades) || s.grades.some(g => typeof g !== 'string')) return 'grades';
+    const c = s.closing, crew = (x: unknown) => x === null || crewIds.includes(x as string); // 정산은 끝났고 퇴근 후가 남은 날
+    if (c !== null && c !== undefined) {
+      if (!isObj(c) || !Number.isInteger(c.day) || typeof c.grade !== 'string' || !SHIFTS.includes(c.len as string) || !crew(c.partner) || !crew(c.rider)) return 'closing';
+      const q = c.request;
+      if (q !== undefined && q !== null && !(isObj(q) && crewIds.includes(q.id as string) && typeof q.type === 'string')) return 'closing.request';
+    }
     for (const k of ['sales', 'total', 'stamina']) if (!fin(s[k])) return k;
     return validateGrowth(s);
   }

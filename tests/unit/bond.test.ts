@@ -191,6 +191,10 @@ describe('약속 (3.6)', () => {
     expect(B.keepMatches('date:seongdo:walk', 'date', 'seongdo', 'walk')).toBe(true);
     expect(B.keepMatches('date:seongdo:walk', 'date', 'seongdo', 'meal')).toBe(false);
     expect(B.keepMatches('date:seongdo', 'date', 'seongdo', 'meal')).toBe(true);
+    expect(B.keepMatches('after:seongdo', 'date', 'seongdo', 'coffee')).toBe(true); // 퇴근 후 약속도 마감 후에 고른 것
+    expect(B.keepMatches('after:seongdo', 'date', 'minjun', 'coffee')).toBe(false);
+    expect(B.keepMatches('after:seongdo', 'weekend', 'seongdo')).toBe(false);
+    expect(B.keepMatches('date:seongdo', 'after', 'seongdo')).toBe(false);
   });
   it('기한 당일은 아직, 다음 날 어긴 것: 서운함 +1, 표시 <id>_broken, 호감도는 안 깎인다', () => {
     const sv = bsaveOf({ seongdo: 30 });
@@ -302,6 +306,15 @@ describe('갈등·기념일 문, 이모지, 속마음', () => {
     expect(B.mindKey(sv, 'minjun', cfg)).toBeNull();
     sv.route.minjun = 'held'; expect(B.mindKey(sv, 'minjun', cfg)).toBe('held');
     sv.bond.minjun.strain = cfg.strainMind; expect(B.mindKey(sv, 'minjun', cfg)).toBe('strain');
+  });
+  it('주간 평가 판 (E-14): 서운함 strainEmoji 부터 strain, 사귐·친구는 길, 그 밖에는 단계', () => {
+    const sv = bsaveOf();
+    expect(B.weeklyKey(sv, 'minjun', cfg)).toBeNull();
+    sv.route.minjun = 'held'; expect(B.weeklyKey(sv, 'minjun', cfg)).toBeNull();
+    sv.route.minjun = 'friend'; expect(B.weeklyKey(sv, 'minjun', cfg)).toBe('friend');
+    sv.route.minjun = 'dating'; expect(B.weeklyKey(sv, 'minjun', cfg)).toBe('dating');
+    sv.bond.minjun.strain = cfg.strainEmoji - 1; expect(B.weeklyKey(sv, 'minjun', cfg)).toBe('dating');
+    sv.bond.minjun.strain = cfg.strainEmoji; expect(B.weeklyKey(sv, 'minjun', cfg)).toBe('strain');
   });
   it('가장 많이 오른 축 (같으면 앞의 축)', () => {
     expect(B.topAxis([1, 2, 0])).toBe('close');

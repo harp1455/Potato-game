@@ -195,19 +195,19 @@ STORY.arc.seongdo.push(
   { id: 'seongdo_rd4', slot: 'after', when: 'route=dating,seen:seongdo_rd3', once: true, loc: 'crewroom', place: '크루룸', nodes: [
     { n: '마감 후 크루룸. 성도가 탁자 위에 새 공책을 올려놓는다. 표지에 네임펜으로 "약속 일지".' },
     { n: '성도 눈 밑이 거뭇하다. 머리는 감고 왔는데 물기가 덜 말랐다.' },
-    { s: 'seongdo', t: '어제 집 가서 한숨도 못 잤어. 대신 이거 만들었어.', f: 'neutral' },
+    { s: 'seongdo', t: '요 며칠 잠을 설쳤어. 대신 이거 만들었어.', f: 'neutral' },
     { n: '첫 장에 칸이 그어져 있다. 약속한 날, 상대, 지켰는지. PT 일지와 같은 양식이다.' },
     { s: 'seongdo', t: '나 누구한테나 다정한 거, 그건 못 고칠 것 같아. 고치면 내가 아니야.', f: 'neutral' },
     { s: 'seongdo', t: '대신 순서는 정할 수 있어. 너랑 한 약속이 일지 맨 위야. 나머지는 그다음.', f: 'neutral' },
-    { s: 'seongdo', t: '너 예전에 힘들면 힘들다고 해도 된다고 했잖아. 그 말 꺼내 쓸게. 어제 나 힘들었어. 내가 망쳐서.', f: 'neutral', when: 'flag:sd_honest' },
+    { s: 'seongdo', t: '너 예전에 힘들면 힘들다고 해도 된다고 했잖아. 그 말 꺼내 쓸게. 그날 나 힘들었어. 내가 망쳐서.', f: 'neutral', when: 'flag:sd_honest' },
     { c: [
       { t: '맨 위는 좀 부담스러운데요.', aff: 2, ax: { close: 2 }, then: [
         { s: 'seongdo', t: '부담 가져. 그거 노린 거야.', f: 'smile' } ] },
-      { t: '어제 국수 칸은요?', aff: 2, ax: { trust: 2 }, then: [
-        { n: '성도가 페이지를 넘긴다. 어제 날짜 옆에 빨간 펜으로 "못 지킴. 내 잘못."' },
+      { t: '그날 국수 칸은요?', aff: 2, ax: { trust: 2 }, then: [
+        { n: '성도가 페이지를 넘긴다. 그날 날짜 옆에 빨간 펜으로 "못 지킴. 내 잘못."' },
         { s: 'seongdo', t: '안 지울 거야. 이거 보면서 다시는 안 하려고.', f: 'neutral' } ] },
     ] },
-    { s: 'seongdo', t: '어제 그 웃음, 다시 생각해 봤어. 너한텐 그게 "괜찮아"가 아니라 "나중에"였더라.', f: 'neutral' },
+    { s: 'seongdo', t: '그날 네 웃음, 다시 생각해 봤어. 너한텐 그게 "괜찮아"가 아니라 "나중에"였더라.', f: 'neutral' },
     { s: 'seongdo', t: '박 선생님은 오전 조로 옮겼어. 정태 매니저가 "진작 말씀하시지" 하더라.', f: 'smile' },
     { s: 'seongdo', t: '그리고 하나 더. 웃으면서 넘기는 거, 너한텐 안 할게.', f: 'neutral' },
     { s: 'seongdo', t: '서운하면 서운한 얼굴로 있을게. 너도 그래 줘. 괜찮은 척은 그만.', f: 'neutral' },

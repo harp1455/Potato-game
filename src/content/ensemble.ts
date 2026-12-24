@@ -171,7 +171,9 @@ STORY.ensemble.push(
       { t: '태범 씨, 오늘은 철수해요', aff: 0, axTo: { taebeom: { close: 1 } }, pairTo: { 'minjun|taebeom': { bond: 1 } }, then: [
         { s: 'taebeom', t: '그래야겠네요. 이자 붙기 전에 일하러 갑시다.', f: 'smile' } ] },
     ] },
-    { n: '민준이 앞치마 끈을 다시 묶는다. 리본이 아니라 단단한 매듭이다. 셔터 올라가는 소리가 들린다.' },
+    { n: '민준이 앞치마 끈을 다시 묶는다. 리본이 아니라 단단한 매듭이다. 셔터 올라가는 소리가 들린다.', vary: [
+      { n: '민준이 이름표를 떼어 똑바로 붙인다. 모서리까지 꾹꾹 누른다. 셔터 올라가는 소리가 들린다.' },
+      { n: '민준이 모자를 돌려받아 쓴다. 챙을 두 번 고쳐 잡는다. 셔터 올라가는 소리가 들린다.' } ] },
   ] },
 
   // E07 갈등→화해: 광식의 봉투, 대헌의 자존심
@@ -211,8 +213,9 @@ STORY.ensemble.push(
     { s: 'gwancheol', t: '제 건 싱거울 거예요. 아들이 짜면 안 먹어서요.', f: 'smile' },
     { s: 'daeheon', t: '그럼 반반 섞으면 딱이다! 엄마 반찬 대 아빠 반찬, 오늘 결승전이에요!', f: 'happy' },
     { s: 'gwancheol', t: '…아빠 반찬이요?', f: 'surprised' },
-    { n: '관철이 손목시계를 한 번 매만진다. 닳은 가죽 줄이 형광등 아래서 반들거린다.' },
-    { s: 'gwancheol', t: '저 아빠 맞아요. 근데 남한테 그 말 들은 건 오랜만이라. 아직도 들으면 좋네요.', f: 'shy' },
+    { n: '관철이 손목시계를 한 번 매만진다. 닳은 가죽 줄이 형광등 아래서 반들거린다.', alt: [
+      { when: 'seen:gwancheol7', n: '관철이 손목시계를 한 번 매만진다. 밤색 새 줄이 형광등 아래서 반들거린다.' } ] },
+    { s: 'gwancheol', t: '저 아빠 맞아요. 근데 남이 제 반찬을 그렇게 불러 준 건 처음이라. 듣기 좋네요.', f: 'shy' },
     { s: 'daeheon', t: '…형 아들은 좋겠다. 우리 엄마는 요즘 병원 다니느라 반찬통이 좀 가벼워졌거든요.', f: 'neutral' },
     { s: 'daeheon', t: '그러니까 오늘은 형 반찬으로 배 채울게요! 대신 맛 평가는 냉정하게 해요!', f: 'smile' },
     { s: 'daeheon', t: '{name} 씨, 심사위원 해요! 공정하게요!', f: 'happy', alt: [
@@ -280,7 +283,7 @@ STORY.ensemble.push(
         { s: 'seongdo', when: 'partner=seongdo', t: '말해 버렸네요! …좋아요. 저 사실 자랑하고 싶었거든요.', f: 'shy' },
         { s: 'minjun', when: 'partner=minjun', t: '응. 사귀어. 이제 다들 알아.', f: 'shy' },
         { s: 'gwangsik', when: 'partner=gwangsik', t: '들었지. 그렇게 됐어. 질문은 퇴근 후에 받는다.', f: 'smile' },
-        { s: 'gwancheol', when: 'partner=gwancheol', t: '…네. 그렇게 됐어요. 아들한테는 제가 먼저 말할게요.', f: 'shy' },
+        { s: 'gwancheol', when: 'partner=gwancheol', t: '…네. 그렇게 됐어요. 아들은 벌써 알아요. 저보다 먼저 알았을걸요.', f: 'shy' },
         { s: 'taebeom', when: 'partner=taebeom', t: '봐요, 맞는 소문이었잖아요. 이제 편하게 다녀요.', f: 'smile' } ] },
       { t: '근무 끝날 때까지 비밀요', aff: 0, flag: 'ens_rumor_hush', then: [
         { s: 'daeheon', when: 'partner=daeheon', t: '그래, 비밀! 나 비밀 진짜 잘 지켜! …목소리만 좀 줄이면!', f: 'flustered' },
@@ -300,7 +303,7 @@ STORY.ensemble.push(
   { id: 'ens_week_bet', slot: 'card', castRule: 'partners', when: 'week>=4', gapDays: 10, card: { label: '이번 주 셰이크 내기' }, loc: 'hall', place: '마감한 홀', nodes: [
     { n: '마감한 홀. 성도가 주간 판매표를 카운터에 펼친다. 셰이크 칸만 형광펜이 칠해져 있다.', vary: [
       { n: '마감한 홀. 이번 주도 성도가 판매표를 들고 나온다. 형광펜 색만 바뀌었다.' } ] },
-    { s: 'seongdo', t: '이번 주 셰이크 내기 결산이에요! 진 사람은 다 같이 아이스크림 콘 쏘기!', f: 'happy' },
+    { s: 'seongdo', t: '이번 주 셰이크 내기 결산이에요! 진 사람이 콘 쏘기!', f: 'happy' },
     { s: 'gwangsik', t: '셰이크는 마진이 제일 좋아. 세트에 붙이면 단가가 삼백 원 올라. 계산 끝났어.', f: 'neutral' },
     { s: 'minjun', t: '저는 빨리 만들었어요. 한 잔에 사십 초.', f: 'neutral' },
     { s: 'gwancheol', t: '저는 손님이 더워 보이길래 권했어요. 다들 시원한 거 드시라고요.', f: 'smile' },
@@ -469,7 +472,7 @@ STORY.ensemble.push(
   { id: 'ens_quit_smoking_pt', slot: 'morning', cast: ['taebeom', 'seongdo'], when: 'flag:tb_cup,week>=3', once: true, loc: 'alley', place: '뒷문 골목', nodes: [
     { n: '출근 전 뒷문. 태범이 빈 손가락 두 개를 입가에 댔다가 내린다.' },
     { s: 'seongdo', t: '태범 씨! 지금 그거 담배 생각이죠? 딱 걸렸어요!', f: 'happy' },
-    { s: 'taebeom', t: '손이 심심해서 그래요. 금연 십이 일째예요. 칭찬해 줘요.', f: 'smile' },
+    { s: 'taebeom', t: '손이 심심해서 그래요. 금연하는 중이거든요. 칭찬해 줘요.', f: 'smile' },
     { s: 'seongdo', t: '칭찬은 아낌없이! 대신 금연 PT 들어갈게요. 담배 생각나면 스쿼트 열 개!', f: 'happy' },
     { s: 'taebeom', t: '그건 금연이 아니라 고문이에요.', f: 'flustered' },
     { s: 'seongdo', t: '껌 씹을 시간에 허벅지가 바뀌어요. 한 달이면 바이크 내릴 때 소리가 달라요!', f: 'smile' },
