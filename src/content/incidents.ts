@@ -27,12 +27,13 @@ const JINSANG_CHOICES = {
   firm: { label: '정중하게 선을 긋는다', result: '파트너가 다시 봐요.' },
 };
 
+// 회식은 야간 근무(3일차) 뒤 새벽이나 미들 근무(5일차, 다음 날 쉼) 뒤에 열리고 승진 회식은 아무 날이나 열린다. 시각·계절·내일 이야기는 alt 로 맞춘다.
 // ---- 회식 1편: 고깃집 (기본) ----
 const HOESIK_GOGI: Loose = {
   id: 'gogi', loc: 'bar', place: '길 건너 고깃집',
   open: [
     { n: '마감한 매장 셔터가 내려간다. 오경숙 점장이 법인 카드를 내밀며 말한다. "일 인당 이 인분까지예요. 나는 먼저 가요."' },
-    { n: '길 건너 고깃집. 불판 두 개에 숯이 들어오고, 앞치마가 사람 수대로 돌아간다.' },
+    { n: '길 건너 고깃집. 불판 두 개에 숯이 들어오고, 앞치마가 사람 수대로 돌아간다.', alt: [{ when: 'shift=night', n: '길 건너 이십사 시간 고깃집. 이 시간 손님은 우리뿐이다. 불판 두 개에 숯이 들어오고, 앞치마가 사람 수대로 돌아간다.' }] },
   ],
   arrive: {
     seongdo: [{ s: 'seongdo', t: '자, 다들 단백질 섭취 시간이에요! 쌈은 한 입에, 채소 먼저!', f: 'happy' }],
@@ -42,20 +43,20 @@ const HOESIK_GOGI: Loose = {
     ],
     gwangsik: [{ s: 'gwangsik', t: '법인 카드라고 싼 것만 시키지 마. 한도는 내가 점장님한테 물어봤어.', f: 'neutral' }],
     gwancheol: [{ s: 'gwancheol', t: '물은 다 돌렸고요, 수저는 여기요. 앞치마 안 받은 사람 있어요?', f: 'smile' }],
-    daeheon: [{ s: 'daeheon', t: '와, 숯불이다! 저 오늘 점심도 건너뛰고 왔어요. 사장님, 여기 사이다 먼저요!', f: 'happy' }],
-    taebeom: [{ s: 'taebeom', t: '난 바깥 자리가 좋아요. 연기는 내가 다 마실 테니까 다들 편하게 먹어요.', f: 'smile' }],
+    daeheon: [{ s: 'daeheon', t: '와, 숯불이다! 저 오늘 밥도 건너뛰고 왔어요. 사장님, 여기 사이다 먼저요!', f: 'happy' }],
+    taebeom: [{ s: 'taebeom', t: '난 바깥 자리가 좋아요. 연기는 내가 다 마실 테니까 다들 편하게 먹어요.', f: 'smile', alt: [{ when: 'season=winter', t: '난 문간 자리가 좋아요. 찬바람은 내가 다 막을 테니까 다들 편하게 먹어요.' }] }],
   },
   pair: {
     gwangsik_gwancheol: [
       { n: '광식이 빈 잔을 들자 관철의 손이 먼저 술병으로 간다. 둘 다 멈춘다.' },
-      { s: 'gwancheol', t: '…버릇이네요. 이제 사장님 아닌데 손이 먼저 나가요.', f: 'flustered' },
+      { s: 'gwancheol', t: '버릇이네요. 이제 사장님 아닌데 손이 먼저 나가요.', f: 'flustered' },
       { s: 'gwangsik', t: '놔둬. 오늘은 내가 따를게. 동기끼리는 그렇게 하는 거라며.', f: 'neutral' },
       { s: 'gwancheol', t: '광식 씨가 따라 주는 술은 십 년 만에 처음이네요. 사진 찍어 둘까요.', f: 'smile' },
     ],
     gwangsik_minjun: [
       { s: 'gwangsik', t: '민준아, 고기는 한 번만 뒤집어. 자꾸 건드리면 육즙 빠져.', f: 'neutral' },
       { s: 'minjun', t: '사장님. 지금 그릴은 제 구역이에요.', f: 'neutral' },
-      { s: 'gwangsik', t: '…그래. 여기선 네가 선배지.', f: 'smile' },
+      { s: 'gwangsik', t: '그래. 여기선 네가 선배지.', f: 'smile' },
       { s: 'minjun', t: '선배는 아니고요. 입사일이 같아요.', f: 'neutral' },
     ],
     minjun_daeheon: [
@@ -66,12 +67,12 @@ const HOESIK_GOGI: Loose = {
     ],
     daeheon_taebeom: [
       { s: 'taebeom', t: '대헌아, 너 사이다로 건배하니까 초등학교 운동회 같다.', f: 'smile' },
-      { s: 'daeheon', t: '형님, 저 내일 첫 콜이 일곱 시예요! 한 병 마시면 제가 어떻게 되는지 알잖아요.', f: 'flustered' },
+      { s: 'daeheon', t: '형님, 저 한 병 마시면 어떻게 되는지 알잖아요! 지난번에 저 업고 가셨으면서!', f: 'flustered' },
       { s: 'taebeom', t: '알지. 그래서 권하는 건데.', f: 'smile' },
       { s: 'daeheon', t: '안 넘어가요. …반 잔만. 진짜 반 잔만이에요!', f: 'shy' },
     ],
     seongdo_minjun: [
-      { s: 'seongdo', t: '민준 씨, 오늘 "감사합니다" 세 번 했죠? 제가 다 셌어요. 신기록이에요!', f: 'happy' },
+      { s: 'seongdo', t: '민준 씨, 오늘 손님한테 "감사합니다" 했죠? 제가 옆에서 들었어요. 세 번이나요!', f: 'happy' },
       { s: 'minjun', t: '…네 번이에요. 한 번은 작게 했어요.', f: 'shy' },
       { s: 'seongdo', t: '네 번! 그럼 다음 목표는 눈 마주치고 한 번이에요. 하나만 더!', f: 'smile' },
       { s: 'minjun', t: '고기 타요, 성도 씨.', f: 'neutral' },
@@ -80,11 +81,11 @@ const HOESIK_GOGI: Loose = {
       { s: 'gwangsik', t: '한 선생. 오늘 내 포스 실수 두 번, 일지에 적었나?', f: 'neutral' },
       { s: 'seongdo', t: '적긴 했는데요… 광식 씨, 회식에서는 일 얘기 금지예요!', f: 'flustered' },
       { s: 'gwangsik', t: '적었으면 됐어. 스물아홉한테 지적받는 거, 생각보다 나쁘지 않더라.', f: 'smile' },
-      { s: 'seongdo', t: '…방금 그거 칭찬이죠? 저 그거 녹음해도 돼요?', f: 'happy' },
+      { s: 'seongdo', t: '방금 그거 칭찬이죠? 저 그거 녹음해도 돼요?', f: 'happy' },
     ],
   },
   second: {
-    seongdo: [{ s: 'seongdo', t: '2차는 가볍게 가요! 내일 근무 있는 사람 손! …전부네요. 그럼 한 시간만!', f: 'happy' }],
+    seongdo: [{ s: 'seongdo', t: '2차는 가볍게 가요! 내일 근무 있는 사람 손! …전부네요. 그럼 한 시간만!', f: 'happy', alt: [{ when: 'day>=5', t: '2차는 가볍게 가요! 내일 쉬는 사람 손! …전부네요? 그럼 두 시간!' }] }],
     minjun: [{ s: 'minjun', t: '…노래는 안 불러. 탬버린은 쳐.', f: 'neutral' }],
     gwangsik: [{ s: 'gwangsik', t: '아는 바가 있어. 조용하고, 안주가 제대로야. 따라와.', f: 'neutral' }],
     gwancheol: [{ s: 'gwancheol', t: '다들 물 한 잔씩 마시고 가요. 택시 타는 사람은 번호판 찍어서 보내고요.', f: 'smile' }],
@@ -101,7 +102,7 @@ const HOESIK_HOF: Loose = {
   id: 'hof', loc: 'bar', place: '골목 호프집',
   open: [
     { n: '마감 뒤, 오경숙 점장이 법인 카드를 건넨다. "오늘은 간단히 해요. 치킨 두 마리, 그 이상은 각자예요."' },
-    { n: '골목 끝 호프집. 생맥주 잔이 쟁반째 도착하고, 뻥튀기 그릇이 벌써 한 번 비었다.' },
+    { n: '골목 끝 호프집. 생맥주 잔이 쟁반째 도착하고, 뻥튀기 그릇이 벌써 한 번 비었다.', alt: [{ when: 'shift=night', n: '골목 끝 호프집. 새벽 손님은 우리뿐이다. 생맥주 잔이 쟁반째 도착하고, 뻥튀기 그릇이 벌써 한 번 비었다.' }] },
   ],
   arrive: {
     seongdo: [{ s: 'seongdo', t: '치킨은 가슴살부터예요! …알았어요, 오늘은 다리부터 먹어요!', f: 'smile' }],
@@ -119,10 +120,10 @@ const HOESIK_HOF: Loose = {
       { s: 'gwancheol', t: '광식 씨, 계산서는 왜 벌써 보고 있어요. 아직 한 조각도 안 드셨잖아요.', f: 'smile' },
       { s: 'gwangsik', t: '생맥주 단가 보는 중이야. 여기 마진이 우리 셰이크보다 좋네.', f: 'neutral' },
       { s: 'gwancheol', t: '가게는 접었는데 계산기는 못 접으셨네요.', f: 'smile' },
-      { s: 'gwangsik', t: '…관철 씨는 요즘 말이 늘었어. 내가 사장일 때는 그런 말 안 했잖아.', f: 'smile' },
+      { s: 'gwangsik', t: '관철 씨는 요즘 말이 늘었어. 내가 사장일 때는 그런 말 안 했잖아.', f: 'smile' },
     ],
     gwangsik_minjun: [
-      { s: 'minjun', t: '사장님. 아니, 광식 씨. 오늘 포스 잘 찍으셨어요.', f: 'neutral' },
+      { s: 'minjun', t: '사장님. 오늘 포스 잘 찍으셨어요.', f: 'neutral' },
       { s: 'gwangsik', t: '민준아. 네가 나를 칭찬하는 날이 오는구나.', f: 'surprised' },
       { s: 'minjun', t: '칭찬 아니고 사실이에요. 어제는 세 번 틀렸는데 오늘은 한 번이에요.', f: 'neutral' },
       { s: 'gwangsik', t: '…세고 있었어?', f: 'flustered' },
@@ -131,7 +132,7 @@ const HOESIK_HOF: Loose = {
       { s: 'daeheon', t: '하민준, 너 아까 손님한테 웃었지? 나 픽업대에서 다 봤다!', f: 'happy' },
       { s: 'minjun', t: '안 웃었어. 하품 참은 거야.', f: 'neutral' },
       { s: 'daeheon', t: '그게 웃는 거보다 낫다! 손님이 팁 주고 갔잖아!', f: 'smile' },
-      { s: 'minjun', t: '…그럼 내일도 참아 볼게.', f: 'shy' },
+      { s: 'minjun', t: '…그럼 다음에도 참아 볼게.', f: 'shy' },
     ],
     daeheon_taebeom: [
       { s: 'taebeom', t: '대헌아, 다리 하나 남았는데 누구 줄 거야? 아까부터 접시를 지키고 있네.', f: 'smile' },
@@ -142,7 +143,7 @@ const HOESIK_HOF: Loose = {
     seongdo_minjun: [
       { s: 'seongdo', t: '민준 씨, 치킨 무는 왜 한쪽에 쌓고 있어요?', f: 'neutral' },
       { s: 'minjun', t: '크기별로요. 큰 건 나중에 먹어요.', f: 'neutral' },
-      { s: 'seongdo', t: '…그 꼼꼼함으로 응대 멘트도 정리해 볼래요? 제가 같이 써 줄게요!', f: 'smile' },
+      { s: 'seongdo', t: '그 꼼꼼함으로 응대 멘트도 정리해 볼래요? 제가 같이 써 줄게요!', f: 'smile' },
       { s: 'minjun', t: '멘트는 크기가 없잖아요.', f: 'neutral' },
     ],
     seongdo_gwangsik: [
@@ -156,7 +157,7 @@ const HOESIK_HOF: Loose = {
     seongdo: [{ s: 'seongdo', t: '노래방 가요! 제가 발라드 부르면 다들 운동하러 가고 싶어진대요. 왜죠?', f: 'happy' }],
     minjun: [{ s: 'minjun', t: '한 곡만. 번호는 외우고 있어.', f: 'neutral' }],
     gwangsik: [{ s: 'gwangsik', t: '노래는 안 해. 방값이랑 음료는 내가 볼 테니까 다들 실컷 불러.', f: 'neutral' }],
-    gwancheol: [{ s: 'gwancheol', t: '저는 뒤에서 박수 칠게요. 다들 목은 아껴요, 내일 주문 받아야죠.', f: 'smile' }],
+    gwancheol: [{ s: 'gwancheol', t: '저는 뒤에서 박수 칠게요. 다들 목은 아껴요, 내일 주문 받아야죠.', f: 'smile', alt: [{ when: 'day>=5', t: '저는 뒤에서 박수 칠게요. 내일은 쉬니까 다들 실컷 불러요.' }] }],
     daeheon: [
       { n: '대헌은 한 병을 비우고 마이크를 잡더니, 노래 대신 선언 같은 걸 시작한다.' },
       { s: 'daeheon', t: '나는! 이 가게가! 진짜 좋다! 다들 오래 있어야 돼! 알았지!', f: 'happy' },
@@ -165,32 +166,32 @@ const HOESIK_HOF: Loose = {
   },
 };
 
-// ---- 회식 3편: 야간 근무 뒤 새벽 국밥집 ----
+// ---- 회식 3편: 국밥집. 야간 근무 뒤 새벽이 기본이고, 다른 근무조 뒤에는 alt 로 시각을 바꾼다 ----
 const HOESIK_GUKBAP: Loose = {
-  id: 'gukbap', loc: 'cafe', place: '새벽 국밥집',
+  id: 'gukbap', loc: 'cafe', place: '골목 국밥집',
   open: [
-    { n: '야간 근무가 끝난 새벽. 크루룸 책상에 법인 카드와 점장의 쪽지가 놓여 있다. "해장은 내가 사요. 술은 한 병만."' },
-    { n: '첫차가 다니기 시작한 골목의 국밥집. 뚝배기 김이 안경과 헬멧 실드를 차례로 흐려 놓는다.' },
+    { n: '야간 근무가 끝난 새벽. 크루룸 책상에 법인 카드와 점장의 쪽지가 놓여 있다. "해장은 내가 사요. 술은 한 병만."', alt: [{ when: 'shift!=night', n: '마감한 크루룸. 책상에 법인 카드와 점장의 쪽지가 놓여 있다. "국밥은 내가 사요. 술은 한 병만."' }] },
+    { n: '첫차가 다니기 시작한 골목의 국밥집. 뚝배기 김이 안경과 헬멧 실드를 차례로 흐려 놓는다.', alt: [{ when: 'shift!=night', n: '골목 안쪽 국밥집. 뚝배기 김이 안경과 헬멧 실드를 차례로 흐려 놓는다.' }] },
   ],
   arrive: {
     seongdo: [{ s: 'seongdo', t: '국밥은 완벽한 회복식이에요. 탄수화물, 단백질, 수분! 다들 국물까지 드세요!', f: 'happy' }],
     minjun: [{ s: 'minjun', t: '순대 빼고. 다대기 따로. 밥은 말아서.', f: 'neutral' }],
-    gwangsik: [{ s: 'gwangsik', t: '수육도 하나 놔. 새벽까지 일한 사람들한테 국밥만 먹이면 내가 체해.', f: 'neutral' }],
+    gwangsik: [{ s: 'gwangsik', t: '수육도 하나 놔. 새벽까지 일한 사람들한테 국밥만 먹이면 내가 체해.', f: 'neutral', alt: [{ when: 'shift!=night', t: '수육도 하나 놔. 종일 서서 일한 사람들한테 국밥만 먹이면 내가 체해.' }] }],
     gwancheol: [{ s: 'gwancheol', t: '깍두기 국물 필요한 사람 말해요. 뚝배기는 뜨거우니까 손대지 말고요.', f: 'smile' }],
-    daeheon: [{ s: 'daeheon', t: '크, 이거죠! 새벽 콜 끝나고 먹는 국밥이 세상에서 제일 맛있어요!', f: 'happy' }],
-    taebeom: [{ s: 'taebeom', t: '난 소주 딱 한 잔만요. 해 뜨는 거 보면서 마시는 게 제일 맛있어요.', f: 'smile' }],
+    daeheon: [{ s: 'daeheon', t: '크, 이거죠! 새벽 콜 끝나고 먹는 국밥이 세상에서 제일 맛있어요!', f: 'happy', alt: [{ when: 'shift!=night', t: '크, 이거죠! 마지막 콜 끝나고 먹는 국밥이 세상에서 제일 맛있어요!' }] }],
+    taebeom: [{ s: 'taebeom', t: '난 소주 딱 한 잔만요. 해 뜨는 거 보면서 마시는 게 제일 맛있어요.', f: 'smile', alt: [{ when: 'shift!=night', t: '난 소주 딱 한 잔만요. 국물 식기 전에 마시는 게 제일 맛있어요.' }] }],
   },
   pair: {
     gwangsik_gwancheol: [
       { n: '관철이 광식의 국밥에 말없이 들깨를 두 숟갈 넣는다.' },
-      { s: 'gwangsik', t: '…아직도 기억하네.', f: 'neutral' },
-      { s: 'gwancheol', t: '십 년을 봤는데요. 새벽 정산 끝나면 늘 이렇게 드셨잖아요.', f: 'smile' },
+      { s: 'gwangsik', t: '그걸 아직도 기억하네.', f: 'neutral' },
+      { s: 'gwancheol', t: '십 년을 봤는데요. 정산 끝나면 늘 이렇게 드셨잖아요.', f: 'smile' },
       { s: 'gwangsik', t: '그때는 내가 샀지. 지금은 점장님 카드고. 세상 편해졌네.', f: 'smile' },
     ],
     gwangsik_minjun: [
       { s: 'gwangsik', t: '민준아, 너 요즘 그릴 앞에서 표정이 좋더라.', f: 'neutral' },
       { s: 'minjun', t: '패티는 말을 안 걸어서요.', f: 'neutral' },
-      { s: 'gwangsik', t: '…그 말은 내가 예전에 말을 많이 걸었다는 거냐.', f: 'annoyed' },
+      { s: 'gwangsik', t: '그 말은 내가 예전에 말을 많이 걸었다는 거냐.', f: 'annoyed' },
       { s: 'minjun', t: '네. 많이요.', f: 'neutral' },
     ],
     minjun_daeheon: [
@@ -200,34 +201,34 @@ const HOESIK_GUKBAP: Loose = {
       { s: 'daeheon', t: '역시 친구밖에 없다! 다음 팁 나오면 내가 음료수 쏜다!', f: 'happy' },
     ],
     daeheon_taebeom: [
-      { s: 'daeheon', t: '형님, 아까 새벽 콜 제가 두 건 더 탔어요! 오늘은 제가 이겼어요!', f: 'happy' },
+      { s: 'daeheon', t: '형님, 아까 새벽 콜 제가 두 건 더 탔어요! 오늘은 제가 이겼어요!', f: 'happy', alt: [{ when: 'shift!=night', t: '형님, 아까 보니까 제가 콜 두 건 더 탔어요! 오늘은 제가 이겼어요!' }] },
       { s: 'taebeom', t: '잘했네. 근데 대헌아, 나는 한 건에 팁을 두 배로 받았어.', f: 'smile' },
-      { s: 'daeheon', t: '…어떻게요? 뭘 했는데요?', f: 'surprised' },
+      { s: 'daeheon', t: '어떻게요? 뭘 했는데요?', f: 'surprised' },
       { s: 'taebeom', t: '웃었지. 너도 해 봐. 인상 펴고.', f: 'smile' },
     ],
     seongdo_minjun: [
-      { s: 'seongdo', t: '민준 씨, 새벽 손님한테 "조심히 가세요" 한 거 들었어요. 교육에 없던 멘트인데요?', f: 'happy' },
-      { s: 'minjun', t: '밖이 어두워서요. 그냥 사실을 말한 거예요.', f: 'neutral' },
+      { s: 'seongdo', t: '민준 씨, 새벽 손님한테 "조심히 가세요" 한 거 들었어요. 교육에 없던 멘트인데요?', f: 'happy', alt: [{ when: 'shift!=night', t: '민준 씨, 마지막 손님한테 "조심히 가세요" 한 거 들었어요. 교육에 없던 멘트인데요?' }] },
+      { s: 'minjun', t: '밖이 어두워서요. 그냥 사실을 말한 거예요.', f: 'neutral', alt: [{ when: 'shift!=night', t: '문 앞에 물기가 있어서요. 그냥 사실을 말한 거예요.' }] },
       { s: 'seongdo', t: '그게 응대예요! 방금 그 마음 그대로만 하면 돼요!', f: 'smile' },
-      { s: 'minjun', t: '…마음은 아니고 날씨였는데요.', f: 'shy' },
+      { s: 'minjun', t: '…마음은 아니고 밤이었는데요.', f: 'shy', alt: [{ when: 'shift!=night', t: '…마음은 아니고 바닥이었는데요.' }] },
     ],
     seongdo_gwangsik: [
-      { s: 'gwangsik', t: '한 선생. 야간 수당 계산법, 그거 다시 설명해 봐. 아까는 졸려서 못 들었어.', f: 'neutral' },
-      { s: 'seongdo', t: '지금요? 국밥 앞에서요? …좋아요, 숟가락 놓고 들으세요!', f: 'smile' },
+      { s: 'gwangsik', t: '한 선생. 야간 수당 계산법, 그거 다시 설명해 봐. 아까는 졸려서 못 들었어.', f: 'neutral', alt: [{ when: 'shift!=night', t: '한 선생. 주휴 수당 계산법, 그거 다시 설명해 봐. 아까는 손님이 와서 못 들었어.' }] },
+      { s: 'seongdo', t: '지금요? 국밥 앞에서요? 좋아요, 숟가락 놓고 들으세요!', f: 'smile' },
       { s: 'gwangsik', t: '숟가락은 못 놓지. 먹으면서 들을게. 사장은 원래 그렇게 배워.', f: 'neutral' },
       { s: 'seongdo', t: '지금은 크루세요, 광식 씨! …한 번만 봐 드려요.', f: 'flustered' },
     ],
   },
   second: {
-    seongdo: [{ s: 'seongdo', t: '2차는 편의점 앞에서 아이스크림 어때요? 해 뜨는 거 보면서요!', f: 'happy' }],
-    minjun: [{ s: 'minjun', t: '…졸려. 근데 갈게. 아이스크림은 바닐라.', f: 'neutral' }],
-    gwangsik: [{ s: 'gwangsik', t: '새벽에 문 연 데가 편의점뿐이면 거기가 제일 좋은 가게인 거지. 가자.', f: 'smile' }],
-    gwancheol: [{ s: 'gwancheol', t: '다들 겉옷 챙겨요. 새벽바람이 차요. 저는 따뜻한 두유 살게요.', f: 'smile' }],
+    seongdo: [{ s: 'seongdo', t: '2차는 편의점 앞에서 아이스크림 어때요? 해 뜨는 거 보면서요!', f: 'happy', alt: [{ when: 'season=winter', t: '2차는 편의점 호빵 어때요? 하나를 둘이 나누면 칼로리도 반이에요!' }, { when: 'shift!=night', t: '2차는 편의점 앞에서 아이스크림 어때요? 바람 쐬면서요!' }] }],
+    minjun: [{ s: 'minjun', t: '…졸려. 근데 갈게. 아이스크림은 바닐라.', f: 'neutral', alt: [{ when: 'season=winter', t: '…졸려. 근데 갈게. 호빵은 팥.' }] }],
+    gwangsik: [{ s: 'gwangsik', t: '새벽에 문 연 데가 편의점뿐이면 거기가 제일 좋은 가게인 거지. 가자.', f: 'smile', alt: [{ when: 'shift!=night', t: '다 같이 앉을 데가 편의점뿐이면 거기가 제일 좋은 가게인 거지. 가자.' }] }],
+    gwancheol: [{ s: 'gwancheol', t: '다들 겉옷 챙겨요. 새벽바람이 차요. 저는 따뜻한 두유 살게요.', f: 'smile', alt: [{ when: 'season=summer', t: '다들 물부터 마셔요. 국밥 먹고 땀 많이 흘렸잖아요. 마실 건 제가 살게요.' }, { when: 'shift!=night', t: '다들 겉옷 챙겨요. 바깥은 바람이 차요. 저는 따뜻한 두유 살게요.' }] }],
     daeheon: [
-      { n: '대헌은 맥주 한 캔에 눈이 풀려서, 파라솔 의자에 앉자마자 옆 사람 팔을 붙든다.' },
-      { s: 'daeheon', t: '가지 마요…. 아니, 다들 가지 마. 해 다 뜰 때까지만 있자. 응?', f: 'shy' },
+      { n: '대헌은 맥주 한 캔에 눈이 풀려서, 편의점 앞 의자에 앉자마자 옆 사람 팔을 붙든다.' },
+      { s: 'daeheon', t: '가지 마요…. 아니, 다들 가지 마. 해 다 뜰 때까지만 있자. 응?', f: 'shy', alt: [{ when: 'shift!=night', t: '가지 마요…. 아니, 다들 가지 마. 이거 다 먹을 때까지만 있자. 응?' }] },
     ],
-    taebeom: [{ s: 'taebeom', t: '해 뜨는 쪽이 저기예요. 의자 이쪽으로 돌려요. 이 시간이 하루 중에 제일 괜찮아요.', f: 'smile' }],
+    taebeom: [{ s: 'taebeom', t: '해 뜨는 쪽이 저기예요. 의자 이쪽으로 돌려요. 이 시간이 하루 중에 제일 괜찮아요.', f: 'smile', alt: [{ when: 'shift!=night', t: '의자 이쪽으로 돌려요. 골목 끝까지 보이거든요. 일 끝나고 이러고 앉아 있는 게 제일 괜찮아요.' }] }],
   },
 };
 // 쌍의 키는 두 순서 다 찾을 수 있게 한다 (gwangsik_minjun 과 minjun_gwangsik 은 같은 장면. 뒤집은 이름은 열거되지 않는다)
@@ -236,13 +237,15 @@ for (const ed of [HOESIK_GOGI, HOESIK_HOF, HOESIK_GUKBAP]) for (const k of Objec
 // ---- 회식에서 세 편이 같이 쓰는 조각 ----
 const HOESIK_SHARED: Loose = {
   seatAsk: [{ n: '조금 늦게 들어서니 사람마다 옆자리가 하나씩 비어 있다. 손 여러 개가 동시에 자기 옆을 가리킨다.' }],
+  // 크루끼리 떠드는 장면(ensemble 의 slot 'hoesik')이 앞에 나온 날: 이미 앉아 있다
+  seatAskEns: [{ n: '주문이 들어간 사이 자리가 한 번 섞인다. 손 여러 개가 동시에 자기 옆을 가리킨다.' }],
   // 옆자리: rel = 그 벌을 볼 수 있는 가장 낮은 관계 단계 (0 직장동료·신뢰, 2 친근함·호감)
   seat: {
     seongdo: [
       { rel: 0, nodes: [
         { n: '성도가 옆자리를 손으로 탁탁 털어 준다.' },
-        { s: 'seongdo', t: '여기 앉아요! 굽는 건 제가 할게요. 집게질도 유산소예요.', f: 'smile', ifnot: 'banmal_seongdo' },
-        { s: 'seongdo', t: '여기 앉아! 굽는 건 내가 할게. 집게질도 유산소야.', f: 'smile', if: 'banmal_seongdo' },
+        { s: 'seongdo', t: '여기 앉아요! 덜어 주는 건 제가 할게요. 집게질도 유산소예요.', f: 'smile', ifnot: 'banmal_seongdo' },
+        { s: 'seongdo', t: '여기 앉아! 덜어 주는 건 내가 할게. 집게질도 유산소야.', f: 'smile', if: 'banmal_seongdo' },
         { s: 'seongdo', t: '오늘 프라이어 앞에서 손목 쓰는 거 봤어요. 많이 늘었어요, 진짜로요.', f: 'smile', ifnot: 'banmal_seongdo' },
         { s: 'seongdo', t: '오늘 프라이어 앞에서 손목 쓰는 거 봤어. 많이 늘었어, 진짜로.', f: 'smile', if: 'banmal_seongdo' },
       ] },
@@ -258,8 +261,8 @@ const HOESIK_SHARED: Loose = {
     minjun: [
       { rel: 0, nodes: [
         { n: '민준이 말없이 옆으로 반 뼘 비킨다. 젓가락은 놓지 않는다.' },
-        { s: 'minjun', t: '여기가 제일 따뜻해. 연기는 저쪽으로 가.', f: 'neutral' },
-        { s: 'minjun', t: '먹어. 이쪽은 다 됐어. 저쪽은 아직이니까 건드리지 마.', f: 'neutral' },
+        { s: 'minjun', t: '여기가 제일 따뜻해. 문 바람은 저쪽으로 가.', f: 'neutral', alt: [{ when: 'season=summer', t: '여기가 제일 시원해. 에어컨 바람이 이쪽으로 와.' }] },
+        { s: 'minjun', t: '먹어. 이건 네 거야. 저쪽은 뜨거우니까 건드리지 마.', f: 'neutral' },
       ] },
       { rel: 2, nodes: [
         { n: '민준이 자기 앞접시에 쌓아 둔 걸 통째로 옆으로 민다.' },
@@ -277,7 +280,7 @@ const HOESIK_SHARED: Loose = {
       { rel: 2, nodes: [
         { n: '광식이 메뉴판을 펼치지도 않고 직원을 부른다. 제일 비싼 접시 하나가 조용히 이쪽에만 놓인다.' },
         { s: 'gwangsik', t: '{name}. 이건 법인 카드 아니야. 소리 내지 말고 먹어.', f: 'neutral' },
-        { s: 'gwangsik', t: '…왜 웃어. 옆에 앉은 사람 챙기는 건 원래 하던 거야.', f: 'shy' },
+        { s: 'gwangsik', t: '왜 웃어. 옆에 앉은 사람 챙기는 건 원래 하던 거야.', f: 'shy' },
       ] },
     ],
     gwancheol: [
@@ -289,7 +292,7 @@ const HOESIK_SHARED: Loose = {
       { rel: 2, nodes: [
         { n: '관철이 남들 그릇을 살피다 말고, 옆자리 접시가 빈 걸 제일 먼저 알아챈다.' },
         { s: 'gwancheol', t: '오늘은 저도 먹으면서 챙길게요. 옆에서 지켜볼 거죠?', f: 'smile' },
-        { s: 'gwancheol', t: '…옆에 앉으니까 좋네요. 자꾸 그쪽 접시만 보게 돼서 큰일이지만요.', f: 'shy' },
+        { s: 'gwancheol', t: '옆에 앉으니까 좋네요. 자꾸 그쪽 접시만 보게 돼서 큰일이지만요.', f: 'shy' },
       ] },
     ],
     daeheon: [
@@ -302,8 +305,8 @@ const HOESIK_SHARED: Loose = {
       ] },
       { rel: 2, nodes: [
         { n: '대헌이 제일 큰 조각을 집었다가 멈춘다. 젓가락 끝과 옆자리를 번갈아 본다.' },
-        { s: 'daeheon', t: '…이거 먹을래요? 제가 먹으려고 집은 건데, 너무 잘 집혀서요!', f: 'flustered', ifnot: 'banmal_daeheon' },
-        { s: 'daeheon', t: '…이거 먹을래? 내가 먹으려고 집은 건데, 너무 잘 집혀서!', f: 'flustered', if: 'banmal_daeheon' },
+        { s: 'daeheon', t: '이거 먹을래요? 제가 먹으려고 집은 건데, 너무 잘 집혀서요!', f: 'flustered', ifnot: 'banmal_daeheon' },
+        { s: 'daeheon', t: '이거 먹을래? 내가 먹으려고 집은 건데, 너무 잘 집혀서!', f: 'flustered', if: 'banmal_daeheon' },
         { s: 'daeheon', t: '아 그냥 받아요! 팔 아파요!', f: 'shy', ifnot: 'banmal_daeheon' },
         { s: 'daeheon', t: '아 그냥 받아! 팔 아파!', f: 'shy', if: 'banmal_daeheon' },
         { n: '대헌의 귀가 빨개진다. 목소리는 여전히 가게에서 제일 크다.' },
@@ -312,13 +315,13 @@ const HOESIK_SHARED: Loose = {
     taebeom: [
       { rel: 0, nodes: [
         { n: '태범이 의자를 발로 슬쩍 빼 준다. 손에는 물수건을 접어 들고 있다.' },
-        { s: 'taebeom', t: '신입, 여기 앉아요. 문 옆이라 좀 추운데 내가 막아 줄게요.', f: 'smile' },
+        { s: 'taebeom', t: '신입, 여기 앉아요. 문 옆이라 좀 추운데 내가 막아 줄게요.', f: 'smile', alt: [{ when: 'season=summer', t: '신입, 여기 앉아요. 문 옆이라 바람이 제일 잘 들어요.' }] },
         { s: 'taebeom', t: '시중은 저 친구들이 들게 둬요. 우리는 먹는 담당 합시다.', f: 'smile' },
       ] },
       { rel: 2, nodes: [
         { n: '태범이 앞접시를 채워 옆으로 민다. 뭘 빼고 뭘 더 담았는지, 묻지도 않았는데 정확하다.' },
         { s: 'taebeom', t: '매운 건 뺐어요. 지난번에 물 세 잔 마시는 거 봤거든요.', f: 'smile' },
-        { s: 'taebeom', t: '장난치려고 옆에 앉힌 건데, 막상 앉으니까 챙기기만 하네요. 손해 보는 기분이에요.', f: 'shy' },
+        { s: 'taebeom', t: '장난치려고 옆에 앉힌 건데, 막상 앉으니까 챙기기만 하네요. 할 말도 다 까먹었어요.', f: 'shy' },
       ] },
     ],
   },
@@ -331,7 +334,7 @@ const HOESIK_SHARED: Loose = {
     minjun: [{ s: 'minjun', t: '…네가 내? 그럼 제일 싼 걸로 시킬게.', f: 'surprised' }],
     gwangsik: [
       { n: '광식의 손이 반사적으로 안주머니 지갑으로 가다가 멈춘다.' },
-      { s: 'gwangsik', t: '…내가 얻어먹는 날이 오네. 그래, 오늘은 네 판이야. 영수증은 챙겨.', f: 'smile' },
+      { s: 'gwangsik', t: '내가 얻어먹는 날이 오네. 그래, 오늘은 네 판이야. 영수증은 챙겨.', f: 'smile' },
     ],
     gwancheol: [{ s: 'gwancheol', t: '아니에요, 그러지 마요…. 정말요? 그럼 다음엔 제가 꼭 살게요.', f: 'flustered' }],
     daeheon: [
@@ -347,14 +350,14 @@ const HOESIK_SHARED: Loose = {
       { s: 'seongdo', t: '조심히 가요! 집 도착하면 스트레칭 삼 분, 잊지 말고요!', f: 'smile', ifnot: 'banmal_seongdo' },
       { s: 'seongdo', t: '조심히 가! 집 도착하면 스트레칭 삼 분, 잊지 말고!', f: 'smile', if: 'banmal_seongdo' },
     ],
-    minjun: [{ s: 'minjun', t: '…가? 응. 내일 봐.', f: 'neutral' }],
+    minjun: [{ s: 'minjun', t: '…가? 응. 내일 봐.', f: 'neutral', alt: [{ when: 'day>=5', t: '…가? 응. 쉬고 와.' }] }],
     gwangsik: [{ s: 'gwangsik', t: '택시 타. 걸어가지 말고. 영수증 주면 내가 처리해.', f: 'neutral' }],
-    gwancheol: [{ s: 'gwancheol', t: '벌써요? 잠깐만요, 남은 거 좀 싸 줄게요. 내일 아침에 먹어요.', f: 'smile' }],
+    gwancheol: [{ s: 'gwancheol', t: '벌써요? 잠깐만요, 남은 거 좀 싸 줄게요. 자고 일어나서 데워 먹어요.', f: 'smile' }],
     daeheon: [
-      { s: 'daeheon', t: '벌써 가요? 아쉽다! 내일 첫 콜 때 봐요!', f: 'smile', ifnot: 'banmal_daeheon' },
-      { s: 'daeheon', t: '벌써 가? 아쉽다! 내일 첫 콜 때 봐!', f: 'smile', if: 'banmal_daeheon' },
+      { s: 'daeheon', t: '벌써 가요? 아쉽다! 내일 첫 콜 때 봐요!', f: 'smile', ifnot: 'banmal_daeheon', alt: [{ when: 'day>=5', t: '벌써 가요? 아쉽다! 푹 쉬고 다음 콜 때 봐요!' }] },
+      { s: 'daeheon', t: '벌써 가? 아쉽다! 내일 첫 콜 때 봐!', f: 'smile', if: 'banmal_daeheon', alt: [{ when: 'day>=5', t: '벌써 가? 아쉽다! 푹 쉬고 다음 콜 때 봐!' }] },
     ],
-    taebeom: [{ s: 'taebeom', t: '들어가요. 골목 어두우니까 큰길로 가고요.', f: 'smile' }],
+    taebeom: [{ s: 'taebeom', t: '들어가요. 골목 어두우니까 큰길로 가고요.', f: 'smile', alt: [{ when: 'shift=night', t: '들어가요. 첫차 다닐 시간이니까 걷지 말고 타고 가고요.' }] }],
   },
   // 승진 축하 회식일 때만 건배사에 붙는다
   promo: {
@@ -371,12 +374,12 @@ const HOESIK_SHARED: Loose = {
     ],
     taebeom: [{ s: 'taebeom', t: '명찰 바뀐 김에 한 잔 받아요. 축하해요, 진심으로.', f: 'smile', if: 'promo_party' }],
   },
-  // 회식에 안 간 다음 날, 출근 때 파트너가 전해 주는 한마디 (근무 중)
+  // 회식에 안 간 뒤 첫 출근 때 파트너가 전해 주는 한마디 (근무 중. 쉬는 날이 낄 수 있어 '어제'라고 하지 않는다)
   skipped: {
-    seongdo: '어제 저 건배사만 네 번 했대요. 기억이 안 나요.',
-    minjun: '어제요. 집게는 끝까지 제가 잡았어요.',
-    gwangsik: '어제 2차는 제가 냈습니다. 버릇이라서요.',
-    gwancheol: '어제 남은 거 싸 왔어요. 이따 먹어요.',
+    seongdo: '회식 때 저 건배사만 네 번 했대요. 기억이 안 나요.',
+    minjun: '회식이요. 집게는 끝까지 제가 잡았어요.',
+    gwangsik: '회식 2차는 제가 냈습니다. 버릇이라서요.',
+    gwancheol: '회식 때 남은 거 얼려 뒀어요. 이따 데워 먹어요.',
   },
 };
 
@@ -465,10 +468,10 @@ const incidents: Loose = {
     },
     boss: '윤정태 매니저가 스케줄표에서 눈도 안 떼고 말한다. "오늘 한 명 결근이요. 대타 쓸지 혼자 할지 정해서 알려 줘요."',
     call: {
-      seongdo: '성도의 메시지. "후배가 대회장에서 쥐가 났대요! 응급 지원 다녀올게요. 내일 두 배로 뛸게요!"',
-      minjun: '민준의 메시지. "열 남. 38.2. 내일 감." 삼 분 뒤에 한 줄이 더 온다. "미안."',
+      seongdo: '성도의 메시지. "후배가 대회장에서 쥐가 났대요! 응급 지원 다녀올게요. 돌아가면 두 배로 뛸게요!"',
+      minjun: '민준의 메시지. "열 남. 38.2. 오늘 못 감." 삼 분 뒤에 한 줄이 더 온다. "미안."',
       gwangsik: '광식의 메시지. "세무서. 가게 정리 서류가 하나 남았어. 오늘 빈 만큼은 내가 메울게."',
-      gwancheol: '관철의 메시지. "집에 물이 새요. 아래층까지 샜대요. 미안해요, 배관만 보고 내일 갈게요."',
+      gwancheol: '관철의 메시지. "집에 물이 새요. 아래층까지 샜대요. 미안해요, 배관만 잡고 얼른 돌아갈게요."',
     },
     solo: {
       daeheon: '혼자예요? 배달 쪽은 제가 다 칠게요!',
@@ -480,7 +483,7 @@ const incidents: Loose = {
     scene: {
       seongdo: [
         { n: '성도가 크루룸 문을 열자마자 허리를 구십 도로 접는다.' },
-        { s: 'seongdo', t: '어제 진짜 미안했어요! 후배는 멀쩡해요. 쥐 난 다리로 삼 등 했어요.', tb: '어제 진짜 미안했어! 후배는 멀쩡해. 쥐 난 다리로 삼 등 했어.', f: 'smile' },
+        { s: 'seongdo', t: '저 빠진 날 진짜 미안했어요! 후배는 멀쩡해요. 쥐 난 다리로 삼 등 했어요.', tb: '나 빠진 날 진짜 미안했어! 후배는 멀쩡해. 쥐 난 다리로 삼 등 했어.', f: 'smile' },
         { s: 'seongdo', t: '대신 나와 준 분한테도 인사했어요. 조 다시 짜느라 고생했다면서요.', tb: '대신 나와 준 분한테도 인사했어. 조 다시 짜느라 고생했다며.', f: 'smile', ifnot: 'inc_absent_solo' },
         { n: '성도가 가방에서 프로틴바 한 상자를 꺼내 내민다.', if: 'inc_absent_solo' },
         { s: 'seongdo', t: '혼자 버텼다면서요. 이건 사과예요. 초코 맛이고, 단백질 이십 그램!', tb: '혼자 버텼다며. 이건 사과야. 초코 맛이고, 단백질 이십 그램!', f: 'happy', if: 'inc_absent_solo' },
@@ -489,22 +492,22 @@ const incidents: Loose = {
       minjun: [
         { n: '민준이 마스크를 턱에 건 채 사물함 앞에 서 있다. 체온계를 내밀어 보인다.' },
         { s: 'minjun', t: '36.5. 이제 나와도 돼.', f: 'neutral' },
-        { s: 'minjun', t: '어제 대신 들어온 사람, 그릴 안 태웠대? …안 태웠으면 됐어.', f: 'neutral', ifnot: 'inc_absent_solo' },
+        { s: 'minjun', t: '나 대신 들어온 사람, 그릴 안 태웠대? …안 태웠으면 됐어.', f: 'neutral', ifnot: 'inc_absent_solo' },
         { n: '민준이 편의점 봉지를 내려놓는다. 삼각김밥 두 개와 바나나우유 하나다.', if: 'inc_absent_solo' },
         { s: 'minjun', t: '혼자 했다며. 김밥은 반씩 나눠 먹는 거고, 우유는 네 거야.', f: 'shy', if: 'inc_absent_solo' },
-        { s: 'minjun', t: '…고마워. 어제 거.', f: 'shy' },
+        { s: 'minjun', t: '…고마워. 나 없던 날 거.', f: 'shy' },
       ],
       gwangsik: [
         { n: '광식이 서류 봉투를 사물함에 넣고 잠근다. 셔츠 깃에 넥타이 자국이 아직 남아 있다.' },
-        { s: 'gwangsik', t: '어제 일은 끝났어. 도장 세 개 찍는 데 네 시간 걸리더라.', f: 'neutral' },
+        { s: 'gwangsik', t: '세무서 일은 끝났어. 도장 세 개 찍는 데 네 시간 걸리더라.', f: 'neutral' },
         { s: 'gwangsik', t: '대타 구했다며. 판단 빨랐네. 그런 건 기억해 둬.', f: 'smile', ifnot: 'inc_absent_solo' },
         { n: '광식이 카운터에 종이 가방을 올려놓는다. 백화점 지하에서 파는 샌드위치다.', if: 'inc_absent_solo' },
         { s: 'gwangsik', t: '혼자 돌렸다며. 먹어. 빚지고는 못 사는 성격이라.', f: 'neutral', if: 'inc_absent_solo' },
-        { s: 'gwangsik', t: '…오늘 계산대는 내가 일찍 열게.', f: 'neutral' },
+        { s: 'gwangsik', t: '오늘 계산대는 내가 일찍 열게.', f: 'neutral' },
       ],
       gwancheol: [
         { n: '관철이 평소보다 삼십 분 일찍 나와 있다. 홀 의자가 벌써 다 내려져 있다.' },
-        { s: 'gwancheol', t: '어제 미안했어요. 물은 잡았어요. 아래층 어르신이 괜찮다고 하셔서, 반찬만 두 통 드리고 왔네요.', f: 'smile' },
+        { s: 'gwancheol', t: '갑자기 빠져서 미안했어요. 물은 잡았어요. 아래층 어르신이 괜찮다고 하셔서, 반찬만 두 통 드리고 왔네요.', f: 'smile' },
         { s: 'gwancheol', t: '대신 나온 분한테는 제가 따로 커피 샀어요. {name} 씨도 한 잔 받아요.', f: 'smile', ifnot: 'inc_absent_solo' },
         { n: '관철이 보자기에 싼 반찬통을 내민다. 아직 따뜻하다.', if: 'inc_absent_solo' },
         { s: 'gwancheol', t: '혼자 했다는 얘기 듣고 잠이 안 와서요. 장조림이에요. 밥은 크루룸 밥솥에 해 놨어요.', f: 'shy', if: 'inc_absent_solo' },
@@ -541,8 +544,8 @@ const incidents: Loose = {
     card: { go: '회식 가기', sub: '오늘은 다 같이', skip: '오늘은 먼저 들어가기' },
     choices: {
       seat: { label: '옆자리에 앉는다', result: '옆자리 크루와 가까워져요.' },
-      second: { label: '2차 간다', result: '다 같이 가까워져요. 체력을 1 써요.' },
-      secondTreat: { label: '2차는 내가 쏜다', result: '40,000원을 내요. 다들 좋아해요.' },
+      second: { label: '2차 간다 (체력 -1)', result: '다 같이 가까워져요. 체력을 1 써요.' },
+      secondTreat: { label: '2차는 내가 쏜다 (4만 원, 체력 -1)', result: '40,000원과 체력 1을 써요. 다들 좋아해요.' },
       home: { label: '먼저 들어간다', result: '오늘은 여기까지 해요.' },
     },
     // 기본 조각은 1편(고깃집). editions 는 세 편 전부: 겪은 횟수로 돌려 쓴다 (편마다 open, arrive, pair, second 가 다르다)
@@ -640,8 +643,8 @@ const incidents: Loose = {
       decline: { label: '정중히 거절한다', result: '오늘은 평소대로 가요.' },
     },
     boss: [
-      '오경숙 점장이 수화기를 막고 묻는다. "길 건너 사무실에서 야근 간식이래요. 버거 열두 개, 받을 수 있겠어요?"',
-      '점장이 수화기를 든 채 눈썹을 올린다. "조기 축구회래요. 경기 끝나고 열두 명이 먹을 거라는데, 받을래요?"',
+      '오경숙 점장이 수화기를 막고 묻는다. "길 건너 사무실에서 단체 간식이래요. 버거 열두 개, 받을 수 있겠어요?"',
+      '점장이 수화기를 든 채 눈썹을 올린다. "축구 동호회래요. 경기 끝나고 열두 명이 먹을 거라는데, 받을래요?"',
     ],
     say: { seongdo: '왔다, 세 장! 호흡 맞춰서 한 세트씩 가요!', minjun: '세 장이네요. 패티부터 깔게요.', gwangsik: '큰 건입니다. 하나도 빼먹지 마요.', gwancheol: '천천히 해요. 기다려 주신대요.' },
     done: { seongdo: '단체 세트 완료! 오늘 운동 끝이에요!', minjun: '다 나갔어요. 안 밀렸어요.', gwangsik: '객단가 좋네요. 이런 건 또 받죠.', gwancheol: '다 보냈네요. 손목 좀 풀어요.' },
@@ -658,7 +661,7 @@ const incidents: Loose = {
     boss: '오경숙 점장이 손 소독제 통을 줄 맞춰 세우다 돌아본다. "오늘 점검이에요. 모자 똑바로 쓰고… 밥은 먹었어요?"',
     say: { seongdo: '저분이에요. 수첩 든 분. 자세 펴요!', minjun: '저 사람이에요. 영수증을 읽어요.', gwangsik: '왔네요. 평소대로만 해요.', gwancheol: '오셨어요. 괜찮아요, 하던 대로요.' },
     pass: '점장이 점검표를 두 번 접어 주머니에 넣는다. "A네요. 뭐, 당연한 거죠." 콧노래가 주방까지 들린다.',
-    fail: '점장이 점검표를 내려놓는다. "이번엔 좀 아쉽네요. 다음엔 더 잘하면 돼요. 저녁은 챙겨 먹고 가요."',
+    fail: '점장이 점검표를 내려놓는다. "이번엔 좀 아쉽네요. 다음엔 더 잘하면 돼요. 밥은 챙겨 먹고 가요."',
     done: { seongdo: '갔어요! 이제 숨 쉬어도 돼요!', minjun: '갔어요. …손이 좀 떨렸어요.', gwangsik: '갔네요. 결과는 숫자로 나오겠죠.', gwancheol: '가셨어요. 다들 애썼어요.' },
     riderSay: { daeheon: '점검이요? 저 오늘 헬멧 닦고 왔어요!', taebeom: '점검 날은 다들 얼굴이 굳네요. 숨 쉬어요.' },
   },
@@ -713,7 +716,7 @@ const incidents: Loose = {
       ],
       gwancheol: [
         { q: '집밥은 자주 먹어요?', a: [['거의 사 먹어요', 1, '그러면 안 되는데요. 반찬 좀 싸 올게요.'], ['해 먹어요', 2, '기특하네요. 뭐가 제일 자신 있어요?']] },
-        { q: '잠은 잘 자요?', a: [['잘 자요', 1, '다행이에요. 그게 제일 큰 복이죠.'], ['좀 설쳐요', 2, '따뜻한 차가 좋아요. 내일 가져올게요.']] },
+        { q: '잠은 잘 자요?', a: [['잘 자요', 1, '다행이에요. 그게 제일 큰 복이죠.'], ['좀 설쳐요', 2, '따뜻한 차가 좋아요. 다음에 가져올게요.']] },
       ],
     },
     riderSay: { daeheon: '오늘 콜이 없네요? 저 창문이라도 닦을까요!', taebeom: '한가하네요. 이런 날 바이크 손보기 딱 좋아요.' },
@@ -740,7 +743,7 @@ const incidents: Loose = {
       treatCone: { label: '콘 하나를 서비스한다', result: '내 돈 1,000원으로 사 줘요.' },
     },
     customer: [
-      '야간 택시 기사님이 카운터에 팔꿈치를 올린다. "어, {name} 씨 오늘도 있네. 늘 먹던 걸로요. 여기 불 켜진 거 보면 한 바퀴 다 돌았구나 싶어요."',
+      '택시 기사님이 카운터에 팔꿈치를 올린다. "어, {name} 씨 오늘도 있네. 늘 먹던 걸로요. 여기 불 켜진 거 보면 한 바퀴 다 돌았구나 싶어요."',
       '근처 미용실 사장님이 앞치마를 두른 채 들어온다. "{name} 씨, 머리 좀 길었네? 세트 둘, 포장이요. 소금은 살살, 알죠?"',
       '운동 가방을 멘 대학생이 숨을 고른다. "{name} 형, 저 오늘 하체 했어요. 더블치즈번 하나만요. 시험 끝나면 여기 지원할 거예요!"',
     ],
@@ -790,7 +793,7 @@ const growth: Loose = {
         senior: [{ s: 'gwancheol', t: '시니어 크루라니, 든든하네요. 그래도 밥은 계속 챙겨 먹어요.', f: 'smile' }],
         trainer: [{ s: 'gwancheol', t: '이제 선생님이네요. 저도 잘 좀 가르쳐 줘요. 포스기가 아직 어려워요.', f: 'smile' }],
         swing: [{ s: 'gwancheol', t: '스윙매니저님. 하하, 불러 보니까 좋네요. 열쇠 무거우면 제가 들어 줄게요.', f: 'happy' }],
-        assistant: [{ s: 'gwancheol', t: '부점장이라니…. 제 일처럼 기뻐요. 오늘 저녁은 제가 차릴게요.', f: 'happy' }],
+        assistant: [{ s: 'gwancheol', t: '부점장이라니…. 제 일처럼 기뻐요. 오늘 밥은 제가 차릴게요.', f: 'happy' }],
       },
       daeheon: {
         crew: [{ s: 'daeheon', t: '오, 정식 크루! 이제 진짜 식구네요! 축하해요!', tb: '오, 정식 크루! 이제 진짜 식구네! 축하한다!', f: 'happy' }],
@@ -815,15 +818,21 @@ const growth: Loose = {
       tasteSay: '신메뉴 출시 주간에 시식 의견을 내요.',
       repairSign: '장비가 고장 나면 바로 수리 기사를 불러요.',
       weekFocus: '월요일마다 이번 주 매장의 중점을 정해요.',
+      goalBoost: '오늘의 목표를 이루면 보상을 절반 더 받아요.',
     },
   },
   review: {
     fail: {
-      work: '근무가 조금 모자라요. 며칠만 더 나오면 돼요.',
+      work: '근무 점수가 조금 모자라요. 평가가 좋은 날일수록 많이 쌓여요.',
       grade: '평가 평균이 조금 모자라요. 다음 심사에서 다시 봐요.',
       mastery: '숙련이 조금 모자라요. 구역 하나만 더 익혀요.',
     },
     relief: '평가는 이번에 봐줬어요. 꾸준히 나온 덕분이에요.',
+    // 어려운 난이도로 한 주를 A 평균 이상으로 마친 주급날, 점장의 한마디 (처음 한 번)
+    honor: {
+      hard: '점장이 평가표를 다시 넘겨 본다. "제일 붐비는 주였는데요. 이건 명찰에 적어도 돼요."',
+      expert: '점장이 평가표를 접어 주머니에 넣는다. "본사에 보내려고요. 이런 주는 나도 처음 봐요."',
+    },
   },
   v5hello: [
     { n: '오경숙 점장이 두꺼운 근무 기록철을 덮는다. "그동안 일한 걸로 직급을 매겼어요. 빠뜨린 날은 없을 거예요."' },
@@ -841,7 +850,7 @@ const growth: Loose = {
   // 호흡이 오른 날 정산의 한 줄 (근무 직후, 존댓말)
   teamwork: {
     seongdo: { 1: '오늘 호흡 좋았어요! 눈만 봐도 알겠던데요?', 2: '이제 제가 말하기 전에 움직이네요. 소름이에요!', 3: '우리 이제 한 몸 같아요. 아, 일할 때요!' },
-    minjun: { 1: '…오늘은 안 부딪혔네요.', 2: '말 안 해도 돼서 편해요.', 3: '옆에 누가 있는 게 편한 건 처음이에요.' },
+    minjun: { 1: '…오늘은 안 부딪혔네요.', 2: '말 안 해도 돼서 편해요.', 3: '이제 뒤를 안 봐요. 거기 있는 거 아니까요.' },
     gwangsik: { 1: '손발이 맞기 시작하네요. 늦은 감은 있지만요.', 2: '설명이 줄었어요. 그게 제일 큰 절약이죠.', 3: '같이 서면 계산이 맞아요. 드문 일입니다.' },
     gwancheol: { 1: '오늘 같이 하기 참 편했어요.', 2: '이제 눈빛만 봐도 뭐가 급한지 알겠어요.', 3: '오래 같이 일한 사람 같아요. 고마워요.' },
     daeheon: { 1: '오, 오늘 포장 타이밍 딱이었어요!', 2: '제가 문 열면 봉투가 나와 있네요? 이거 뭐예요!', 3: '이제 헬멧 벗을 틈이 없어요. 최고예요, 진짜로요!' },
@@ -869,7 +878,7 @@ const growth: Loose = {
         { s: 'minjun', t: '…이 작가. 신간이네. 서점에서 들었다 놨다 했던 거야.', f: 'surprised' },
         { s: 'minjun', t: '범인 알아도 말하지 마. 다 읽으면 내가 먼저 말할게.', f: 'smile' },
       ],
-      liked: [{ s: 'minjun', t: '이거 쓸 만해. …고마워. 내일부터 쓸게.', f: 'smile' }],
+      liked: [{ s: 'minjun', t: '이거 쓸 만해. …고마워. 다음 근무부터 쓸게.', f: 'smile' }],
       plain: [{ s: 'minjun', t: '나한테? 응. 받을게. 고마워.', f: 'neutral' }],
       again: [{ s: 'minjun', t: '이거 지난번에도 받았어. 하나는 사물함에 둘게. 두 군데 있으면 편해.', f: 'neutral' }],
     },
@@ -884,7 +893,7 @@ const growth: Loose = {
     },
     gwancheol: {
       favorite: [
-        { s: 'gwancheol', t: '유자차네요. 겨울마다 제가 담그는데, 올해 건 벌써 떨어졌거든요. 어떻게 알았어요?', f: 'surprised' },
+        { s: 'gwancheol', t: '유자차네요. 겨울마다 제가 담그는데, 담가 둔 건 벌써 떨어졌거든요. 어떻게 알았어요?', f: 'surprised' },
         { s: 'gwancheol', t: '첫 잔은 같이 마셔요. 물 올려놓을게요.', f: 'happy' },
       ],
       liked: [{ s: 'gwancheol', t: '이런 걸 다 챙겨 줘요. 집에 두고 잘 쓸게요.', f: 'smile' }],
@@ -903,7 +912,7 @@ const growth: Loose = {
     taebeom: {
       favorite: [
         { s: 'taebeom', t: '원두네요. 향 좋다. 내가 아침마다 직접 내려 마시는 건 어떻게 알았어요?', f: 'surprised' },
-        { s: 'taebeom', t: '내일 보온병에 담아 올게요. 첫 잔은 준 사람 몫이에요.', f: 'smile' },
+        { s: 'taebeom', t: '다음 근무 때 보온병에 담아 올게요. 첫 잔은 준 사람 몫이에요.', f: 'smile' },
       ],
       liked: [{ s: 'taebeom', t: '이건 좀 반칙인데. 내 취향을 누가 알려 줬어요?', f: 'smile' }],
       plain: [{ s: 'taebeom', t: '나한테 선물이요? 받는 건 오랜만이네. 잘 쓸게요.', f: 'smile' }],
@@ -947,10 +956,10 @@ const growth: Loose = {
   // 난이도 (이름과 설명)
   difficulty: {
     title: '난이도',
-    note: '난이도는 언제든 바꿀 수 있어요. 어느 쪽이든 게임오버는 없어요.',
-    normal: { name: '보통', desc: '지금까지와 같은 영업이에요. 처음이라면 여기서 시작해요.' },
-    hard: { name: '어려움', desc: '손님이 더 자주 오고 덜 기다려요. 급여와 경험치는 5% 더 받아요.' },
-    expert: { name: '아주 어려움', desc: '피크타임이 정말 바빠요. 급여와 경험치는 10% 더 받아요.' },
+    note: '어느 쪽이든 게임오버는 없어요.',
+    normal: { name: '보통', desc: '손님도 평가도 딱 기본이에요. 처음이라면 여기서 시작해요.' },
+    hard: { name: '어려움', desc: '손님이 더 자주 오고 덜 기다려요. 평가 기준도 2점 높아요. 한 주 내내 평균 A면 전용 명찰 문구가 열려요.' },
+    expert: { name: '아주 어려움', desc: '피크타임이 정말 바쁘고 평가 기준도 4점 높아요. 한 주 내내 평균 A면 더 귀한 명찰 문구가 열려요.' },
   },
   // 매점의 물건 (이름과 한 줄 설명. 값과 효과는 data/shop.json)
   shop: {
@@ -979,9 +988,10 @@ const growth: Loose = {
     insole: { name: '쿠션 깔창', desc: '지쳤을 때도 조리가 덜 느려져요.' },
     tag_white: { name: '기본 명찰' }, tag_brand: { name: '버터 옐로 명찰' }, tag_mint: { name: '민트 명찰' }, tag_cherry: { name: '체리 명찰' }, tag_sky: { name: '하늘 명찰' },
     ph_safe: { name: '오늘도 안전 근무' }, ph_fries: { name: '감자튀김은 타이밍' }, ph_choco: { name: '초코콘은 단종입니다' }, ph_peak: { name: '피크타임 생존자' }, ph_bunny: { name: '버니가 보고 있다' },
+    ph_hard: { name: '바쁠수록 잘하는 사람', desc: '한 주 내내 어려움으로 일하고 평균 A 이상이면 열려요.' }, ph_expert: { name: '피크타임이 무서워하는 사람', desc: '한 주 내내 아주 어려움으로 일하고 평균 A 이상이면 열려요.' },
     mg_none: { name: '자석 없음' }, mg_star: { name: '별 자석' }, mg_bolt: { name: '번개 자석' }, mg_coin: { name: '동전 자석' }, mg_pin: { name: '핀 자석' },
     sv_bed: { name: '새 매트리스', desc: '허리가 편해져요. 누가 물으면 자랑해도 돼요.', title: '잘 자는 사람' },
-    sv_trip: { name: '크루 엠티 경비', desc: '다 같이 놀러 갈 돈을 모아요.', title: '엠티 총무' },
+    sv_trip: { name: '크루 엠티 경비', desc: '다 모으면 주말에 여섯 명이랑 강가로 놀러 가요.', title: '엠티 총무' },
     sv_scooter: { name: '중고 스쿠터', desc: '출근길이 달라져요. 라이더들이 한마디씩 해요.', title: '초보 라이더' },
     sv_room: { name: '이사 보증금', desc: '가게 근처로 이사할 돈을 모아요.', title: '이태원 주민' },
     nest: { name: '비상금 통장', desc: '100만 원을 따로 떼어 둬요. 넣을 때마다 통장 단계가 올라요.' },
@@ -1007,7 +1017,7 @@ const growth: Loose = {
     },
     day: {
       title: '오늘의 성장', xp: '숙련 경험치', levelUp: '{station} 숙련이 올랐어요!', perkOpen: '새 편의가 열렸어요: {perk}',
-      goalDone: '목표 달성!', goalMiss: '목표는 내일 다시 해 봐요.', teamUp: '{who} · 호흡이 올랐어요!', none: '오늘은 조용히 지나갔어요.',
+      goalDone: '목표 달성!', goalMiss: '목표는 다음 근무에 다시 해 봐요.', teamUp: '{who} · 호흡이 올랐어요!', none: '오늘은 조용히 지나갔어요.',
     },
     incident: { title: '오늘의 사건', locked: '아직 고를 수 없어요', needWallet: '{n}원 모자라요', needRank: '{rank}부터 고를 수 있어요' },
   },

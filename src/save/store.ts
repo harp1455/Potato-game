@@ -5,8 +5,8 @@ import type { SaveData } from '../core/types';
 import { DIFFICULTY_IDS, STATION_IDS } from '../game/growth-types';
 import type { ProgressionData } from '../game/growth-types';
 import { migrateGrowth } from '../game/progression';
-import { blankBondSave, migrateBond, validateBondSave } from '../game/bond';
-import type { BondCfg } from '../game/bond';
+import { OLD_CUTS, blankBondSave, cutsOf, growAxes, migrateBond, rescaleAff, validateBondSave } from '../game/bond';
+import type { BondCfg, BondState } from '../game/bond';
 
 /** 저장소 어댑터: localStorage 가 이 모양이다. 세 함수 모두 던질 수 있다(용량 초과, 접근 거부). */
 export interface StorageLike {
@@ -28,7 +28,7 @@ export interface Envelope {
 }
 
 /** 지금의 스키마 버전. state.save.v 와 같다. */
-export const SCHEMA_V = 6;
+export const SCHEMA_V = 7;
 /** 슬롯 수. 슬롯 번호는 1 부터. */
 export const SLOT_COUNT = 3;
 /** 옛 저장(봉투 없는 한 칸)의 키와, 이관할 때 원본을 남기는 키. */
@@ -128,11 +128,26 @@ export const MIGRATIONS: Record<number, Migration> = {
     const ids = ctx.crewIds, int = (x: unknown) => (Number.isInteger(x) && (x as number) >= 1 ? (x as number) : 1);
     const today = (int(s.week) - 1) * ctx.weekDays + int(s.day);
     const add = blankBondSave(aff, { ...cfg, crewIds: ids });
-    for (const c of ids) add.bond[c] = migrateBond(c, fin(aff[c]) ? aff[c] : 0, flags, cfg);
+    const old = { ...cfg, rel1: OLD_CUTS[0], rel2: OLD_CUTS[1], rel3: OLD_CUTS[2], relR: OLD_CUTS[3], relRiderMul: 1 }; // 축은 그때의 문턱으로 나눈다 (새 문턱은 6 → 7 이 옮긴다)
+    for (const c of ids) add.bond[c] = migrateBond(c, fin(aff[c]) ? aff[c] : 0, flags, old);
     for (const f of Object.keys(flags)) if (flags[f]) add.flagAt[f] = 0;
     for (const c of ids) if (typeof seen[c] === 'number' && (seen[c] as number) >= 9) add.seenAt[c + '9'] = today;
     for (const k of Object.keys(add) as (keyof typeof add)[]) if (s[k] === undefined) s[k] = add[k];
     flags.v6_migrated = true; // 첫 브리핑 전에 짧은 안내(STORY.arcUi.v6hello)를 한 번 (작성 대기면 건너뛴다)
+    return s;
+  },
+  // 6 → 7: 관계 문턱이 올랐다 (8·20·36 → data/config.json). 단계와 답 장면의 자리가 내려가지 않게 호감도를 옮기고, 늘어난 몫은 지금 축(신뢰·친밀·설렘)의 비율대로 쌓는다. 길은 그대로.
+  6: (s, ctx) => {
+    const cfg = ctx.bonds;
+    if (!cfg) throw new Error('bonds');
+    const aff: Record<string, unknown> = isObj(s.aff) ? s.aff : {}, bond: Record<string, unknown> = isObj(s.bond) ? s.bond : {};
+    for (const c of ctx.crewIds) {
+      const a = aff[c], b = bond[c];
+      if (!fin(a)) continue;
+      const to = rescaleAff(a, cutsOf(c, cfg));
+      aff[c] = to;
+      if (isObj(b) && fin(b.base) && fin(b.trust) && fin(b.close) && fin(b.heart)) growAxes(b as unknown as BondState, to - a); // 아직 축에 안 나눈 몫(aff − base)은 그대로 남긴다
+    }
     return s;
   },
 };
@@ -282,7 +297,7 @@ export function createSaveStore(opt: StoreOptions) {
       if (t.rider !== null && opt.riders && opt.riders.length && !opt.riders.includes(t.rider as string)) return 'today.rider'; // 없는 라이더면 파트너를 고를 때 멈춘다
     }
     const w = s.weekly;
-    if (!isObj(w) || !(w.focus === null || typeof w.focus === 'string') || typeof w.launch !== 'boolean' || !num0(w.targetSold) || !num0(w.riderSwaps)) return 'weekly';
+    if (!isObj(w) || !(w.focus === null || typeof w.focus === 'string') || typeof w.launch !== 'boolean' || !num0(w.targetSold) || !num0(w.riderSwaps) || (w.diffDays !== undefined && !(isObj(w.diffDays) && Object.values(w.diffDays).every(num0)))) return 'weekly';
     if (s.lastGoal !== null && typeof s.lastGoal !== 'string') return 'lastGoal';
     if (!SHIFTS.includes(s.lastLen as string)) return 'lastLen';
     const b = bonds();

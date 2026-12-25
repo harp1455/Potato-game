@@ -36,6 +36,7 @@ holds no comments. The values themselves are in `data/config.json`.
 - `thanksChance`: 받아 간 손님이 한마디 남길 확률
 - `customChance`: 골든번버거 주문이 '피클 빼기'일 확률
 - `tutorialOrders`: 첫날에 손 안내를 해 주는 주문 수
+- `guideIdle`: 첫날에 이만큼 손이 멈춰 있으면 다음에 누를 곳을 짚어 준다 (초). 연습을 한 사람도 받는다
 주문 종류의 비중 (클수록 자주)
 - `wBurger`: 골든번버거 단품
 - `wSet`: 세트
@@ -65,14 +66,23 @@ holds no comments. The values themselves are in `data/config.json`.
 - `drinkTime`: 음료 따르는 시간 (초)
 - `drinkMax`: 보관 가능한 음료
 - `partnerTask`: 파트너가 한 가지 일을 끝내는 시간 (초)
+- `coopCook`: 파트너 담당 구역을 같이 쓸 때 내 조리 시간 배율 (담당이 옆에서 거들어 빨라진다)
+- `coopRush`: 파트너가 하는 중인 일을 눌러 거들면 남은 시간에 곱하는 수
+- `coopCone`: 콘 담당 파트너와 같이 콘을 쌓을 때 노즐 속도 배율
+- `partnerPerfectEvery`: 파트너가 만든 감자튀김·콘 몇 번에 한 번이 완벽한가 (0 이면 없음)
 파트너 도움 게이지: 차면 파트너를 터치해 가장 급한 주문의 메뉴를 받는다
 - `helpCharge`: 게이지가 다 차는 시간 (초)
 - `helpPeakMul`: 피크타임에 빨라지는 배율
 - `helpItems`: 한 번에 만들어 주는 메뉴 수 (친근함부터 +1)
 - `helpPatience`: 도와준 주문의 손님이 더 기다려 주는 시간 (초)
 - `helpAuto`: 손님 인내심이 이 비율 아래면 파트너가 알아서 돕는다
+- `eyeBefore`: 사귀는 크루와 근무하는 날, 피크 몇 초 전부터 눈이 마주치는가 (피크마다 한 번, `work.eye` 한마디)
+- `eyeHelp`: 눈이 마주쳤을 때 차는 도움 게이지 (1 = 가득)
+- `tenseHelpMul`: 다투는 중인 크루와 근무하는 날 도움 게이지가 차는 속도의 배율
+- `tenseHelpLate`: 그날 파트너가 알아서 도우러 오는 것이 늦어지는 시간 (초)
 - `autoDelay`: 파트너가 준비된 주문을 대신 내주기까지 (초)
 - `stackMax`: 버거에 쌓을 수 있는 재료 수 (윗번 제외)
+- `undoBase`: 누구나 쓰는 되돌리기 횟수 (근무마다). 조립 숙련 2단계의 횟수가 여기에 더해진다
 
 ---- 아이스크림 콘 (3단 쌓기) ----
 - `coneSpeed`: 노즐이 1초에 왕복하는 횟수
@@ -93,6 +103,8 @@ holds no comments. The values themselves are in `data/config.json`.
 
 ---- 근무평가 (100점 만점) ----
 - `perfectPts`: 완벽한 감자튀김·콘 한 번의 가산점
+- `partnerPerfectMul`: 파트너가 만든 완벽한 것의 가산점 배율
+- `perfectMax`: 완벽 가산점의 하루 상한 (점). `perfectPts` 1.5 면 내가 만든 것 다섯 개까지
 - `wastePenalty`: 폐기 1건당 감점
 
 ---- 체력 ----
@@ -101,6 +113,7 @@ holds no comments. The values themselves are in `data/config.json`.
 - `staminaSleep`: 자고 나면 회복
 - `staminaLow`: 이 이하면 손이 느려짐
 - `tiredSlow`: 지쳤을 때 조리 시간 배율
+- `tiredHelpMul`: 지쳤을 때 도움 게이지가 차는 속도의 배율
 
 ---- 호감도 ----
 - `affWork`: 같이 근무하면
@@ -116,9 +129,10 @@ holds no comments. The values themselves are in `data/config.json`.
 - `dateChance`: 신뢰 이상인 크루가 퇴근 후 먼저 청할 확률
 - `dateStaMeal`: 같이 밥을 먹으면 체력
 - `dateStaDrink`: 술을 마시면 체력
-- `rel1`: 신뢰
+- `rel1`: 신뢰가 되는 호감도
 - `rel2`: 친근함
 - `rel3`: 호감
+- `relRiderMul`: 라이더의 문턱(rel1~3, relR, friendBest)에 곱하는 수. 라이더는 만나는 자리가 적다
 
 ---- 읽기 ----
 - `typeSpeed`: 글자가 나타나는 속도 (자/초)
@@ -139,6 +153,13 @@ holds no comments. The values themselves are in `data/config.json`.
 - `fxStreakGap`: 이 시간 안에 이어서 제공하면 '연속' 으로 센다 (초). 표시만 한다
 - `fxStreakMin`: '연속 N!' 태그가 뜨기 시작하는 횟수
 - `fxStamp`: '완벽!' 도장이 떠 있는 시간 (초)
+- `fxPlate`: 재료를 잘못 올렸을 때 접시가 흔들리는 시간 (초)
+- `fxToastHold`: 나쁜 알림(폐기, 떠난 손님)을 다른 알림이 덮지 못하는 시간 (초). 그동안 온 알림은 뒤에 이어서 뜬다
+- `cutinTime`: 도움과 특기 순간에 파트너 상반신이 화면을 가로지르는 시간 (초). 0 이면 없음
+- `cutinCalm`: '흔들림·번쩍임 줄이기'를 켰을 때 제자리에서 떴다 사라지는 시간 (초). 0 이면 없음
+- `rainLines`: 비 오는 날 창밖에 그리는 빗줄기의 수
+- `playSmallW`: 무대 폭이 이보다 좁은 화면(CSS px)에서는 영업 화면의 작은 글자를 키운다
+- `playSmallMul`: 그때 글자 크기에 곱하는 수
 - `playChibiH`: 카운터에 선 파트너 치비의 키 (px). 크면 넷째 자리 손님을 가린다
 대화 화면
 - `vnCharSize`: 스탠딩 한 변의 길이 (px). 아래 끝은 대사 창이 덮는다
@@ -206,7 +227,7 @@ holds no comments. The values themselves are in `data/config.json`.
 
 ---- 4단계 관계 (design/gdd/relationships.md 7절, 표 데이터는 data/bonds.json) ----
 - `relR`: 고백 답 장면이 열리는 호감도
-- `ansDelay`: 이야기 9 뒤 답 장면까지 근무일
+- `ansDelay`: 이야기 9 뒤 답 장면까지 근무일. 그 뒤에 다녀온 약속 한 종류마다 하루씩 줄고, 하루는 남는다
 - `holdDays`: 보류 뒤 답 장면이 다시 열리기까지 근무일
 - `heartHigh`: 질투·마음 접기 반응의 설렘 문턱
 - `friendBest`: 친구 길에서 🙌 → 🤝 가 되는 친밀
@@ -222,4 +243,8 @@ holds no comments. The values themselves are in `data/config.json`.
 - `dayScenesMax`: 하루 크루 장면(마감 후 + 출근 전 + 반응 조각) 한도
 - `ensembleEvery`: 다인 카드가 뜨는 최소 간격(근무일)
 - `pairBondMax`, `pairRivalMax`: 크루 사이 우정·경쟁 상한
+- `lineCap`: 근무 중 같은 한마디가 한 근무에 나오는 횟수
+- `vnCardHold`: '오늘부터 1일' 화면이 멈춰 있는 시간 (초). 그동안은 눌러도 안 넘어간다
+- `vnCardDim`: '오늘부터 1일' 화면에서 배경이 가라앉는 세기 (사람은 그대로 밝다)
+- `seasonLen`, `seasonStart`: 창밖의 계절이 바뀌는 주 수, 첫 주의 계절 (0 봄, 1 여름, 2 가을, 3 겨울). 시즌 메뉴와는 따로다
 - `gapScale`: 재등장 간격(data/bonds.json gap)에 곱하는 수. 0 이면 간격 규칙을 끈다(3단계와 같은 장면 고르기)

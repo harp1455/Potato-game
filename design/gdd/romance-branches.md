@@ -2,6 +2,7 @@
 
 > 상태: 설계 초안 (2026-12-04). 규칙(축, 길, 조건 문법, 저장)은 `design/gdd/relationships.md` 가 정한다. 이 문서는 **크루 6명의 장면 목록**이다.
 > 대본 형식은 지금 `src/narrative/vn.ts` 가 읽는 형식 + `relationships.md` 부록 A 의 새 키(`when`, `alt`, `vary`, `ax`, `promise`, `route`, `slot`, `cast`)만 쓴다. 엔진 담당이 만들기 전에는 새 키를 쓰지 않는다.
+> 답 장면이 열리는 실제 숫자는 `data/bonds.json` 의 `gate` 다(아래 표의 숫자는 첫 설계값).
 > 말투는 `design/narrative/voice-guide.md`. 수위·🔒 규칙은 이 문서 3.0.
 
 ## 1. Overview
@@ -20,7 +21,7 @@
 
 ### 3.0 모든 장면에 공통
 
-- **수위**: 19금·성적 묘사·성적 농담 없음. 키스 없음. 닿는 것은 손, 어깨, 머리카락, 옷깃(사귄 뒤에도 같다). "안는다" 도 쓰지 않는다(어깨에 기대기, 손잡기, 옷깃 여며 주기까지). 광식·민준·태범의 연애관에서 성적인 부분은 **태도로만**(광식의 거래식 접근과 그 버릇을 내려놓는 과정, 민준의 "가볍게 보이는 것" 에 대한 불안, 태범의 능청).
+- **수위**: 19금·성적 묘사·성적 농담 없음. 닿는 것은 손, 어깨, 머리카락, 옷깃까지다. 예외는 사귄 뒤의 `_rd6` 하나로, 첫 포옹과 첫 입맞춤을 짧고 담백하게 쓴다(2026-12-24 사용자 결정, 비평 15번). 그 밖의 장면에서는 "안는다" 도 쓰지 않는다(어깨에 기대기, 손잡기, 옷깃 여며 주기까지). 광식·민준·태범의 연애관에서 성적인 부분은 **태도로만**(광식의 거래식 접근과 그 버릇을 내려놓는 과정, 민준의 "가볍게 보이는 것" 에 대한 불안, 태범의 능청).
 - **🔒 태범**: 이야기 4편(`taebeom4`)에서 태범이 주인공에게 밤 일을 직접 말한다. 그 뒤의 연애 장면은 **주인공이 안다는 전제**로 쓴다("그 일", "밤에 하는 일"). 아직 말 못 하는 것은 "거기서 무슨 말을 하는지" 하나뿐이고, 대헌은 끝까지 모른다. 4편을 넘는 새 단서와 이름·플랫폼·촬영·구독·채널 같은 낱말은 계속 금지(검사기 C-14). (2026-12-22 검수에서 고침: 전에는 연애 장면이 4편을 잊은 것처럼 쓰여 있었다)
 - **🔒 광식·관철**: KUBE 는 "이태원에서 하던 가게/클럽", 관철의 일은 "가게에서 무대에 서던 일" 까지만.
 - **말씨**: 근무 중 전원 존댓말(사귀어도). 근무 밖: 성도·대헌은 반말(`t` 자체를 반말로, 이 장면들은 전부 `banmal_*` 뒤), 민준·광식 반말, 관철·태범 존댓말("~요"). 사귄 뒤 관철·태범이 말을 놓는 일은 **이번 단계에서 하지 않는다**(설정 "끝까지 존댓말").
@@ -40,9 +41,13 @@
 | 사귄 첫 약속 | `<c>_d1` | weekend 또는 date | `route=dating`, 사귄 뒤 첫 주말(라이더·내가 먼저 크루는 첫 퇴근 후 약속) | 첫 데이트. 이 사람다운 서툼 |
 | 근무 중 숨김 | `<c>_d2` | before 또는 after | `since>=3` | 근무 중엔 숨기기로 했는데 티가 난다. 다른 크루 한 명이 조연 |
 | 갈등 | `<c>_d3` | after | 4.5 갈등 문 | 설정의 씨앗에서 나온 다툼. 🤨 |
-| 화해 | `<c>_d4` | after | `seen:<c>_d3`, 다음 만남 | 이 사람 방식의 사과와 화해. 서운함 0 |
+| 화해 | `<c>_d4` | after 또는 card | `seen:<c>_d3`, 크루마다 다른 때(`relationships.md` 3.5 의 표) | 이 사람 방식의 사과와 화해. 서운함 0 |
 | 위기 → 장기 | `<c>_d5` | after 또는 weekend | `seen:<c>_d4`, `since>=15` | 바깥에서 오는 큰 일(가족, 옛 가게, 일). 끝에 "앞으로" 를 정한다 |
 | 연인 일상 | `<c>_dl1`, `<c>_dl2` | after(일상 자리) / before | `seen:<c>_d1` 뒤 돌림, 간격 6 | 짧은 연인 장면(장기 반복용) |
+| 첫 포옹·입맞춤 | `<c>_rd6` | after | 연인 길, 화해 뒤 | 사귀는 사이에서 처음 안거나 입 맞추는 한 장면. 이 사람다운 서툼과 허락을 구하는 방식 |
+| 다투는 동안 | `<c>_ts` | after·before | 갈등 뒤 화해 전 | 말수가 준 짧은 조각. 약속도 도움도 줄어든 사이를 보여 준다 |
+| 지친 날 | `<c>_care` | before | 내 체력이 2 이하 | 몸 상태를 먼저 알아채는 조각 |
+| 큰 목표 반응 | `<c>_life` | after | 매트리스·엠티·스쿠터·이사 가운데 산 것이 있을 때 | 내가 돈 모아 산 것을 알아보는 조각 |
 | 기념일 | `<c>_anniv` | after | `since` 가 `anniversaryEvery`(20)의 배수가 된 다음 만남 | 짧은 조각. `vary` 로 회차마다 다른 줄 |
 | 보류 중 | `<c>_h1` | after | `route=held`, 보류 다음 만남 | 기다리는 이 사람의 모습. 약속 하나 |
 | 거절 다음 | `<c>_f1` | before(강제, 다음 근무일) | `route=friend` 직후 | 어색함과 회복. 호감도·축 안 깎임 |
@@ -77,7 +82,7 @@
 |---|---|---|---|---|---|---|
 | seongdo_q | after | `trust<18` | 성도가 다른 크루(관철) 어깨를 풀어 주는 걸 본 뒤, 성도가 먼저 "나 원래 다 이래. 그래서 너한텐 더 조심스러워" 하고 웃는다. 다정함이 흔해서 믿음이 늦게 오는 사람 | 없음 | - | 6 |
 | seongdo_ans | card "성도에게 대답하러 가기" | `trust>=18, close>=10, heart>=5, strain<4` | 옥상. 성도가 9 의 체크리스트를 들고 기다리던 사람처럼 아닌 척. 주인공이 맨 아래 칸에 뭔가 쓰는 걸 성도가 못 보게 등을 돌린다 | 받기 "그 칸, 제가 채울게요"(ax trust1 heart3, route dating) → 성도가 처음으로 칭찬을 못 하고 손만 꽉 잡는다. "근무 중엔 비밀. 교육생 편애한다고 소문나면 큰일" 약속(`promise sd_secret`) / 보류 "수료는 조금만 미뤄 줘요"(ax trust2, route held) → "플랭크 사 분 하는 사람이야, 나" 다시 꺼냄 / 거절 "성도 씨는 계속 제 트레이너였으면"(ax trust1, route friend) → 성도가 진지하게 "정확하게 말해 줘서 고마워" 그리고 체크리스트의 칸을 지우지 않고 "수료 완료" 도장 | `flag:sd_receipt`(영수증), `flag:sd_tteok` | 20 |
-| seongdo_d1 | weekend | - | 첫 데이트를 PT 일지처럼 짜 온 성도(워밍업 산책, 본운동 맛집, 쿨다운 카페). 계획이 비에 무너지고 편의점 처마 밑에서 둘이 컵라면. "계획 없는 날이 제일 좋네" | 계획을 지키자(close) / 계획 버리자(heart). 약속: 다음엔 내가 짜 오기(`promise sd_plan keep: weekend:seongdo days 10`) | `flag:sd_legs` | 18 |
+| seongdo_d1 | weekend | - | 첫 데이트를 PT 일지처럼 짜 온 성도(워밍업 산책, 본운동 맛집, 쿨다운 카페). 계획이 비에 무너지고 편의점 처마 밑에서 둘이 컵라면. "계획 없는 날이 제일 좋네" | 계획을 지키자(close) / 계획 버리자(heart). 약속: 다음엔 내가 짜 오기(`promise sd_plan keep: date:seongdo days 10`) | `flag:sd_legs` | 18 |
 | seongdo_d2 | before | `since>=3` | 근무 시작 전 크루룸. 성도가 주인공에게만 칭찬을 줄이다 오히려 티가 난다. 민준이 "성도 씨, 오늘 {name} 씨한테만 칭찬 안 해요" 하고 정확히 짚는다(다인 조각, cast seongdo·minjun) | 모른 척 / 성도에게 평소처럼 하라고 눈짓 | - | 9 |
 | seongdo_d3 | after | 갈등 문 | 새 신입(연상 남자, 지문 인물) 교육에 매달린 성도가 주인공과의 약속(`sd_plan`)을 잊는다. 성도는 "다 챙겨야 해서" 라고 웃고, 그 웃음이 처음으로 얄밉다 | 서운하다고 바로 말한다(ax trust2 strain1) / "괜찮아요" 넘긴다(ax strain2, 성도가 나중에 알아챈다) / "나도 교육생 할까요" 농담(ax heart1 strain1) | `broken:sd_plan`, `mem:inc_absent<=14`(결근 대타 기억이면 "그때도 네가 버텼잖아") | 18 |
 | seongdo_d4 | after | `seen:seongdo_d3` | 성도가 "약속 일지" 를 새로 만들어 온다. 누구에게나 다정한 건 못 고치겠다고, 대신 너한테는 순서를 정하겠다고. 반말 + 애교가 빠진 진지한 성도 | 손을 내민다(heart) / 일지에 내 칸도 만든다(trust, `promise sd_log keep: after:seongdo days 5`) | `flag:sd_honest` | 18 |
@@ -97,7 +102,7 @@
 | id | slot | 조건 | 요지 | 선택 → 결과 | 기억 갈래 | 줄 |
 |---|---|---|---|---|---|---|
 | minjun_q | after | `!flag:mj_reply_kept, !flag:mj_open_kept` (once 없음, `gapDays: 6`) | 설렘만 앞서면(`diff(trust,heart)<-6` 갈래) 민준이 주인공 폰 화면이 꺼질 때마다 쳐다본다. "답장 늦으면 내가 뭘 잘못한 건가 해." 아니면 "책 부록: 큰 말 전에 작은 약속부터" | 약속 하나(설렘 판 `promise mj_reply`, 그 밖 `promise mj_open`, 둘 다 `keep: pick:minjun days 5`, 지키면 신뢰) / 그냥 들어 준다. 2026-12-04 작가 수정: 초안(once + diff 조건)이면 diff ≥ −6 인 플레이어가 mj_open 을 받을 장면이 없어 답 문이 열리지 않는다 | - | 7 |
-| minjun_ans | after | `heart>=12, trust>=10, any(kept:mj_reply,kept:mj_open)` (2026-12-13: 신뢰·설렘 차 조건을 뺐다. 민준은 설렘이 훨씬 빨리 올라 꾸준히 고를수록 답 문이 닫혔다. 차는 minjun_q 의 대사 갈래에만 쓴다) | 그릴 앞. 민준이 책 8장을 펴고 정식으로 "사귀자" 를 말하려는데 감자튀김 타이머, 배달 벨, 대헌 헬멧이 차례로 끊는다. 세 번 끊기고 네 번째에 그냥 말한다 | 받기(ax heart2 trust1, route dating) → "…응. 그럼 오늘부터 1일. 책에 그렇게 세래" / 보류(ax trust2, held) → "9장이 기다리기야. 아직 안 읽었어. 오늘 읽을게" / 거절(ax trust1, friend) → "…응. 차단은 하지 마." 하고 과묵. 조금 뒤 "패티는 계속 두껍게 구울 거야. 그건 그냥 그래" | `flag:mj_seven`(일곱 번째 너겟), `flag:mj_jealous` | 20 |
+| minjun_ans | after | `heart>=12, trust>=10, strain<4, any(kept:mj_reply,kept:mj_open)` (2026-12-13: 신뢰·설렘 차 조건을 뺐다. 민준은 설렘이 훨씬 빨리 올라 꾸준히 고를수록 답 문이 닫혔다. 차는 minjun_q 의 대사 갈래에만 쓴다) | 그릴 앞. 민준이 책 8장을 펴고 정식으로 "사귀자" 를 말하려는데 감자튀김 타이머, 배달 벨, 대헌 헬멧이 차례로 끊는다. 세 번 끊기고 네 번째에 그냥 말한다 | 받기(ax heart2 trust1, route dating) → "…응. 그럼 오늘부터 1일. 책에 그렇게 세래" / 보류(ax trust2, held) → "9장이 기다리기야. 아직 안 읽었어. 오늘 읽을게" / 거절(ax trust1, friend) → "…응. 차단은 하지 마." 하고 과묵. 조금 뒤 "패티는 계속 두껍게 구울 거야. 그건 그냥 그래" | `flag:mj_seven`(일곱 번째 너겟), `flag:mj_jealous` | 20 |
 | minjun_d1 | date:meal | - | 책에서 본 "첫 데이트 3종"(영화·밥·산책)을 한 저녁에 다 하려는 민준. 전부 엇박자. 마지막에 편의점 앞 벤치에서 "이게 제일 좋네. 책엔 없는데" | 책 덮자(heart) / 책대로 끝까지(close, 민준이 뿌듯) | `flag:mj_nick` | 17 |
 | minjun_d2 | before | `since>=3` | 근무 중. 민준이 주인공 버거에만 패티를 두 장 굽는다(애정 표현이 음식). 광식이 원가를 짚는다: "민준아, 그거 내 계산엔 없는 패티야" (cast minjun·gwangsik) | 모른 척 / 민준에게 한 장은 빼라고 눈짓 | - | 9 |
 | minjun_d3 | after | 갈등 문 | 주인공이 쉬는 날 연락을 늦게 받자 민준 메시지 열두 개, 그 뒤 하루 종일 단답. 불안을 과묵으로 숨기는 사람 | 규칙 정하자(ax trust2, `promise mj_rule keep: after:minjun days 5`) / 왜 단답이냐고 묻는다(strain1 close1, 민준이 "몰라서"라고만) / 메시지 열두 개 다 답한다(heart1) | `broken:mj_reply`/`kept:mj_reply`, `flag:mj_onemore` | 18 |
@@ -118,7 +123,7 @@
 | id | slot | 조건 | 요지 | 선택 → 결과 | 기억 갈래 | 줄 |
 |---|---|---|---|---|---|---|
 | gwangsik_q | after | 막힘 문, `!any(flag:gs_refuse,flag:gs_cant,flag:gs_wait,flag:gs_light,flag:gs_refuse2)` (once 없음, `gapDays: 6`. 2026-12-21: 초안은 once 라 택시비를 받으면 거절 기록이 하나도 없는 플레이어는 답 문이 영영 안 열렸다. 이제 막힘 문이 열려 있고 거절 기록이 없으면 6근무일마다 다시 나오고, 기록이 하나라도 생기면 더 나오지 않는다. 이미 택시비를 받은 옛 저장도 본 날부터 6근무일 뒤에 다시 나온다) | 광식이 주인공 대신 택시비를 계산해 두고 "손익 맞췄어" 한다. 거절할 수 있는 선택지가 있다(이게 친밀의 열쇠). 거절하면 표시 `gs_refuse2` | 받는다(ax trust1) / 돌려준다(ax close2, flag gs_refuse2) | - | 7 |
-| gwangsik_ans | after | `trust>=16, close>=10, any(flag:gs_refuse,flag:gs_cant,flag:gs_wait,flag:gs_light,flag:gs_refuse2)` | 세단 안. 광식이 A4 한 장을 내민다: 주말 시간, 연락 횟수, 차는 내가, 비용은 내가. "제안서" 다. 주인공 얼굴을 보고 본인이 먼저 웃는다. "…또 이러네, 내가" | 받기: 종이를 접어 돌려준다 "조건 빼고요"(ax close2 heart2, dating) → 광식이 종이를 찢지 않고 안주머니에 넣는다 "이건 실패작 기념이야" / 보류(ax trust2, held) → "독촉 안 한다고 했지. 계산기 치우고 기다릴게" / 거절(ax trust1, friend) → "알았어. 거절은 받아." 짧게. 그리고 "손익 맞는 쪽으로 가. 내 계산은 틀린 적이 별로 없어" | `flag:gs_light`(정전 날), `flag:gs_glasses` | 20 |
+| gwangsik_ans | after | `trust>=16, close>=10, strain<4, any(flag:gs_refuse,flag:gs_cant,flag:gs_wait,flag:gs_light,flag:gs_refuse2)` | 세단 안. 광식이 A4 한 장을 내민다: 주말 시간, 연락 횟수, 차는 내가, 비용은 내가. "제안서" 다. 주인공 얼굴을 보고 본인이 먼저 웃는다. "…또 이러네, 내가" | 받기: 종이를 접어 돌려준다 "조건 빼고요"(ax close2 heart2, dating) → 광식이 종이를 찢지 않고 안주머니에 넣는다 "이건 실패작 기념이야" / 보류(ax trust2, held) → "독촉 안 한다고 했지. 계산기 치우고 기다릴게" / 거절(ax trust1, friend) → "알았어. 거절은 받아." 짧게. 그리고 "손익 맞는 쪽으로 가. 내 계산은 틀린 적이 별로 없어" | `flag:gs_light`(정전 날), `flag:gs_glasses` | 20 |
 | gwangsik_d1 | weekend | - | 첫 데이트를 "예약 없이" 해 보기로 한 광식. 주인공이 고른 분식집에서 메뉴판을 사장처럼 분석하다가 떡볶이 국물에 넥타이를 담근다 | 계산은 반반(close) / 오늘은 내가(heart, 광식이 처음 얻어먹음) | `flag:treated_by_gwangsik` | 18 |
 | gwangsik_d2 | after | `since>=3` | 윤정태 매니저(지문 인물)가 광식에게 그릴 마감을 지시. 주인공 앞이라 체면 때문에 버틸 뻔하다가 "네, 매니저님" 하고 들어간다. 관철이 그걸 보고 웃는다(cast gwangsik·gwancheol) | 수고했다고 말한다 / 모른 척 그릴 같이 닦는다 | `flag:gs_cant`(이야기 6) | 12 |
 | gwangsik_d3 | after | 갈등 문 | 광식이 정태에게 말해 주인공 스케줄을 자기 조로 바꿔 놓았다. 좋은 뜻이고, 통제다 | 내 스케줄은 내가 정한다(ax trust2 strain1) / 고맙지만 다음엔 묻기(close1 strain1) / 화내지 않고 웃어넘긴다(strain2, 광식이 그게 더 무섭다) | `flag:life_room`(월세 걱정을 알면 "네 시급으로 그 방이…" 하고 돈 얘기가 튀어나옴) | 18 |
@@ -184,7 +189,7 @@
 | id | slot | 조건 | 요지 | 선택 → 결과 | 기억 갈래 | 줄 |
 |---|---|---|---|---|---|---|
 | taebeom_q | after | `trust<16` (2026-12-04 작가 수정: `tb_pried` 는 사귄 뒤 rd3 에서만 세워져 답 전 막힘 조각이 열리지 않으므로. `tb_pried` 기억은 줄 갈래 `alt` 로) | 태범이 "밤엔 연락이 잘 안 돼요" 라고만 하고 웃는다. 캐물었던 기억이 있으면 웃음이 조금 짧다. 묻지 않겠다는 약속(신뢰 회복의 길) | 안 묻겠다(`promise tb_noask keep: after:taebeom days 6`) / 그래도 궁금하다고 솔직히(strain1, 태범 "그 솔직함은 좋아요") | - | 6 |
-| taebeom_ans | card "태범을 이름으로 부르기" | `trust>=16, close>=14, heart>=6` (`flag:tb_pried` 면 `trust>=22`) | 뒷문 계단. 금연 날짜를 껌 종이에 세는 태범. 주인공이 먼저 "태범 씨" 하고 세 번째 이름을 부른다. 능청이 한 번에 무너진다: "…반칙이에요. 그건 내가 하려던 건데." | 받기 "사귀어요, 우리"(ax heart2 trust1, dating) → 태범이 헬멧을 벗어 두 손으로 건넨다 "이건 이제 진짜 딴 사람 못 씌우겠네" / 보류 "아직은 하루씩 가요"(ax trust2, held) → "하루씩 세는 건 내 전공이에요" / 거절 "장난 없는 친구로 있고 싶어요"(ax trust1, friend) → 태범이 웃는다. 이번엔 장난 아닌 웃음. "그거 생각보다 어려운 부탁인데. 해 볼게요." | `flag:tb_knot`, `flag:tb_cup`, `kept:tb_noask` | 20 |
+| taebeom_ans | card "태범을 이름으로 부르기" | `trust>=16, close>=14, heart>=6, strain<4` (`flag:tb_pried` 면 `trust>=22`) | 뒷문 계단. 금연 날짜를 껌 종이에 세는 태범. 주인공이 먼저 "태범 씨" 하고 세 번째 이름을 부른다. 능청이 한 번에 무너진다: "…반칙이에요. 그건 내가 하려던 건데." | 받기 "사귀어요, 우리"(ax heart2 trust1, dating) → 태범이 헬멧을 벗어 두 손으로 건넨다 "이건 이제 진짜 딴 사람 못 씌우겠네" / 보류 "아직은 하루씩 가요"(ax trust2, held) → "하루씩 세는 건 내 전공이에요" / 거절 "장난 없는 친구로 있고 싶어요"(ax trust1, friend) → 태범이 웃는다. 이번엔 장난 아닌 웃음. "그거 생각보다 어려운 부탁인데. 해 볼게요." | `flag:tb_knot`, `flag:tb_cup`, `kept:tb_noask` | 20 |
 | taebeom_d1 | date:night | - | 태범이 처음으로 밤 일정을 비운 날(그 일도 쉰다고 해 뒀다. 이유는 안 적었다). 야시장, 정비소 공구 가게 구경, 껌 반 통 | 밤 일은 묻지 않는다(ax trust2, flag tb_trust) / 태범 씨가 고른 코스대로(close) | `seen:taebeom_w2` | 17 |
 | taebeom_d2 | after | `since>=3` | 원래 누구에게나 장난치는 태범이 주인공에게만 장난을 안 쳐서 티가 난다. 대헌: "형 어디 아파요? 오늘 신입한테 한 번도 안 놀렸어요" (cast taebeom·daeheon, 태범→대헌 반말) | 대헌을 달랜다 / 태범에게 평소처럼 놀리라고 | - | 10 |
 | taebeom_d3 | after | 갈등 문 | 밤에 연락이 안 되는 날이 이어진다. 그리고 매장에서 태범이 단골손님에게 여전히 능청을 떤다. 소문 + 밤의 공백 | 묻지 않고 서운하다고만(ax trust2 strain1, flag tb_trust) / 그 일 할 땐 무슨 말을 하는지 묻는다(strain2, flag tb_pried, 태범 "그건 아직 말 못 해요. 미안해요." 거짓말은 안 함) / 능청만 줄여 달라(close1 strain1) | `flag:tb_rumor`, `flag:tb_trust` | 18 |
@@ -200,7 +205,7 @@
 
 ### 3.4 한 번에 한 사람 규칙과 다른 크루의 반응
 
-**규칙** (엔진, `relationships.md` 3.5): `partner` 가 있으면 다른 크루의 답 장면은 친구판. 사귀는 동안 다른 크루와 밤 약속·주말 약속 잠김. `held` 였던 크루는 다음 만남에 마음 접기 조각 → `friend`.
+**규칙** (엔진, `relationships.md` 3.5): `partner` 가 있으면 다른 크루의 답 장면은 친구판. 다른 크루와의 약속·주말·일상 장면은 사귀는 동안에도 그대로 열린다. `held` 였던 크루는 다음 만남에 마음 접기 조각 → `friend`.
 
 **반응 조각** `STORY.react.<Y>` (Y 가 X 와 주인공이 사귀는 것을 알게 된 뒤 처음 만날 때, 출근 전 장면 앞에 4~7줄. 근무 밖 말투):
 
@@ -268,7 +273,7 @@
 
 ## 7. Tuning Knobs
 
-`relationships.md` 7절의 `relR`, `ansDelay`, `holdDays`, `conflictAfter`, `conflictStrain`, `anniversaryEvery`, `heartHigh`, `datingLocksOthers` 와 크루별 `bondGate`. 이 문서 고유: 장면별 `ago:… >= 10`(친구 장기까지 거리), d5 의 `since>=15` 는 대본의 조건이라 작가가 고친다.
+`relationships.md` 7절의 `relR`, `ansDelay`, `holdDays`, `conflictAfter`, `conflictStrain`, `anniversaryEvery`, `heartHigh` 와 크루별 `bondGate`. 이 문서 고유: 장면별 `ago:… >= 10`(친구 장기까지 거리), d5 의 `since>=15` 는 대본의 조건이라 작가가 고친다.
 
 ## 8. Acceptance Criteria
 

@@ -4,15 +4,16 @@ import type { Loose } from '../core/types';
 import { G } from '../core/globals';
 import { events } from '../core/env';
 import { rng } from '../core/rng';
-import { C, clamp, won } from '../render/art';
+import { C, UI, clamp, won } from '../render/art';
 import { sfx } from '../audio/sfx';
 import { burst, floatText } from '../render/fx';
-import { relIdx } from '../relationship/rel';
-import { gradeOf, isOpen, riderOf, seasonOf, totalDay } from './calendar';
+import { relStage } from '../relationship/rel';
+import { gradeOf, isOpen, rainToday, riderOf, seasonOf, totalDay } from './calendar';
 import * as cal from '../game/calendar';
 import * as menu from '../game/menu';
 import * as ord from '../game/orders';
 import * as rate from '../game/rating';
+import * as sh from '../game/shift';
 import type { Tune } from '../game/tune';
 import { closeDay } from '../game/growth';
 import { adjustForPartner, modsOf, openChoices, repairSec, resolveChoice, shiftIncidentDue } from '../game/incidents';
@@ -20,6 +21,8 @@ import { emptyTally, shiftDef } from '../game/progression';
 import { riderStyle, specialtyCharges, specialtyEffect, teamworkBonus, teamworkLevel } from '../game/crewskills';
 import { goalProgress } from '../game/goals';
 import { rotate } from '../game/bond';
+import { nextLine } from '../game/lines';
+import { callLines, dailyLine, lineState, workLines } from '../relationship/lines';
 import { syncDay } from '../narrative/arc';
 import { persist } from '../save/save';
 import { gearEffect } from '../game/economy';
@@ -54,8 +57,8 @@ export function ingName(id: string) { return id === 'special' ? (G.curSeason ? G
 export const JOB_NAMES: Record<string, string> = { patty: '패티', fries: '감자튀김', drink: '음료', cone: '콘' };
 export function priceOf(id: string) { return menu.priceOf(id, T); }
 export function itemOpen(id: string) { return id === 'season' ? isOpen('season') : id === 'cone' ? isOpen('cone') : id === 'double' ? isOpen('double') : id === 'burger_np' ? isOpen('custom') : true; }
-/** 그 근무의 시각 sec 에 알림(toast) 또는 파트너 말풍선(bubble)을 띄우도록 걸어 둔다. text 가 없으면 아무것도 안 한다. */
-function later(d: Loose, sec: number, text: string | null, kind: 'toast' | 'bubble' = 'toast') { if (text) d.later.push({ at: sec, text, kind }); }
+/** 그 근무의 시각 sec 에 알림(toast, 담담한 안내는 info) 또는 파트너 말풍선(bubble)을 띄우도록 걸어 둔다. text 가 없으면 아무것도 안 한다. */
+function later(d: Loose, sec: number, text: string | null, kind: 'toast' | 'bubble' | 'info' = 'toast') { if (text) d.later.push({ at: sec, text, kind }); }
 /** 브리핑에서 정한 사건의 대사를 그 근무에 걸어 둔다: 라이더의 한마디, 점장의 말, 파트너의 말과 마무리. */
 function briefLines(d: Loose, id: string, choice: string) {
   const r = d.rider, p = d.partner;
@@ -74,7 +77,8 @@ function briefLines(d: Loose, id: string, choice: string) {
  * @param preXp 브리핑 사건이 준 경험치 (구역 → 양)
  */
 export function startDay(partner: Loose, preXp: Loose = {}) {
-  const sv = G.state.save, perks = (partner && STORY.crew[partner].perks) || {};
+  const sv = G.state.save, first = totalDay(sv) === 1, perks0 = (partner && STORY.crew[partner].perks) || {}, perks = { ...perks0, runs: sh.partnerJobs(perks0.runs || [], first) }; // 첫날 감자튀김은 플레이어 몫
+  const between = partner ? lineState(partner) : { stage: 0, dating: false, tense: false }, tired = sh.isTired(sv.stamina, T), tiredPool = partner && tired && !between.tense ? workLines(partner, 'tired') : []; // 다투는 날의 첫마디는 서먹한 인사가 먼저
   const plan = todayPlan(), def = plan ? incDef(plan.incident) : null, shift = plan ? plan.len : 'normal', mods: Mod[] = startMods(plan), SL = shiftOfDay(shift);
   const rider = (plan && plan.rider) || riderOf(sv), pLv = partner ? teamworkLevel(partner, sv.count[partner] || 0, CREW_SKILLS) : 0, rLv = teamworkLevel(rider, sv.rideCount[rider] || 0, CREW_SKILLS), tb = teamworkBonus(pLv, rLv, CREW_SKILLS);
   const uses = (st: StationId, id: string) => { const p = perk(st, id); return p ? (typeof p.uses === 'number' ? p.uses : 1) : 0; };
@@ -88,18 +92,22 @@ export function startDay(partner: Loose, preXp: Loose = {}) {
     sold: zero(), income: 0, tips: 0, discount: 0, fee: 0, bonus: 0, shown: 0,
     shelf: zero(), pop: {}, patty: tune.pattyStart, stack: [],
     grill: 0, fry: { s: 'idle', t: 0 }, drink: 0, cone: { tier: 0, phase: rng(), tiers: [], res: null, resT: 0 },
-    popup: null, popT: 0, peek: 0, ptask: null, bubble: { text: partner ? rotate(STORY.crew[partner].work.start, totalDay(sv)) || '' : '', t: partner ? 4 : 0, age: 0 }, toast: { text: '', t: 0, kind: 'info', age: 0 },
-    wasPeak: false, banner: 0, tutorial: totalDay(sv) === 1 && !sv.flags.tut_played, shake: 0, help: 0, helpTold: false, helped: 0, perfects: 0, reply: null,
-    slow: 1,
+    popup: null, popT: 0, peek: 0, ptask: null, bubble: { text: partner ? (tiredPool.length ? dailyLine(partner, 'tired', tiredPool) : dailyLine(partner, 'start', workLines(partner, 'start'))) : '', t: partner ? 4 : 0, age: 0 }, toast: { text: '', t: 0, kind: 'info', age: 0 }, toastWait: null, // toastWait: 나쁜 알림 뒤에서 기다리는 알림
+    wasPeak: false, banner: 0, tutorial: first && !sv.flags.tut_played, // 연습을 안 한 사람: 첫 주문부터 다음 칸을 늘 짚어 준다
+    guide: first, idle: 0, // 첫날은 누구나: 재료를 틀렸거나 손이 멈췄을 때만 짚어 준다 (idle = 마지막으로 누른 뒤 지난 시간)
+    shake: 0, help: 0, helpTold: false, helped: 0, perfects: 0, reply: null,
+    slow: 1, tired, between, wet: rainToday(), // between: 오늘 그 파트너와의 사이 (사귀는 중, 다투는 중). wet: 비 오는 날의 창밖
+    wrongTold: false, plate: 0, pperfects: 0, pmade: 0, full: {}, coopTold: false, eyeN: 0, eyeT: 0, lateT: 0, // 잘못 쌓은 접시, 파트너의 완벽, 구역마다 지금 조리의 전체 시간, 같이 하기, 눈 맞춤, 늦게 오는 도움
     // 3단계: 난이도, 근무 길이, 그날의 수정자, 숙련 집계, 특기, 사건, 숙련 편의
     diff: sv.diff, shift, mods, over: {}, hasOver: false, tally: emptyTally(), fastN: 0, promoSold: 0, promo: plan ? plan.promo : null, goal: plan ? plan.goal : null,
     spec: { left: charges, t: 0, max: 0, used: false }, pLv, rLv, freeze: 0, lastDel: -99, pair: false,
     inc: def && def.timing === 'shift' ? { id: def.id, at: plan!.at, state: 'wait' } : null, incHud: def && def.timing !== 'shift' && def.timing !== 'scene' && def.announce ? incInfo(def.id).hud : '',
     modal: null, down: null, away: partner ? modsOf(mods, 'partnerAway').reduce((a, m) => a + m.sec, 0) : 0, forgive: modsOf(mods, 'wasteForgive').reduce((a, m) => a + m.n, 0),
     big: big ? { n0: big.tickets, left: big.tickets, each: big.itemsEach, pat: big.patienceMul, tip: big.tipEach, noClaim: big.noClaim } : null, forceCustom: fc ? (fc.untilSec === undefined ? 1e9 : fc.untilSec) : 0,
-    pk: { undo: uses('assemble', 'undo'), recheck: uses('assemble', 'recheck'), again: uses('assemble', 'again'), catch: uses('cone', 'catch'), gq: gq && typeof gq.queue === 'number' ? gq.queue : 0, dq: dq && typeof dq.queue === 'number' ? dq.queue : 0,
+    pk: { undo: sh.undoCount(tune.undoBase, uses('assemble', 'undo')), recheck: uses('assemble', 'recheck'), again: uses('assemble', 'again'), catch: uses('cone', 'catch'), gq: gq && typeof gq.queue === 'number' ? gq.queue : 0, dq: dq && typeof dq.queue === 'number' ? dq.queue : 0,
       cups: two && typeof two.cups === 'number' ? two.cups : 1, serveAll: !!perk('service', 'serveAll'), quick: !!perk('delivery', 'quickPick'), burnWarn: (() => { const p = perk('fry', 'burnWarn'); return p && typeof p.warnSec === 'number' ? p.warnSec : 0; })() },
     queue: { grill: 0, drink: 0 }, lastBurger: null, burnTold: false, doneT: { grill: -99, drink: -99 },
+    said: {}, // 이번 근무에 한 한마디 (줄 -> 횟수): 같은 줄은 lineCap 번까지
     later: [], extraIn: takeShiftExtra(), // later: 정해진 시각에 띄울 알림·말풍선 (사건 대사). extraIn: 브리핑 사건이 이번 주 급여에 더한 수당
   };
   const d = G.state.d;
@@ -108,7 +116,10 @@ export function startDay(partner: Loose, preXp: Loose = {}) {
   if (partner && sv.flags.hoesik_missed_day === totalDay(sv)) { delete sv.flags.hoesik_missed_day; const l = incSay('hoesik', 'skipped', partner); if (l) d.bubble = { text: l, t: 4, age: 0 }; } // 어제 회식에 안 온 날
   else if (partner && charges === 0 && totalDay(sv) >= CREW_SKILLS.specialty.fromDay) { const r = STORY.growth && STORY.growth.specialty && STORY.growth.specialty.rest && STORY.growth.specialty.rest[partner]; if (r) d.bubble = { text: r, t: 4, age: 0 }; } // 특기를 못 쓰는 날(관철의 사흘째)
   for (const k of Object.keys(preXp)) d.tally.flat[k] = (d.tally.flat[k] || 0) + preXp[k];
-  d.slow = (sv.stamina <= tune.staminaLow ? TT(d).tiredSlow : 1) * (perks.stationMul || 1);
+  const P = GU().play;
+  [first && perks0.runs && perks.runs.length < perks0.runs.length ? P.firstFry : null, between.tense ? fmt(P.tense, { name: pp(STORY.crew[partner!].name, '이랑', '랑') }) : null, tired ? P.tired : null]
+    .filter(x => x).forEach((x, i) => later(d, 0.6 + i * 3.2, x as string, 'info')); // 오늘 달라진 것 안내: 하나씩 차례로
+  d.slow = (tired ? TT(d).tiredSlow : 1) * (perks.stationMul || 1);
   d.help = Math.max(tb.helpStart, modsOf(mods, 'helpStart').reduce((a, m) => Math.max(a, m.value), 0));
   if (!partner) d.help = 0;
 }
@@ -127,10 +138,14 @@ export function inPeak(d: Loose) {
   return ord.inPeak(d.time, d.peakLen, TT(d));
 }
 export function runs(d: Loose, what: Loose) { return (d.perks.runs || []).includes(what); } // 파트너가 맡은 일인가
-function say(d: Loose, key: Loose) { if (d.partner) d.bubble = { text: STORY.crew[d.partner].work[key], t: 4, age: 0 }; }
+/** 지금 파트너와 같이 쓰는 구역인가: 파트너가 맡은 일이고, 파트너가 자리에 있다. 플레이어가 눌러 거들 수 있다. */
+export function together(d: Loose, job: string): boolean { return !!d.partner && runs(d, job) && !(d.away > 0); }
+/** 이번 근무에서 덜 쓴 한마디 하나. 목록의 줄을 모두 lineCap 번씩 했으면 빈 글자 (그때는 말하지 않는다). 시작 자리는 날마다 다르고, 난수는 쓰지 않는다. */
+function lineOf(d: Loose, pool: readonly string[], start = totalDay(G.state.save)) { return nextLine(pool, (d.said = d.said || {}), start, tune.lineCap) || ''; }
+function say(d: Loose, key: Loose) { if (d.partner) sayText(d, lineOf(d, workLines(d.partner, key))); }
 function sayText(d: Loose, text: Loose) { if (d.partner && text) d.bubble = { text, t: 4, age: 0 }; }
-function note(d: Loose, s: Loose, kind = 'info') { d.toast = { text: s, t: Math.max(2.4, String(s).length / 11), kind, age: 0 }; } // 긴 지문은 읽을 만큼 오래
-export function rating(d: Loose) { return rate.rating(d, TT(d)); } // 완벽한 감자튀김과 콘은 가산점
+function note(d: Loose, s: Loose, kind = 'info') { const r = sh.pushToast(d.toast, d.toastWait, { text: String(s), t: Math.max(2.4, String(s).length / 11), kind, age: 0 }, tune.fxToastHold); d.toast = r.cur; d.toastWait = r.wait; } // 긴 지문은 읽을 만큼 오래. 나쁜 알림은 잠깐 지킨다
+export function rating(d: Loose) { return rate.rating(d, TT(d)); } // 완벽한 감자튀김과 콘은 가산점 (하루 상한까지)
 function waste(d: Loose, why: Loose) {
   if (d.practice) { d.shake = 0.3; note(d, STORY.tutorial.ui.waste); sfx.tap(); return; } // 연습: 폐기도 감점도 없다
   if (d.forgive > 0) { d.forgive--; d.shake = 0.3; note(d, GU().play.forgive); sfx.tap(); return; } // 본사 점검 날 '한 번 더 점검': 폐기 한 번은 넘어간다
@@ -173,10 +188,10 @@ function spawn(d: Loose) {
   const i = d.orders.indexOf(null);
   if (i < 0) return false;
   const o = genOrder(d); d.orders[i] = o; d.spawned++;
-  if (o.kind === 'choco') { o.say = { text: STORY.customerLines.choco, t: 4 }; d.reply = { t: 1.3, text: d.partner ? rotate(STORY.crew[d.partner].work.choco, d.n || 0) || '' : '' }; }
+  if (o.kind === 'choco') { o.say = { text: STORY.customerLines.choco, t: 4 }; d.reply = { t: 1.3, text: d.partner ? lineOf(d, workLines(d.partner, 'choco'), d.n || 0) : '' }; }
   if (o.kind === 'bit') { o.say = { text: o.bit.say, t: 4.5 }; d.reply = { t: 1.5, text: d.partner ? o.bit.re[d.partner] : '' }; }
   if (o.delivery && d.pair) d.spawnT = Math.min(d.spawnT, 1.5);
-  if (o.delivery) { const rc = STORY.crew[d.rider]; note(d, `${rc.name}: ${rc.call[Math.floor(rng() * rc.call.length)]}`, 'good'); }
+  if (o.delivery) { const rc = STORY.crew[d.rider]; const l = callLines(d.rider), k = Math.floor(rng() * l.length); note(d, `${rc.name}: ${nextLine(l, (d.said = d.said || {}), k, 99) || ''}`, 'good'); } // 덜 쓴 콜부터
   if (d.tutorial && d.spawned === 2 && d.partner) { if (!runs(d, 'drink')) d.ptask = { id: 'drink', t: 1.5, max: 1.5 }; say(d, 'assist'); } // 첫날 세트의 음료는 파트너가 내 준다
   return true;
 }
@@ -217,8 +232,8 @@ export function serve(d: Loose, i: Loose, byPartner?: Loose) {
     tl(d, 'own', 'delivery', 'serve');
     for (const m of modsOf(d.mods as Mod[], 'deliveryTip')) extraTip += m.add;
     const style = riderStyle(d.rider, d.rLv, CREW_SKILLS);
-    if (style && style.expressTip && o.pat / o.patMax >= (style.expressFrac || 0)) { extraTip += style.expressTip; floatText(fmt(GU().play.express, { won: won(style.expressTip) }), x, 350, C.mint); }
-    if (style && style.bundleTip && d.time - d.lastDel <= (style.bundleWait || 0)) { extraTip += style.bundleTip; floatText(fmt(GU().play.bundle, { won: won(style.bundleTip) }), x, 350, C.mint); d.lastDel = -99; } else d.lastDel = d.time;
+    if (style && style.expressTip && o.pat / o.patMax >= (style.expressFrac || 0)) { extraTip += style.expressTip; floatText(fmt(GU().play.express, { won: won(style.expressTip) }), x, 326, C.mint); }
+    if (style && style.bundleTip && d.time - d.lastDel <= (style.bundleWait || 0)) { extraTip += style.bundleTip; floatText(fmt(GU().play.bundle, { won: won(style.bundleTip) }), x, 326, C.mint); d.lastDel = -99; } else d.lastDel = d.time;
   }
   d.tips += extraTip;
   d.income += pay; d.qsum += fast ? 1 : tune.slowQuality; d.n++; d.served++;
@@ -234,12 +249,13 @@ export function serve(d: Loose, i: Loose, byPartner?: Loose) {
 }
 export function tapIngredient(d: Loose, what: Loose) {
   const st = d.stack;
-  if (what === 'trash') { if (st.length) { d.stack = []; note(d, '만들던 버거를 버렸어요'); sfx.tap(); } return; }
-  if (what === 'undo') { // 조립 Lv2 '한 장 되돌리기': 맨 위 재료를 다시 뺀다
+  if (what === 'trash') { if (st.length) { clearStack(d); note(d, '만들던 버거를 버렸어요'); sfx.tap(); } return; }
+  if (what === 'undo') { // 되돌리기: 맨 위 재료를 다시 뺀다. 누구나 undoBase 번, 조립 Lv2 부터 더 많이
     if (!st.length) return;
     if (d.pk.undo <= 0) { note(d, GU().play.undoNone); return; }
     const top = st.pop(); if (top.id === 'patty') d.patty++;
-    d.pk.undo--; note(d, GU().play.undo); sfx.tap(); return;
+    if (!st.length) d.wrongTold = false;
+    if (!d.practice) d.pk.undo--; note(d, GU().play.undo); sfx.tap(); return;
   }
   if (what === 'again') { // 조립 Lv6 '한 번 더': 방금 만든 버거를 다시 쌓는다 (마지막 번은 직접 덮는다)
     const rec = d.lastBurger && itemOpen(d.lastBurger) ? recOf(d.lastBurger) : null, need = rec ? rec.filter((x: Loose) => x === 'patty').length : 0;
@@ -253,7 +269,7 @@ export function tapIngredient(d: Loose, what: Loose) {
     if (made) { addShelf(d, made); tl(d, 'own', 'assemble', 'burger'); d.lastBurger = made; sfx.ready(); burst('star', 174, 930, 6); note(d, itemName(made) + ' 완성!', 'good'); }
     else if (d.pk.recheck > 0 && !d.practice) { d.pk.recheck--; note(d, GU().play.recheck); sfx.tap(); return; } // 조립 Lv4 '한 번 더 확인': 한 번은 폐기하지 않고 알려 준다
     else waste(d, '레시피와 달라요. 폐기했어요');
-    d.stack = []; return;
+    clearStack(d); return;
   }
   if (!st.length) { note(d, '먼저 번을 깔아 주세요'); return; }
   if (st.length >= tune.stackMax) { note(d, '더 못 쌓아요. 번으로 덮어 주세요'); return; }
@@ -263,37 +279,68 @@ export function tapIngredient(d: Loose, what: Loose) {
   } else if (what === 'special' && !G.curSeason) { note(d, `시즌 재료는 ${tune.seasonWeek}주차에 열려요`); return;
   } else if ((what === 'cheese' || what === 'ketchup') && !isOpen('double')) { note(d, `${STORY.ingredients[what]}: ${tune.dayDouble}일차에 열려요`); return; }
   st.push({ id: what, age: 0 }); sfx.drop(st.length);
+  if (stackWrong(d)) wrongIngredient(d);
+}
+function clearStack(d: Loose) { d.stack = []; d.wrongTold = false; }
+/** 지금 만들 수 있는 버거의 레시피: 주문이 남은 것부터. */
+function openRecipes(d: Loose): string[][] { const need = (id: string) => (demand(d, id) > d.shelf[id] ? 0 : 1); return BURGERS.filter(itemOpen).sort((a, b) => need(a) - need(b)).map(recOf); }
+/** 쌓던 버거가 열려 있는 어느 레시피와도 맞지 않는가 (피클 빼기도 레시피 하나다). 화면이 접시와 되돌리기·버리기를 붉게 짚는다. */
+export function stackWrong(d: Loose): boolean { return !sh.stackOk(d.stack.map((x: Loose) => x.id), openRecipes(d)); }
+/** 틀린 접시에서 지금 누를 버튼: 되돌리기 한 번이면 되면 되돌리기, 아니면 버리기. */
+export function fixButton(d: Loose): 'undo' | 'trash' { return d.pk.undo > 0 && sh.wrongDepth(d.stack.map((x: Loose) => x.id), openRecipes(d)) <= d.pk.undo ? 'undo' : 'trash'; }
+function wrongIngredient(d: Loose) { // 틀린 재료를 올린 순간: 접시는 늘 흔들리고, 알림과 파트너의 한마디는 버거 하나에 한 번
+  d.plate = tune.fxPlate;
+  if (d.wrongTold || d.practice) return; // 연습에서는 성도의 말풍선이 알려 준다
+  d.wrongTold = true;
+  const P = GU().play, want = sh.expectedNext(d.stack.map((x: Loose) => x.id), openRecipes(d));
+  note(d, `${want === 'bun' ? P.wrongTop : want ? fmt(P.wrong, { name: ingName(want) }) : P.wrongAny} ${fixButton(d) === 'undo' ? P.fixUndo : P.fixTrash}`, 'bad'); sfx.bad(); say(d, 'wrong');
+}
+const JOB_OF: Record<string, string> = { grill: 'patty', fry: 'fries', drink: 'drink', cone: 'cone' };
+/** 그 구역에서 내 조리를 시작한다. 전체 시간은 d.full 에 적어 진행 막대가 읽는다. 파트너 담당 구역이면 같이 해서 빨라진다. */
+function cookStart(d: Loose, st: 'grill' | 'fry' | 'drink'): number {
+  const co = together(d, JOB_OF[st]), t = (st === 'grill' ? tune.grillTime : st === 'fry' ? tune.fryTime : tune.drinkTime) * sh.cookMul(d.slow, co, T);
+  if (co && !d.coopTold) { d.coopTold = true; note(d, fmt(GU().play.coop, { name: pp(STORY.crew[d.partner].name, '이랑', '랑') }), 'good'); }
+  return (d.full[st] = t);
+}
+/** 파트너가 그 구역에서 하고 있는 일에 손을 보탠다: 한 번에 한 번, 남은 시간이 줄고 숙련 경험치는 내 것으로 쌓인다. 거들었으면 참. */
+function lendHand(d: Loose, st: string): boolean {
+  const k = d.ptask;
+  if (!k || k.id !== JOB_OF[st] || k.hand || !together(d, k.id)) return false;
+  k.hand = true; k.t *= tune.coopRush; note(d, fmt(GU().play.coopHand, { name: pp(STORY.crew[d.partner].name, '이랑', '랑') }), 'good'); sfx.tap();
+  return true;
 }
 export function tapStation(d: Loose, what: Loose) {
-  const who = d.partner ? STORY.crew[d.partner].name : '';
   if (d.down && d.down.station === what) return note(d, fmt(GU().play.down, { station: pp(GU().stationJosa[what], '은', '는') }), 'bad'); // 고장 난 구역은 수리가 끝날 때까지 못 쓴다
   if (what === 'grill') {
-    if (runs(d, 'patty')) return note(d, `그릴은 ${who} 담당이에요`);
     if (d.grill > 0) { if (d.queue.grill < d.pk.gq) { d.queue.grill++; note(d, GU().play.queued); sfx.tap(); } return; } // 그릴 Lv2 '패티 미리 올리기'
+    if (lendHand(d, what)) return;
     if (d.patty > tune.pattyMax - tune.grillBatch) return note(d, '패티는 충분해요');
-    d.grill = tune.grillTime * d.slow; sfx.tap();
+    d.grill = cookStart(d, 'grill'); sfx.tap();
   } else if (what === 'fry') {
-    if (runs(d, 'fries')) return note(d, `프라이어는 ${who} 담당이에요`);
     const f = d.fry;
-    if (f.s === 'idle') { if (d.shelf.fries >= tune.friesMax) return note(d, '감자튀김은 충분해요'); f.s = 'cook'; f.t = tune.fryTime * d.slow; sfx.tap(); }
+    if (f.s === 'idle') { if (lendHand(d, what)) return; if (d.shelf.fries >= tune.friesMax) return note(d, '감자튀김은 충분해요'); f.s = 'cook'; f.t = cookStart(d, 'fry'); sfx.tap(); }
     else if (f.s === 'cook') note(d, '아직 덜 익었어요');
     else if (f.s === 'done') {
       addShelf(d, 'fries', Math.min(tune.fryBatch, tune.friesMax - d.shelf.fries)); f.s = 'idle'; tl(d, 'own', 'fry', 'basket');
-      if (tune.fryBurn - f.t <= TT(d).fryPerfect) { d.perfects++; tl(d, 'own', 'fry', 'perfect'); d.tips += tune.tipFries; note(d, `완벽한 타이밍! 가산점 +${tune.perfectPts} · 팁 +${won(tune.tipFries)}`, 'good'); sfx.serve(); burst('star', 130, 1130, 8); }
+      if (tune.fryBurn - f.t <= TT(d).fryPerfect) { gotPerfect(d, 'fry', tune.tipFries, '완벽한 타이밍!'); burst('star', 130, 1130, 8); }
       else sfx.ready();
     }
     else { f.s = 'idle'; sfx.tap(); }
   } else if (what === 'drink') {
-    if (runs(d, 'drink')) return note(d, `음료는 ${who} 담당이에요`);
     if (d.drink > 0) { if (d.queue.drink < d.pk.dq) { d.queue.drink++; note(d, GU().play.queued); sfx.tap(); } return; } // 음료 Lv2 '한 잔 더 예약'
+    if (lendHand(d, what)) return;
     if (d.shelf.drink >= tune.drinkMax) return note(d, '음료는 충분해요');
-    d.drink = tune.drinkTime * d.slow; sfx.tap();
+    d.drink = cookStart(d, 'drink'); sfx.tap();
   }
+}
+function gotPerfect(d: Loose, st: StationId, tip: number, word: string) { // 완벽한 감자튀김과 콘: 가산점(하루 상한까지)과 팁
+  const b0 = rate.perfectBonus(d, T); d.perfects++; tl(d, 'own', st, 'perfect'); d.tips += tip;
+  const got = Math.round((rate.perfectBonus(d, T) - b0) * 10) / 10;
+  note(d, `${word} ${got > 0 ? `가산점 +${got} · ` : ''}팁 +${won(tip)}`, 'good'); sfx.serve();
 }
 export function openPopup(d: Loose, which: Loose) {
   if (which === 'cone') {
     if (!isOpen('cone')) return note(d, `콘 기계는 ${tune.dayCone}일차에 열려요`);
-    if (runs(d, 'cone')) return note(d, `콘은 ${STORY.crew[d.partner].name} 담당이에요`);
     if (d.down && d.down.station === 'cone') return note(d, fmt(GU().play.down, { station: pp(GU().stationJosa.cone, '은', '는') }), 'bad');
   }
   if (d.popup === which) { d.popup = null; return; }
@@ -302,7 +349,7 @@ export function openPopup(d: Loose, which: Loose) {
 function coneSpeed(d: Loose) {
   const sv = G.state.save;
   const e = specNow(d);
-  return Math.min(TT(d).coneSpeedCap, TT(d).coneSpeed * (1 + tune.coneTierUp * d.cone.tier) * (1 + tune.coneWeekUp * (sv.week - 1))) * (e && e.coneSpeedMul ? e.coneSpeedMul : 1);
+  return Math.min(TT(d).coneSpeedCap, TT(d).coneSpeed * (1 + tune.coneTierUp * d.cone.tier) * (1 + tune.coneWeekUp * (sv.week - 1))) * (e && e.coneSpeedMul ? e.coneSpeedMul : 1) * (together(d, 'cone') ? tune.coopCone : 1); // 콘 담당 파트너가 옆에서 잡아 주면 조금 느려진다
 }
 export function conePos(d: Loose) { const u = ((d.cone.phase % 1) + 1) % 1; return (u < 0.5 ? -1 + 4 * u : 3 - 4 * u) * tune.coneAmp; }
 export function coneDrop(d: Loose) { // 노즐 위치에서 한 단 떨어뜨린다
@@ -319,9 +366,13 @@ export function coneDrop(d: Loose) { // 노즐 위치에서 한 단 떨어뜨린
   if (c.tier === 3) {
     const perfect = c.tiers.every((t: Loose) => Math.abs(t.off) <= TT(d).conePerfect);
     c.res = perfect ? 'perfect' : 'ok'; c.resT = 0.8; addShelf(d, 'cone'); tl(d, 'own', 'cone', 'done');
-    if (perfect) { d.perfects++; tl(d, 'own', 'cone', 'perfect'); d.tips += tune.tipCone; note(d, `완벽한 콘! 가산점 +${tune.perfectPts} · 팁 +${won(tune.tipCone)}`, 'good'); sfx.serve(); burst('star', 360, 1060, 8); }
+    if (perfect) { gotPerfect(d, 'cone', tune.tipCone, '완벽한 콘!'); burst('star', 360, 1060, 8); }
     else { note(d, '콘 완성!', 'good'); sfx.ready(); }
   }
+}
+function partnerMade(d: Loose, id: string) { // 파트너의 감자튀김과 콘도 몇 번에 한 번은 완벽하다: 가산점은 절반
+  d.pmade++; if (!sh.partnerPerfect(d.pmade, tune.partnerPerfectEvery)) return;
+  d.pperfects++; floatText(fmt(GU().play.partnerPerfect, { name: STORY.crew[d.partner].name }), id === 'cone' ? 590 : 130, 1090, C.sun);
 }
 function partnerWork(d: Loose, dt: number) { // 파트너가 맡은 구역을 알아서 채운다
   if (!d.partner) return;
@@ -330,14 +381,15 @@ function partnerWork(d: Loose, dt: number) { // 파트너가 맡은 구역을 �
     if (d.away <= 0) { const p = todayPlan(), back = p && p.incident === 'stock_short' && p.choice === 'errand' ? incSay('stock_short', 'errandBack', d.partner) : null; note(d, fmt(GU().play.back, { name: pp(STORY.crew[d.partner].name, '이', '가') }), 'good'); if (back) sayText(d, back); }
     return;
   }
-  const jobDown = (job: string) => !!d.down && ({ patty: 'grill', fries: 'fry', drink: 'drink', cone: 'cone' } as Record<string, string>)[job] === d.down.station;
+  const jobDown = (job: string) => !!d.down && JOB_OF[d.down.station] === job;
   if (d.ptask) {
     d.ptask.t -= dt;
     if (d.ptask.t <= 0) {
-      const id = d.ptask.id;
-      if (id === 'patty') { d.patty = Math.min(tune.pattyMax, d.patty + tune.grillBatch); tl(d, 'partner', 'grill', 'batch'); }
-      else if (id === 'fries') { addShelf(d, 'fries', Math.min(tune.fryBatch, tune.friesMax - d.shelf.fries)); tl(d, 'partner', 'fry', 'basket'); }
-      else { addShelf(d, id); tl(d, 'partner', id === 'drink' ? 'drink' : 'cone', id === 'drink' ? 'cup' : 'done'); }
+      const id = d.ptask.id, who = d.ptask.hand ? 'own' : 'partner'; // 거든 일은 내 숙련으로 쌓인다
+      if (id === 'patty') { d.patty = Math.min(tune.pattyMax, d.patty + tune.grillBatch); tl(d, who, 'grill', 'batch'); }
+      else if (id === 'fries') { addShelf(d, 'fries', Math.min(tune.fryBatch, tune.friesMax - d.shelf.fries)); tl(d, who, 'fry', 'basket'); }
+      else { addShelf(d, id); tl(d, who, id === 'drink' ? 'drink' : 'cone', id === 'drink' ? 'cup' : 'done'); }
+      if (id === 'fries' || id === 'cone') partnerMade(d, id);
       d.ptask = null;
     }
     return;
@@ -346,7 +398,7 @@ function partnerWork(d: Loose, dt: number) { // 파트너가 맡은 구역을 �
   if (runs(d, 'patty') && d.patty < 3) id = 'patty';
   else if (runs(d, 'fries') && d.shelf.fries < Math.max(1, demand(d, 'fries'))) id = 'fries';
   else if (runs(d, 'drink') && d.shelf.drink < Math.min(tune.drinkMax, Math.max(1, demand(d, 'drink')))) id = 'drink';
-  else if (runs(d, 'cone') && isOpen('cone') && d.shelf.cone < Math.min(tune.coneMax, Math.max(1, demand(d, 'cone')))) id = 'cone';
+  else if (runs(d, 'cone') && isOpen('cone') && d.popup !== 'cone' /* 내가 콘 기계 앞에 있으면 맡겨 둔다 */ && d.shelf.cone < Math.min(tune.coneMax, Math.max(1, demand(d, 'cone')))) id = 'cone';
   if (id && !jobDown(id)) d.ptask = { id, t: tune.partnerTask, max: tune.partnerTask };
 }
 export function doHelp(d: Loose, auto: Loose) { // 파트너가 가장 급한 주문의 메뉴를 만들어 준다
@@ -356,7 +408,7 @@ export function doHelp(d: Loose, auto: Loose) { // 파트너가 가장 급한 �
   let bi = -1, bf = 2;
   d.orders.forEach((o: Loose, i: Loose) => { if (o && !ready(d, o) && o.pat / o.patMax < bf) { bf = o.pat / o.patMax; bi = i; } });
   if (bi < 0) { if (!auto) note(d, '지금은 도울 주문이 없어요'); return; }
-  const o = d.orders[bi], lim = tune.helpItems + (relIdx(G.state.save.aff[d.partner]) >= 2 ? 1 : 0), have = { ...d.shelf };
+  const o = d.orders[bi], lim = tune.helpItems + (relStage(d.partner) >= 2 ? 1 : 0), have = { ...d.shelf };
   let n = 0;
   for (const it of o.items) {
     if (it.done) continue;
@@ -365,12 +417,18 @@ export function doHelp(d: Loose, auto: Loose) { // 파트너가 가장 급한 �
     addShelf(d, it.id); n++; const x = ITEM_XP[it.id]; if (x) tl(d, 'helped', x[0], x[1]);
   }
   o.pat = Math.min(o.patMax, o.pat + tune.helpPatience);
-  d.help = 0; d.helped++; say(d, 'help'); sfx.serve(); events.push('help');
+  d.help = 0; d.lateT = 0; d.helped++; say(d, 'help'); sfx.serve(); events.push('help');
   note(d, `${cr.name}의 도움! 메뉴 ${n}개가 준비됐어요`, 'good');
   burst('star', 62, 696, 8); burst('heart', 96 + bi * 176, 330, 4, { g: -120, up: 120 });
 }
-export function hintFor(d: Loose) { // 첫날 첫 주문들: 다음에 누를 곳
-  if (!d.tutorial || d.n >= tune.tutorialOrders) return null;
+/**
+ * 첫날 손 안내: 다음에 누를 구역의 id, 없으면 null.
+ * 연습을 건너뛴 사람(d.tutorial)은 첫 주문들 동안 늘, 그 밖에는 첫날이면 누구나(d.guide) 재료를 틀렸거나 손이 guideIdle 초 멈췄을 때만.
+ */
+export function hintFor(d: Loose) {
+  const wrong = d.popup === 'burger' && stackWrong(d);
+  if (d.modal || !((d.tutorial && d.n < tune.tutorialOrders) || (d.guide && (wrong || d.idle >= tune.guideIdle)))) return null;
+  if (wrong) return fixButton(d);
   let oi = -1;
   d.orders.forEach((o: Loose, i: Loose) => { if (o && (oi < 0 || o.born < d.orders[oi].born)) oi = i; });
   if (oi < 0) return null;
@@ -381,7 +439,6 @@ export function hintFor(d: Loose) { // 첫날 첫 주문들: 다음에 누를 �
     if (it.id === 'burger') {
       if (d.popup !== 'burger') return 'open_burger';
       const rec = STORY.recipes.burger, k = d.stack.length;
-      if (d.stack.some((s: Loose, j: Loose) => s.id !== rec[j])) return 'trash';
       if (rec[k] === 'patty' && d.patty <= 0) return runs(d, 'patty') ? null : 'grill';
       return 'ing_' + rec[k];
     }
@@ -390,6 +447,8 @@ export function hintFor(d: Loose) { // 첫날 첫 주문들: 다음에 누를 �
   }
   return null;
 }
+/** 플레이어가 무언가 눌렀다: 첫날의 손 안내가 다시 기다린다. */
+export function touched(d: Loose) { d.idle = 0; }
 function asLine(x: Loose): string | null { const v = Array.isArray(x) ? x[0] : x; return typeof v === 'string' && v ? v : null; }
 /** 지금 걸려 있는 특기의 효과 (지속 시간이 남았을 때만). */
 function specNow(d: Loose): Loose { return d.spec && d.spec.t > 0 ? d.spec.eff : null; }
@@ -416,7 +475,7 @@ export function useSpecialty(d: Loose) {
 /** 서비스 Lv6 '한 번에 내기': 준비된 매장 주문을 모두 낸다. */
 export function serveAll(d: Loose) { if (!d.pk.serveAll) return; d.orders.forEach((o: Loose, i: number) => { if (o && !o.delivery && ready(d, o)) serve(d, i); }); }
 function startChat(d: Loose, only?: Loose[] | null) {
-  const sv = G.state.save, chats = ((only && only.length ? only : d.partner && STORY.chats[d.partner]) || []).filter((c: Loose) => relIdx(sv.aff[d.partner]) >= (c.rel || 0));
+  const sv = G.state.save, chats = ((only && only.length ? only : d.partner && STORY.chats[d.partner]) || []).filter((c: Loose) => d.between.stage >= (c.rel || 0));
   if (!chats.length) return;
   d.chat = { ...chats[sv.count[d.partner] % chats.length], t: TT(d).chatTime, age: 0 }; d.chatDone = true; sfx.choice();
 }
@@ -477,6 +536,7 @@ export function updateDay(d: Loose, dt: number) {
   if (d.modal) { d.modal.age += dt; G.state.t += dt; return; } // 사건 창이 떠 있는 동안: 시계도 손님도 멈춘다
   if (!d.practice) d.time += dt; // 연습(성도의 연습 교실, js/scenes-tutor.js): 하루 시간이 흐르지 않아 피크도 마감도 없다
   G.state.t += dt;
+  if (d.orders.some((o: Loose) => o)) d.idle += dt;
   const peak = inPeak(d);
   if (peak && !d.wasPeak) { say(d, 'peak'); sfx.peak(); d.banner = 1.6; events.push('peak'); }
   if (!peak && d.wasPeak) say(d, 'calm');
@@ -514,14 +574,16 @@ export function updateDay(d: Loose, dt: number) {
   d.ghosts = d.ghosts.filter((g: Loose) => (g.t += dt) < (g.word ? 1.6 : 0.45));
   if (d.reply) { d.reply.t -= dt; if (d.reply.t <= 0) { if (d.reply.text) d.bubble = { text: d.reply.text, t: 4, age: 0 }; d.reply = null; } } // 손님 말에 파트너가 한 박자 뒤에 대답한다
   // 구역
-  if (d.grill > 0) { d.grill -= sdt; if (d.grill <= 0) { d.patty = Math.min(tune.pattyMax, d.patty + tune.grillBatch); tl(d, 'own', 'grill', 'batch'); d.doneT.grill = d.time; sfx.ready(); if (d.queue.grill > 0 && d.patty <= tune.pattyMax - tune.grillBatch) { d.queue.grill--; d.grill = tune.grillTime * d.slow; } else d.queue.grill = 0; } }
+  if (d.grill > 0) { d.grill -= sdt; if (d.grill <= 0) { d.patty = Math.min(tune.pattyMax, d.patty + tune.grillBatch); tl(d, 'own', 'grill', 'batch'); d.doneT.grill = d.time; sfx.ready(); if (d.queue.grill > 0 && d.patty <= tune.pattyMax - tune.grillBatch) { d.queue.grill--; d.grill = cookStart(d, 'grill'); } else d.queue.grill = 0; } }
   if (d.fry.s === 'cook') { d.fry.t -= sdt; if (d.fry.t <= 0) { d.fry.s = 'done'; d.fry.t = tune.fryBurn; d.burnTold = false; sfx.ready(); note(d, '감자튀김이 다 됐어요. 건져 주세요!', 'good'); } }
   else if (d.fry.s === 'done') {
     if (!(sp && sp.noBurn)) d.fry.t -= dt; // 민준의 특기 동안에는 타지 않는다
     if (d.pk.burnWarn && !d.burnTold && d.fry.t <= d.pk.burnWarn) { d.burnTold = true; note(d, GU().play.burnSoon, 'bad'); }
-    if (d.fry.t <= 0) { d.fry.s = d.pk.burnWarn ? 'idle' : 'burnt'; waste(d, '감자튀김이 타 버렸어요. 폐기!'); }
+    if (d.fry.t <= 0 && together(d, 'fries')) { // 프라이어 담당이 옆에 있으면 타기 전에 대신 건진다
+      d.fry.s = 'idle'; addShelf(d, 'fries', Math.min(tune.fryBatch, tune.friesMax - d.shelf.fries)); tl(d, 'partner', 'fry', 'basket'); note(d, fmt(GU().play.rescue, { name: pp(STORY.crew[d.partner].name, '이', '가') }), 'good'); sfx.ready();
+    } else if (d.fry.t <= 0) { d.fry.s = d.pk.burnWarn ? 'idle' : 'burnt'; waste(d, '감자튀김이 타 버렸어요. 폐기!'); }
   }
-  if (d.drink > 0) { d.drink -= sdt; if (d.drink <= 0) { const n = d.pk.cups > 1 ? Math.max(1, Math.min(d.pk.cups, tune.drinkMax - d.shelf.drink)) : 1; addShelf(d, 'drink', n); tl(d, 'own', 'drink', 'cup', n); d.doneT.drink = d.time; sfx.ready(); if (d.queue.drink > 0 && d.shelf.drink < tune.drinkMax) { d.queue.drink--; d.drink = tune.drinkTime * d.slow; } else d.queue.drink = 0; } }
+  if (d.drink > 0) { d.drink -= sdt; if (d.drink <= 0) { const n = d.pk.cups > 1 ? Math.max(1, Math.min(d.pk.cups, tune.drinkMax - d.shelf.drink)) : 1; addShelf(d, 'drink', n); tl(d, 'own', 'drink', 'cup', n); d.doneT.drink = d.time; sfx.ready(); if (d.queue.drink > 0 && d.shelf.drink < tune.drinkMax) { d.queue.drink--; d.drink = cookStart(d, 'drink'); } else d.queue.drink = 0; } }
   // 콘 팝업
   const c = d.cone;
   for (const t of c.tiers) t.age += dt;
@@ -529,17 +591,21 @@ export function updateDay(d: Loose, dt: number) {
   else if (d.popup === 'cone') c.phase += coneSpeed(d) * dt;
   partnerWork(d, dt);
   // 근무 중 잡담: 한산할 때 파트너가 한 번 말을 건다
-  const chats = ((d.partner && STORY.chats[d.partner]) || []).filter((c: Loose) => relIdx(sv.aff[d.partner]) >= (c.rel || 0)); // rel 이 붙은 잡담은 그 관계 단계부터
-  if (!d.chatDone && chats.length && d.time >= tune.chatAt && !peak && d.time < d.len && !(d.tutorial && d.n < tune.tutorialOrders)) {
+  const chats = ((d.partner && STORY.chats[d.partner]) || []).filter((c: Loose) => d.between.stage >= (c.rel || 0)); // rel 이 붙은 잡담은 그 관계 단계부터 (친구로 정한 크루는 친근함까지)
+  if (!d.chatDone && !d.between.tense && chats.length && d.time >= tune.chatAt && !peak && d.time < d.len && !(d.tutorial && d.n < tune.tutorialOrders)) {
     startChat(d);
   }
   if (d.chat) { d.chat.t -= dt; d.chat.age += dt; if (d.chat.t <= 0) d.chat = null; }
   // 도움 게이지 (연습에서는 단계가 채워 준다)
   if (d.practice || !d.partner || d.away > 0) { /* 그대로 둔다 (연습, 혼자 근무, 파트너가 자리를 비운 동안) */ }
   else if (d.help < 1) {
-    d.help = Math.min(1, d.help + dt / tune.helpCharge * (1 + tune.helpRelBonus * relIdx(sv.aff[d.partner])) * (peak ? tune.helpPeakMul : 1));
+    d.help = Math.min(1, d.help + dt * sh.helpRate({ stage: relStage(d.partner), peak, tired: d.tired, tense: d.between.tense }, T));
     if (d.help >= 1 && !d.helpTold) { d.helpTold = true; note(d, '도움 게이지가 찼어요. 파트너를 터치해 보세요!', 'good'); }
-  } else if (d.orders.some((o: Loose) => o && !ready(d, o) && o.pat / o.patMax < tune.helpAuto)) doHelp(d, true);
+  } else if (d.orders.some((o: Loose) => o && !ready(d, o) && o.pat / o.patMax < tune.helpAuto)) { if (d.lateT >= sh.helpDelay(d.between.tense, T)) doHelp(d, true); else d.lateT += dt; } // 서먹한 날에는 한 박자 늦게 온다
+  else d.lateT = 0;
+  // 사귀는 크루와 일하는 날: 피크 직전에 눈이 마주치면 도움 게이지가 조금 찬다 (피크마다 한 번)
+  const eye = d.between.dating && !d.between.tense && !d.practice && !(d.away > 0) ? sh.eyeContact(d.time, [tune.peak1Start, TT(d).peak2Start], d.eyeN, T) : -1;
+  if (eye >= 0) { d.eyeN = eye + 1; d.eyeT = 4; d.help = Math.min(1, d.help + tune.eyeHelp); say(d, 'eye'); floatText(GU().play.eye, 200, 640, UI.pink); burst('heart', 74, 690, 4, { g: -120, up: 140 }); sfx.love(); events.push('eye'); }
   // 화면 타이머
   for (const s of d.stack) s.age += dt;
   for (const id in d.pop) if (d.pop[id] > 0) d.pop[id] -= dt;
@@ -547,10 +613,13 @@ export function updateDay(d: Loose, dt: number) {
   if (d.peek > 0) d.peek -= dt;
   if (d.later && d.later.length) { // 걸어 둔 사건 대사: 시각이 되면 띄운다 (정한 순서대로)
     const due = d.later.filter((x: Loose) => x.at <= d.time);
-    if (due.length) { d.later = d.later.filter((x: Loose) => x.at > d.time); for (const x of due) { if (x.kind === 'bubble') sayText(d, x.text); else note(d, x.text, 'good'); } }
+    if (due.length) { d.later = d.later.filter((x: Loose) => x.at > d.time); for (const x of due) { if (x.kind === 'bubble') sayText(d, x.text); else note(d, x.text, x.kind === 'info' ? 'info' : 'good'); } }
   }
   if (d.bubble.t > 0) { d.bubble.t -= dt; d.bubble.age += dt; }
   if (d.toast.t > 0) { d.toast.t -= dt; d.toast.age += dt; }
+  if (d.toastWait) { const r = sh.pullToast(d.toast, d.toastWait, tune.fxToastHold); d.toast = r.cur; d.toastWait = r.wait; }
+  if (d.plate > 0) d.plate -= dt;
+  if (d.eyeT > 0) d.eyeT -= dt;
   if (d.banner > 0) d.banner -= dt;
   if (d.shake > 0) d.shake -= dt;
   d.shown += (d.income + d.tips - d.shown) * Math.min(1, dt * 8);
@@ -560,12 +629,12 @@ function finishDay(d: Loose) {
   const sv = G.state.save, score = rating(d), grade = gradeOfDay(d, score), plan = todayPlan(), def = plan ? incDef(plan.incident) : null;
   const wasteCost = d.wastes * tune.wasteCost, total = d.income + d.tips - wasteCost;
   const bonus = rate.gradeAffBonus(grade, T);
-  const before = d.partner ? relIdx(sv.aff[d.partner]) : 0;
+  const before = d.partner ? relStage(d.partner) : 0;
   if (d.partner) sv.aff[d.partner] += tune.affWork + bonus;
   sv.grades.push(grade); sv.sales += total; sv.total += total;
   const riderGain = rate.riderAffGain(d.riderPts, T); // 배달을 같이 뛴 라이더와도 조금 가까워진다
   sv.aff[d.rider] += riderGain;
-  G.state.sum = { rider: d.rider, riderGain, riderPts: d.riderPts, score, grade, wasteCost, total, gain: tune.affWork + bonus, before, after: d.partner ? relIdx(sv.aff[d.partner]) : 0, week: sv.week, day: sv.day, partner: d.partner, t: 0, stamped: false, page: 0 };
+  G.state.sum = { rider: d.rider, riderGain, riderPts: d.riderPts, score, grade, wasteCost, total, gain: tune.affWork + bonus, before, after: d.partner ? relStage(d.partner) : 0, week: sv.week, day: sv.day, partner: d.partner, t: 0, stamped: false, page: 0 };
   // 3단계: 숙련 경험치, 일급(주급에 쌓인다), 오늘의 목표, 근무 점수 (설계 3.0). 가게 매출 숫자(total)는 건드리지 않는다
   const happened = !!def && !!plan && (plan.choice !== null || def.timing === 'after');
   const xp0 = { ...sv.xp }; // 라이더와 뛴 날 수(호흡)는 배달을 한 건이라도 같이 보낸 날만 센다
@@ -576,7 +645,7 @@ function finishDay(d: Loose) {
   const insp = modsOf(d.mods as Mod[], 'inspection')[0], inspect = insp ? incSay('hq_inspection', r.report.flags.includes(insp.flagPass) ? 'pass' : 'fail', null) : null;
   for (const id of Object.keys(r.report.aff)) if (sv.aff[id] !== undefined) sv.aff[id] += r.report.aff[id];
   for (const f of r.report.flags) sv.flags[f] = true;
-  Object.assign(G.state.sum, { growth: r.report, xp0, plan, len: d.shift, wage: PROGRESSION.ranks[sv.rank].wage, hours: shiftDef(d.shift, PROGRESSION).hours, incident: def && happened && def.timing !== 'after' ? def.id : null, inspect, after: d.partner ? relIdx(sv.aff[d.partner]) : 0 });
+  Object.assign(G.state.sum, { growth: r.report, xp0, plan, len: d.shift, wage: PROGRESSION.ranks[sv.rank].wage, hours: shiftDef(d.shift, PROGRESSION).hours, incident: def && happened && def.timing !== 'after' ? def.id : null, inspect, after: d.partner ? relStage(d.partner) : 0 });
   void DIFFICULTY;
   syncDay(d.partner || null, d.rider || null); // 근무에서 오른 호감도는 여기서 축에 나눈다: 저녁에 누구를 고르든 같은 축으로 간다 (relationships.md 3.2)
   // 정산까지의 하루를 바로 저장한다. 퇴근 후 장면을 끝내기 전에 앱을 닫으면 마감 후 화면에서 이어진다 (vn.ts resumeClosing)

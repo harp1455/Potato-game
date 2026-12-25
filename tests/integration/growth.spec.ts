@@ -147,7 +147,7 @@ test('(d) 어려움에서는 손님 간격이 실제로 짧다', async ({ page }
   expectNoErrors(errors);
 });
 
-test('(e) v4 저장을 넣고 열면 v5 를 거쳐 v6 로 이어진다', async ({ page }) => {
+test('(e) v4 저장을 넣고 열면 v5, v6 을 거쳐 지금 판으로 이어진다', async ({ page }) => {
   const errors = watchErrors(page);
   await openGame(page, QUERY);
   // v4 가 쓰던 모양: 성장 필드가 없다
@@ -162,12 +162,13 @@ test('(e) v4 저장을 넣고 열면 v5 를 거쳐 v6 로 이어진다', async (
   await press(page, 'KeyC'); // 이어하기
   const s = await save(page);
   expect(s.v).toBe(SCHEMA_V);
-  expect(SCHEMA_V).toBe(6);
-  const b = s.bond.seongdo; // v6: 축의 합 = aff 의 정수 몫, 연인 없음 (relationships.md 4.3)
-  expect(b.trust + b.close + b.heart).toBe(42);
+  expect(SCHEMA_V).toBe(7);
+  // v7: 옛 문턱(8·20·36, 답 44)의 42.5 는 호감(36)과 답(44) 사이의 6.5/8 자리 → 새 문턱(140, 160)의 같은 자리 156 (정수로 내린다). 축의 합도 같다, 연인 없음 (relationships.md 4.3)
+  const b = s.bond.seongdo;
+  expect(s.aff.seongdo).toBe(156);
+  expect(b.trust + b.close + b.heart).toBe(156);
   expect([s.partner, s.route.seongdo, s.flags.v6_migrated]).toEqual([null, 'none', true]);
   expect([s.name, s.week, s.day, s.sales, s.total, s.stamina]).toEqual(['감자', 3, 2, 123400, 987600, 3]); // 기존 값은 그대로
-  expect(s.aff.seongdo).toBe(42.5);
   expect(s.diff).toBe('normal'); // 기존 저장은 보통으로 이어진다
   expect(s.wallet).toBeGreaterThan(0); // 지금까지 일한 만큼의 지갑
   expect(s.rank).toBeGreaterThanOrEqual(1);

@@ -69,3 +69,10 @@ export function goalProgress(g: GoalDef, t: GoalTally, ctx: Pick<GoalContext, 'w
   const now = goalStat(g, t, gradeA), need = goalTarget(g, ctx);
   return { now, need, done: g.max !== undefined ? now <= need : now >= need };
 }
+
+/** 목표의 보상: 재량 goalBoost 가 열린 직급이면 mul 배 (돈은 100원, 나머지는 1 단위로 올림). */
+export function goalReward(g: GoalDef, rank: number, data: ProgressionData): GoalDef['reward'] {
+  const mul = hasUnlock(rank, 'goalBoost', data) ? data.unlocks.goalBoost.mul || 1 : 1, r = g.reward;
+  if (mul === 1) return r;
+  return { ...r, ...(r.wallet ? { wallet: Math.ceil(r.wallet * mul / 100) * 100 } : {}), ...(r.xp ? { xp: { ...r.xp, n: Math.ceil(r.xp.n * mul) } } : {}), ...(r.aff ? { aff: { ...r.aff, n: Math.ceil(r.aff.n * mul) } } : {}) };
+}

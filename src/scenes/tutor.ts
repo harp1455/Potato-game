@@ -14,7 +14,7 @@ import { recOf, startDay, updateDay } from '../shop/day';
 import { goMorning, startVN } from '../narrative/vn';
 import { drawPortrait, popScale, uiBtn } from '../render/widgets';
 import { reset, scenes } from './registry';
-import { drawPlay, drawToast } from './play';
+import { drawPlay, drawToast, playFs } from './play';
 import { FS, MOTION, R } from '../render/tokens';
 // 장면: 성도의 연습 교실. 새 게임에서 파트너를 고르기 전에, 진짜 영업 화면(drawPlay) 위에서 한 단계씩 따라 해 본다.
 // 문장은 전부 story/tutorial.js 에 있다. 여기는 단계마다 어디를 비추고 무엇을 하면 넘어가는지만 정한다.
@@ -31,7 +31,7 @@ export function startTutor(mode: Loose) { // mode: 'new' 새 게임의 연습 / 
   startDay(TU.coach);
   const d = G.state.d;
   d.practice = { cone: false }; // 연습: 시간이 멈추고 손님은 단계가 부른다 (day.js). cone = 콘 기계를 미리 열었는가
-  d.tutorial = false; d.perks = {}; d.slow = 1; d.help = 0; d.bubble.t = 0; // 첫날 손 안내는 끄고, 성도는 대신 만들어 주지 않는다
+  d.tutorial = d.guide = false; d.perks = {}; d.slow = 1; d.help = 0; d.bubble.t = 0; // 첫날 손 안내는 끄고, 성도는 대신 만들어 주지 않는다
   d.patty = Math.max(1, tune.pattyStart);
   G.state.tut = { mode, i: 0, age: 0, clock: 0, key: '', moveT: 0, spotFrom: null, spotNow: null, dimFrom: 0, dimNow: 0,
     panelFrom: TUT_SLOT.row, panelNow: TUT_SLOT.row, cheer: null, praiseN: 0, skipArm: 0, nudge: 0, coneFail: false };
@@ -104,16 +104,16 @@ const TUT_RULES: Record<string, Loose> = {
     state: (d: Loose) => { const f = d.fry; return f.s === 'cook' ? '' : f.s === 'done' ? (tune.fryBurn - f.t <= tune.fryPerfect ? 'hot' : 'late') : f.s; } },
   // 5. 패티가 떨어졌을 때
   grill: { kind: 'do', enter: (d: Loose) => { d.popup = null; d.patty = 0; d.grill = 0; d.stack = []; }, target: () => 'grill', state: (d: Loose) => (d.grill > 0 ? 'busy' : ''), done: (d: Loose) => d.patty > 0 },
-  // 6. 안내 없이 한 번 더: 틀리면 '버리기', 패티가 또 떨어지면 그릴만 짚어 준다
+  // 6. 안내 없이 한 번 더: 틀리면 '되돌리기'(버리기도 된다), 패티가 또 떨어지면 그릴만 짚어 준다
   solo: { kind: 'do', done: (d: Loose) => d.shelf.burger >= 1,
     state: (d: Loose) => (d.popup !== 'burger' ? '' : tutWrong(d) ? 'wrong' : recOf('burger')[d.stack.length] === 'patty' && d.patty <= 0 ? (d.grill > 0 ? 'grilling' : 'nopatty') : 'open'),
-    target: (d: Loose, T: Loose, s: Loose) => ({ '': 'open_burger', wrong: 'trash', nopatty: 'grill' } as Record<string, string>)[s] || null,
-    allow: (d: Loose, T: Loose, s: Loose) => ({ '': ['open_burger'], wrong: ['trash'], nopatty: ['grill'], grilling: [] } as Record<string, string[]>)[s] || TUT_FREE },
+    target: (d: Loose, T: Loose, s: Loose) => ({ '': 'open_burger', wrong: d.pk.undo > 0 ? 'undo' : 'trash', nopatty: 'grill' } as Record<string, string>)[s] || null,
+    allow: (d: Loose, T: Loose, s: Loose) => ({ '': ['open_burger'], wrong: ['undo', 'trash'], nopatty: ['grill'], grilling: [] } as Record<string, string[]>)[s] || TUT_FREE },
   serve2: TUT_SERVE,
   // 7. 도움 게이지: 가득 채워 주고 직접 불러 본다
   help_intro: { kind: 'say', fill: true, enter: (d: Loose) => { d.popup = null; d.help = 0; d.helped = 0; for (const k in d.shelf) d.shelf[k] = 0; tutCall(d, ['burger', 'fries', 'drink']); } /* 선반을 비워 둔다: 다 준비돼 있으면 도울 것이 없어 단계가 막힌다 */, spot: () => [8, 646, 312, 102] },
   help: { kind: 'do', fill: true, target: () => 'help', spot: () => [8, 646, 312, 102], done: (d: Loose) => d.helped >= 1 },
-  serve3: TUT_SERVE,
+  serve3: { ...TUT_SERVE, at: 'low' }, // 도우러 온 파트너의 상반신을 안내 창이 가리지 않게
   // 8. 콘: 내일부터 팔지만 미리 한 번만. 떨어뜨려도 다시
   cone_intro: { kind: 'say', enter: (d: Loose) => { d.popup = null; d.practice.cone = true; tutCall(d, ['cone']); }, spot: tutSlotRect },
   cone_open: { kind: 'do', target: () => 'open_cone', done: (d: Loose) => d.popup === 'cone' },
@@ -123,7 +123,7 @@ const TUT_RULES: Record<string, Loose> = {
   serve4: TUT_SERVE,
   // 9. 마무리 설명: 진짜 화면의 하루 막대와 평가를 짚는다
   peak: { kind: 'say', at: 'top', enter: (d: Loose) => { d.popup = null; }, spot: () => [158, 68, 554, 46] },
-  grade: { kind: 'say', at: 'top', spot: () => [334, 4, 130, 62] },
+  grade: { kind: 'say', at: 'top', spot: () => [334, 4, 146, 62] },
 };
 const TUT_SAY = { kind: 'say' }; // 규칙이 없는 단계는 설명으로 본다
 const TUT_VARS: Record<string, () => Loose> = { coneDay: () => tune.dayCone, grillBatch: () => tune.grillBatch };
@@ -221,12 +221,12 @@ scenes.tutor = {
     const cr = STORY.crew[STORY.tutorial.coach], py = T.panelFrom + (TUT_SLOT[tutPanelSlot(r, goal)] - T.panelFrom) * m;
     T.panelNow = py;
     uiCard(8, py, 704, TUT_PANEL_H, { r: R.lg });
-    drawPortrait(STORY.tutorial.coach, (s && st.altF && st.altF[s]) || st.f || 'smile', 18, py + 9, 124, 100, null, { shadow: 0, r: R.md, zoom: 1.0 });
-    uiTag(80, py + 96, cr.name, cr.color, luma(cr.color) > 0.68 ? UI.ink : UI.white, { align: 'center', size: FS.xs, h: 28 });
+    drawPortrait(STORY.tutorial.coach, (s && st.altF && st.altF[s]) || st.f || 'smile', 18, py + 8, 124, 78, null, { shadow: 0, r: R.md, zoom: 1.0 });
+    uiTag(80, py + 101, cr.name, cr.color, luma(cr.color) > 0.68 ? UI.ink : UI.white, { align: 'center', size: FS.xs, h: 26 }); // 이름표는 얼굴 칸 아래에: 입을 가리지 않는다
     const txt = tutText(st, s);
-    let size = 24, lines = wrap(txt, 540, size, true);
-    if (lines.length > 2) { size = 22; lines = wrap(txt, 540, size, true); }
-    const lh = size === 24 ? 32 : 27, top = lines.length > 2 ? py + 21 : py + 42 - (lines.length - 1) * lh / 2;
+    let size = playFs(FS.md), lines = wrap(txt, 540, size, true); // 글자 크기 설정을 따르되, 진행 점 위의 자리(86)에 들어갈 때까지 줄인다
+    while (size > FS.sm && (lines.length > 3 || lines.length * (size + 5) > 86)) lines = wrap(txt, 540, --size, true);
+    const lh = lines.length > 2 ? size + 5 : size + 8, top = lines.length > 2 ? py + 21 : py + 44 - (lines.length - 1) * lh / 2;
     ctx.globalAlpha = clamp((T.clock - T.moveT) / MOTION.fast, 0.25, 1);
     lines.slice(0, 3).forEach((l, j) => text(l, 156, top + j * lh, size, UI.ink, 'left', true));
     ctx.globalAlpha = 1;

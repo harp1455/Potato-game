@@ -4,8 +4,9 @@
 import { STORY } from '../content/index';
 import type { Loose } from '../core/types';
 import { G } from '../core/globals';
-import { CREW_IDS, PARTNERS, relIdx } from '../relationship/rel';
-import { bondCfg, bsave, ctxFor, today, when } from '../relationship/bonds';
+import { CREW_IDS, PARTNERS, relStage } from '../relationship/rel';
+import { bondCfg, bsave, ctxFor, tense, today, when } from '../relationship/bonds';
+import { josaTo } from '../game/fill';
 import * as B from '../game/bond';
 import * as pick from '../game/story';
 
@@ -14,6 +15,12 @@ type Kind = 'arc' | 'ens' | 'react';
 
 /** 작성 대기(pending)가 아니고 줄이 있는 장면인가. */
 export function written(e: Loose): boolean { return !!e && !e.pending && Array.isArray(e.nodes) && e.nodes.length > 0; }
+
+/** 그 장면이 자리 slot 에 나오는가. slot 은 하나이거나 여러 자리의 목록 (예: 첫 데이트는 약속과 주말 둘 다). */
+export function hasSlot(e: Loose, slot: string): boolean { return Array.isArray(e.slot) ? e.slot.includes(slot) : e.slot === slot; }
+
+/** 다투는 중의 장면인가: when 에 tense 가 들어 있다. 다투는 동안에는 이런 장면만 고른다 (평소의 다정한 장면이 끼어들지 않게). */
+export function forTense(e: Loose): boolean { return typeof e.when === 'string' && /(^|[,(])\s*tense\b/.test(e.when); }
 
 /** 처음 세운 표시에 날짜를 붙인다 (기억, 3.7). 표시를 세우는 곳이 여럿이라 장면·하루 끝마다 훑는다. */
 export function stampFlags(): void {
@@ -59,12 +66,20 @@ export function variants(e: Loose): number {
  * 본 횟수로 더 볼 수 있는가. 관계 상태가 여는 장면(gate: 답·막힌 답의 귀띔·갈등·기념일)은 그 규칙(once, gapDays, 보류 뒤 다시 답하기, 기념일 회차)을 그대로 따르고,
  * 나머지 되풀이 장면(연인·친구의 일상, 간격을 둔 다인 장면)은 줄이 달라지는 판 수까지만 나온다.
  */
-function fresh(e: Loose, seen: Readonly<Record<string, number>>): boolean { return !!e.gate || (seen[e.id] || 0) < variants(e); }
+function fresh(e: Loose, seen: Readonly<Record<string, number>>, crew?: string): boolean { return !!e.gate || (seen[e.id] || 0) < variants(e) || (!!crew && owed(e, crew)); }
+/** 이번 다툼 뒤로 아직 안 본 다툼 장면인가: 판을 다 봤어도 다툴 때마다 한 번은 나온다 (다툰 다음 날 아무 일 없었던 듯 지나가지 않게). */
+function owed(e: Loose, crew: string): boolean {
+  const at = bsave().seenAt, fight = at[crew + '_rd3'];
+  return forTense(e) && fight !== undefined && tense(crew) && (at[e.id] === undefined || at[e.id] < fight);
+}
+
+/** 다투는 동안에도 나오는 연애 길 장면인가: 갈등·답·막힘 문, 또는 when 에 tense 를 적은 것 (화해, 서먹한 출근). */
+function tenseOk(e: Loose): boolean { return e.gate === 'conflict' || e.gate === 'ans' || e.gate === 'blocked' || forTense(e); }
 
 /** 그 크루의 연애 길 장면 가운데 slot 에 맞고 지금 나올 수 있는 것 (안 본 것 → 덜 본 것 → 오래전, 4.7). */
 export function pickArc(crew: string, slot: string): Loose | null {
-  const list: Loose[] = (STORY.arc && STORY.arc[crew]) || [], sv = bsave();
-  const ok = list.filter(e => e.slot === slot && sceneOk(e, crew) && fresh(e, sv.arcSeen));
+  const list: Loose[] = (STORY.arc && STORY.arc[crew]) || [], sv = bsave(), cold = tense(crew);
+  const ok = list.filter(e => hasSlot(e, slot) && (!cold || tenseOk(e)) && sceneOk(e, crew) && fresh(e, sv.arcSeen, crew));
   if (!ok.length) return null;
   return pick.pickScene<Loose>(ok, 3, sv.arcSeen, { seenAt: sv.seenAt, today: today(), gap: bondCfg().gap.arcDaily || 0 });
 }
@@ -87,9 +102,10 @@ export function castOfEns(e: Loose, present: readonly string[]): string[] {
 export function pickEns(slot: string, present: readonly string[]): Loose | null {
   const list: Loose[] = STORY.ensemble || [], sv = bsave(), cfg = bondCfg(), d = today();
   const last = Math.max(-Infinity, ...list.map(e => (sv.seenAt[e.id] === undefined ? -Infinity : sv.seenAt[e.id])));
-  if (d - last < cfg.ensembleEvery) return null;
+  const close = d - last < cfg.ensembleEvery; // 다인 장면끼리의 간격 안이면 soon 을 적은 것만 (내가 산 엠티처럼 바로 이어져야 하는 장면)
   const ok = list.filter(e => {
-    if (e.slot !== slot || !sceneOk(e, null)) return false;
+    if (close && !e.soon) return false;
+    if (!hasSlot(e, slot) || !sceneOk(e, null)) return false;
     const cast = castOfEns(e, present);
     if (cast.length < 2) return false;
     if (!fresh(e, sv.ensSeen)) return false;
@@ -133,10 +149,17 @@ export function takeReacts(crews: readonly string[]): Loose[] {
 
 // ---- 노드 준비: when · alt · vary ---------------------------------------------------------------
 
+/**
+ * 장면 안의 줄 번호(_i)를 붙인다: vary 의 본 횟수를 이 번호로 센다. 앞에 반응 줄이 붙거나 조건으로 줄이 빠져도 번호가 밀리지 않는다.
+ * 이미 붙은 번호는 그대로 둔다. tag 는 앞에 덧붙인 줄이 장면의 줄과 번호가 겹치지 않게 하는 말머리.
+ */
+export function numbered(nodes: readonly Loose[], tag = ''): Loose[] { return nodes.map((n, i) => (n && n._i === undefined ? { ...n, _i: tag + i } : n)); }
+
 /** 노드 목록을 보여 줄 모양으로: when 이 거짓인 노드와 선택지를 빼고, alt 첫 맞는 갈래와 vary 판을 적용한다. keys 에 vary 를 쓴 노드 키를 모은다. */
 export function prepNodes(nodes: readonly Loose[], owner: string | null, sceneId: string, path: string, keys: string[]): Loose[] {
   const sv = bsave(), out: Loose[] = [];
-  nodes.forEach((n0: Loose, i: number) => {
+  nodes.forEach((n0: Loose, at: number) => {
+    const i = n0 && n0._i !== undefined ? n0._i : at;
     if (!n0 || (n0.when && !when(n0.when, owner))) return;
     let n: Loose = { ...n0 };
     if (Array.isArray(n.alt)) {
@@ -173,6 +196,7 @@ export function finishScene(id: string, kind: Kind | null, varyKeys: readonly st
   const sv = bsave(), d = today();
   B.markSeen(sv, id, d, kind === 'arc' || kind === 'react' ? sv.arcSeen : kind === 'ens' ? sv.ensSeen : undefined);
   if (kind === 'ens') B.setFlag(sv, id, d); // 다인 장면을 본 것도 기억 (ens_<id>)
+  if (/_rd4$/.test(id) && sv.bond[id.slice(0, -4)]) sv.bond[id.slice(0, -4)].strain = 0; // 화해 장면의 끝: 어떤 말을 골랐든 서운함은 남지 않는다 (relationships.md 3.6)
   for (const k of new Set(varyKeys)) sv.lineSeen[k] = (sv.lineSeen[k] || 0) + 1;
   stampFlags();
 }
@@ -214,16 +238,50 @@ export function keepPromises(kind: string, crew: string, type?: string): string[
   return kept.map(p => String(T.promiseKept || '').replace('{name}', STORY.crew[p.crew] ? STORY.crew[p.crew].name : '')).filter(Boolean);
 }
 
-/** 속마음: 길·서운함 판이 있으면 그것, 없으면 단계 속마음. */
+/**
+ * 속마음 한 줄: 특별한 날(mindDay: 사귄 날, 다툰 밤, 화해한 날 …) → 길·서운함 판(mindR) → 관계 단계(mind). 목록이면 본 순서대로 돌려 쓴다.
+ * 본 횟수는 lineSeen 의 mind:<크루>:<판> 에 센다: 같은 줄이 이어서 나오지 않고, 다 돌면 처음부터.
+ */
 export function mindOf(crew: string): string {
-  const cr = STORY.crew[crew], k = B.mindKey(bsave(), crew, bondCfg());
-  return (k && cr.mindR && cr.mindR[k]) || cr.mind[relIdx(G.state.save.aff[crew])];
+  const cr: Loose = STORY.crew[crew], sv = bsave(), d = B.mindDayKey(sv, crew, today()), day = d && cr.mindDay && cr.mindDay[d], k = B.mindKey(sv, crew, bondCfg()), road = k && cr.mindR && cr.mindR[k];
+  const key = `mind:${crew}:` + (day ? d : road ? k : relStage(crew)), list = day || road || cr.mind[relStage(crew)], n = sv.lineSeen[key] || 0;
+  sv.lineSeen[key] = n + 1;
+  return B.rotate<string>(list, n) || '';
+}
+
+/** 마감 후 결과 줄에 붙일 한 줄: 다투기 시작했거나 화해한 날, 서운함이 오르거나 풀린 날, 다투는 중인 날에는 그 말. 아니면 null (그때는 가장 많이 오른 축). */
+export function strainLine(before: { strain: number } | null, crew: string, wasTense: boolean): string | null {
+  const T: Loose = STORY.arcUi || {}, b = bsave().bond[crew], now = tense(crew), name = STORY.crew[crew].name;
+  if (!b) return null;
+  const put = (x: Loose) => (typeof x === 'string' ? josaTo(x, name) : null);
+  if (wasTense && !now) return put(T.tenseOver);
+  if (now && !wasTense) return put(T.tenseNew); // 오늘 다투기 시작했다: 서운함이 올랐다는 말보다 먼저
+  if (before && b.strain > before.strain) return put(T.strainUp);
+  if (now) return put(T.tenseNow);
+  return before && b.strain < before.strain ? put(T.strainDown) : null;
+}
+
+/**
+ * 다음에 무엇을 하면 되는지 한 줄 (내 정보의 크루 칸, 추억 화면). 연인·친구로 정한 사이거나 알려 줄 것이 없으면 null.
+ * 이야기가 열렸다 → 단계가 모자라다 → (이야기 9 뒤) 더 가까워져야 한다 → 며칠 기다린다 → 막힌 까닭(gateHint) → 할 말이 있다.
+ */
+export function nextHint(crew: string): string | null {
+  const T: Loose = (STORY.arcUi && STORY.arcUi.nextHint) || {}, sv = bsave(), cfg = bondCfg(), k = relStage(crew), n = sv.seen[crew] || 0, evs: Loose[] = STORY.events[crew], r = sv.route[crew] || 'none';
+  const put = (x: Loose, v: Record<string, string> = {}) => (typeof x === 'string' ? josaTo(x, STORY.crew[crew].name).replace(/\{(\w+)\}/g, (m, key: string) => (v[key] !== undefined ? v[key] : m)) : null);
+  const hints: Loose[] = (STORY.arcUi.gateHint && STORY.arcUi.gateHint[crew]) || [];
+  if (tense(crew)) { const h = r === 'dating' ? null : hints.find(x => /strain|tense/.test(x.when || '') && when(x.when, crew)); return put(h ? h.t : T.tense); } // 서먹할 때 그 크루의 줄이 있으면 그것 (사귀는 사이는 화해 장면이 따로 있다)
+  if (r === 'dating' || r === 'friend') return null;
+  if (n < evs.length) return pick.nextStory<Loose>(evs, n, k) ? put(T.story) : put(T.locked, { stage: STORY.rel[evs[n].rel || 0].label });
+  const g = B.ansGate(sv, crew, ctxFor(crew), cfg);
+  if (g === 'blocked') { const h = hints.find(x => when(x.when, crew)); return h ? put(h.t) : put(T.blocked); }
+  if (g) return put(T.ready);
+  return (sv.aff[crew] || 0) < B.cutsOf(crew, cfg)[3] ? put(T.closer) : put(T.wait);
 }
 
 /** 주간 평가 한 줄과 얼굴: 길·서운함 판이 있으면 그것, 없으면 단계 한 줄. 서운한 주에는 웃지 않는다. */
 export function weeklyOf(crew: string): { text: string; face: string } {
   const cr = STORY.crew[crew], k = B.weeklyKey(bsave(), crew, bondCfg());
-  return { text: (k && cr.weeklyR && cr.weeklyR[k]) || cr.weekly[relIdx(G.state.save.aff[crew])], face: k === 'strain' ? 'neutral' : 'smile' };
+  return { text: B.rotate<string>((k && cr.weeklyR && cr.weeklyR[k]) || cr.weekly[relStage(crew)], G.state.save.week) || '', face: k === 'strain' ? 'neutral' : 'smile' };
 }
 
 /** 관계 표시 옆 꼬리표 (사귀는 중, 친구, 절친, 서운함, 대답 대기). 없으면 null. */
@@ -231,7 +289,7 @@ export function routeTag(crew: string): string | null {
   const sv = bsave(), cfg = bondCfg(), T = (STORY.arcUi && STORY.arcUi.routeTag) || {}, b = sv.bond && sv.bond[crew], r = sv.route ? sv.route[crew] : 'none';
   if (!sv.bond) return null;
   if (b && b.strain >= cfg.strainEmoji) return T.strain || null;
-  if (r === 'friend') return (b && b.close >= cfg.friendBest ? T.best : T.friend) || null;
+  if (r === 'friend') return (b && b.close >= B.bestAt(crew, cfg) ? T.best : T.friend) || null;
   if (r === 'dating' || r === 'held') return T[r] || null;
   return null;
 }
@@ -244,7 +302,7 @@ export function axisLine(before: { trust: number; close: number; heart: number }
   return a && STORY.arcUi && STORY.arcUi.axisUp ? STORY.arcUi.axisUp[a] || null : null;
 }
 /** 지금 축 값의 사본 (장면 앞에서 떠 두고 axisLine 에 넘긴다). */
-export function axesNow(crew: string): { trust: number; close: number; heart: number } | null {
+export function axesNow(crew: string): { trust: number; close: number; heart: number; strain: number; tense: boolean } | null {
   const b = bsave().bond && bsave().bond[crew];
-  return b ? { trust: b.trust, close: b.close, heart: b.heart } : null;
+  return b ? { trust: b.trust, close: b.close, heart: b.heart, strain: b.strain, tense: tense(crew) } : null;
 }

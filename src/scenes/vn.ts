@@ -10,14 +10,15 @@ import { onColor } from '../render/contrast';
 import { UI, clamp, darkA, drawLoc, easeBack, easeOut, fillRect, lerp, poly, rgbA, setFont, text, uiBar, uiIcon, wrap } from '../render/art';
 import { takeWheel, zone } from '../input/input';
 import { sfx } from '../audio/sfx';
-import { fxClock } from '../render/fx';
+import { burst, fxClock } from '../render/fx';
 import { fill } from '../narrative/text';
 import { vnChoiceY } from '../render/vn-layout';
-import { optText, vnChoose, vnNext, vnPref, vnText } from '../narrative/vn';
+import { datingCard, optText, vnChoose, vnNext, vnPref, vnText } from '../narrative/vn';
 import { artKey, btn, drawChar, drawCharShadow, drawPortrait, enter, enterEnd, motionK, popScale, pressOf, relMark, uiPill } from '../render/widgets';
 import { scenes } from './registry';
 import { autoWait, setSettings, talkSize, textSpeedMul } from '../settings/index';
 import { openBacklog } from './backlog';
+import { relCuts } from '../relationship/rel';
 import { REPLAY } from '../narrative/vnlog';
 import { endReplay } from '../narrative/replay';
 import { STORY as P5 } from '../content/index';
@@ -76,6 +77,28 @@ function vnPill(id: string, x: number, y: number, w: number, label: string, icon
   ctx.restore();
   if (!off) zone(id, x - 2, y - TAP_LOW / 2, w + 4, TAP_LOW, true);
 }
+// 멈춤 화면 ('오늘부터 1일'): 대사 창 대신 배경이 가라앉고, 아래에 큰 글자가 뜬다. 하트가 한 번 터지고 tune.vnCardHold 초 뒤부터 누르면 넘어간다 (narrative/vn.ts vnNext).
+const CARD = { top: 884, titleY: 1012, subY: 1096, moreY: 1190, title: 92, heart: 92 };
+function vnCardScreen(v: Loose, who: Loose, cg: Loose) {
+  const mk = motionK(), age = v.age, p = easeOut(age / MOTION.base), card = datingCard(v.owner), slide = (1 - p) * 60 * mk;
+  ctx.save(); ctx.globalAlpha *= p * tune.vnCardDim; ctx.fillStyle = UI.navyD; ctx.fillRect(view.x0, view.y0, view.x1 - view.x0, view.y1 - view.y0); ctx.restore(); // 배경만 가라앉는다: 사람은 그 위에 밝게 선다
+  if (cg) drawPortrait(v.owner || who, v.face, 30, 150, 660, 440, v.id);
+  else if (who) {
+    const size = tune.vnCharSize, bottom = VN.boxY + VN.charDrop, k = 1 + 0.02 * mk * p;
+    ctx.save(); ctx.translate(360, bottom); ctx.scale(k, k); ctx.translate(-360, -bottom);
+    drawCharShadow(who, v.face, 360, bottom, size, 0.3); drawChar(who, v.face, 360, bottom, size, 1); ctx.restore();
+  }
+  ctx.save(); ctx.globalAlpha *= clamp(age / MOTION.fast, 0, 1); ctx.translate(0, slide);
+  fillRect(view.x0, CARD.top, view.x1 - view.x0, view.y1 - CARD.top + 80, UI.navy); fillRect(view.x0, CARD.top - 4, view.x1 - view.x0, 4, UI.pink);
+  const hk = mk ? easeBack((age - 0.1) / MOTION.pop) * popScale(age - 0.5, MOTION.pop, 0.14) : 1; // 하트는 띠의 위 가장자리에서 한 번 튀어나온다
+  if (hk > 0) uiIcon('heart', 360, CARD.top - 2, CARD.heart * hk, UI.pink);
+  ctx.globalAlpha *= clamp((age - 0.12) / MOTION.base, 0, 1);
+  setFont(CARD.title, true); const tw = ctx.measureText(card.title).width; // 화면 끝에 닿지 않게
+  text(card.title, 360, CARD.titleY, Math.min(CARD.title, Math.floor(CARD.title * 640 / Math.max(1, tw))), UI.white, 'center', true);
+  wrap(card.sub, 620, FS.lg).slice(0, 2).forEach((l, i) => text(l, 360, CARD.subY + i * 40, FS.lg, UI.inkSoft, 'center'));
+  ctx.restore();
+  if (age >= tune.vnCardHold) { const ay = CARD.moreY + 3 * mk * Math.sin(G.state.t * 5.5); poly([348, ay - 6, 372, ay - 6, 360, ay + 8], UI.white, null); } // 이제 누르면 넘어간다
+}
 
 scenes.event = {
   bleed: true, // 배경을 화면 전체(무대 밖 띠까지)에 직접 그린다
@@ -105,6 +128,7 @@ scenes.event = {
     v.affView += (v.affSeen - v.affView) * Math.min(1, dt * 7);
     if (v.picked && (v.picked.t += dt) >= tune.vnPickHold + 0.16) v.picked = null;
     if (picking) { v.choiceT += dt; v.skip = false; return; }
+    if (n && n.card && v.cardFx !== v.i) { v.cardFx = v.i; if (motionK()) burst('heart', 360, CARD.top - 10, 14, { sp: 760, up: 620, life: 1.1 }); } // 멈춤 화면에 들어온 순간 한 번
     if (!n || (v.picked && v.picked.t < tune.vnPickHold)) return; // 고른 선택지가 채워지는 동안은 다음 대사가 기다린다
     const full = vnText(n).length, before = Math.floor(v.chars);
     v.chars = Math.min(full, v.chars + tune.typeSpeed * textSpeedMul() * dt) // 대사 속도 설정: 보통이면 배율 1 (그대로);
@@ -117,6 +141,11 @@ scenes.event = {
     // 배경: 화면 전체에 한 번만 깔고 아주 느리게 다가왔다 물러난다
     const mk = motionK(), z = 1 + 0.025 * mk * (1 - Math.cos(t * Math.PI / 20));
     ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); drawLoc(v.loc, t, true); ctx.restore();
+    if (n && n.card) { // 멈춤 화면: 표시줄과 대사 창을 치우고 이것만 보여 준다. 다시보기의 나가기는 남긴다
+      vnCardScreen(v, who, cg); zone('next', view.x0, view.y0, view.x1 - view.x0, view.y1 - view.y0);
+      if (REPLAY.on) { const L = P5.p5Ui.memories; setFont(FS.sm, true); const qw = ctx.measureText(L.quit).width + 66; vnPill('quit', 700 - qw, 48, qw, L.quit, 'close', false, false); }
+      return;
+    }
     // 선택지가 떠 있는 동안: 대사 창이 선택지 위로 올라가 질문 줄만큼만 남는다
     // 글자 크기 설정: 줄 수가 늘면 대사 창이 위로 자란다 (아래 끝은 그대로). 줄바꿈은 전체 문장으로 미리 정한다
     const show0 = picking ? v.last : n, ts = talkSize(!!(show0 && !show0.s)), s0 = show0 ? vnText(show0) : '', wk = ts.size + ':' + fontEpoch + ':' + s0;
@@ -162,7 +191,7 @@ scenes.event = {
       vnDarkPill(700 - qw - 12 - tw, 24, tw, 48); text(L.replay, 700 - qw - 12 - tw / 2, 49, FS.sm, UI.brand, 'center', true);
       vnPill('quit', 700 - qw, 48, qw, L.quit, 'close', false, false);
     } else if (v.owner) {
-      const R = STORY.rel[v.rel0], label = R.label, T = [0, tune.rel1, tune.rel2, tune.rel3];
+      const R = STORY.rel[v.rel0], label = R.label, T = [0, ...relCuts(v.owner)];
       setFont(FS.sm, true);
       const w = ctx.measureText(label).width + 166, x = 700 - w, k = popScale(fxClock - v.relPop, MOTION.pop, 0.12);
       const frac = v.rel0 >= 3 ? 1 : clamp((v.affView - T[v.rel0]) / (T[v.rel0 + 1] - T[v.rel0]), 0, 1);

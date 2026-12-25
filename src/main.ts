@@ -37,6 +37,8 @@ import './scenes/growth';
 import './scenes/memories';
 import './scenes/backlog';
 import { startNative } from './platform/native';
+import type { NativeHooks } from './platform/native';
+import { startWebBack } from './platform/web-back';
 import { memUI, openMemories } from './scenes/memories';
 import { openBacklog } from './scenes/backlog';
 import { memCatalog, memClear, memHas, memSetReview, memSize, noteScene } from './save/memories';
@@ -44,7 +46,8 @@ import { REPLAY, vnLog } from './narrative/vnlog';
 import { beginShift, ensurePlan, forceIncident } from './shop/growth';
 import { TT } from './shop/day';
 import { goMorning, startHoesik, startVN, startWeekendEns } from './narrative/vn';
-import { castOfEns, pickArc, pickEns, sceneOk } from './narrative/arc';
+import { castOfEns, finishScene, nextHint, numbered, pickArc, pickEns, prepNodes, sceneOk, strainLine } from './narrative/arc';
+import { dailyLine, lineState } from './relationship/lines';
 import { setRoute } from './game/bond';
 import { bondCfg, bsave, today as bToday } from './relationship/bonds';
 import { tune } from './config';
@@ -163,7 +166,7 @@ if (!__GB_RELEASE__) install({
 // 개발·점검용: 모듈 안의 것들을 콘솔과 점검 스크립트에서 볼 수 있게 한다. 개발 서버이거나 주소에 ?debug=1 이 있을 때만.
 if (!__GB_RELEASE__ && (import.meta.env.DEV || params.get('debug') === '1')) {
   (window as Loose).__gb = { G, scenes, goBack, STORY, tune, CONFIG, ART, imgs, imageStats, prefetch, drawStats, view, frame, stageRect, boot, reset, rng, step, drawFrame, startDay, newSave, loadSave, persist, wipeSave, useSlot, saveStale, relIdx, relOf, forceIncident, ensurePlan, beginShift, goMorning, TT,
-    arc: { startVN, startHoesik, startWeekendEns, pickArc, pickEns, castOfEns, sceneOk, setRoute: (crew: string, to: string) => setRoute(bsave(), crew, to as Parameters<typeof setRoute>[2], bToday(), bondCfg()) },
+    arc: { startVN, startHoesik, startWeekendEns, pickArc, pickEns, castOfEns, sceneOk, prepNodes, numbered, finishScene, nextHint, strainLine, dailyLine, lineState, setRoute: (crew: string, to: string) => setRoute(bsave(), crew, to as Parameters<typeof setRoute>[2], bToday(), bondCfg()) },
     p5: { openMemories, openBacklog, memCatalog, memClear, memSize, memHas, memSetReview, noteScene, REPLAY, vnLog, memUI } }; // 5단계: 추억·대화 기록을 띄워 찍고 시험하는 창구 // 4단계: 연애 길·다인 장면을 띄워 찍는 창구 (tools/qa/shots.mjs)
 }
 
@@ -182,7 +185,8 @@ document.addEventListener('freeze', () => { flushSave(); });
 addEventListener('storage', e => otherTabChanged(e.key)); // 다른 탭이 저장을 바꿨다: 슬롯 요약을 다시 읽고, 지금 판의 슬롯이면 이 탭의 저장을 멈춘다
 // Android 앱(Capacitor) 안에서만: 뒤로 가기 버튼, 백그라운드로 갈 때 저장. 브라우저에서는 아무 일도 하지 않는다
 // 시작 화면의 첫 화면에서는 앱을 뒤로 보내고, 그 밖(슬롯 화면, 다른 장면)에서는 Escape 와 같다. 영업 중에 백그라운드로 가면 일시정지
-startNative({ back: () => (G.scene === 'title' && titleShowsName() ? 'leave' : 'key'), press: code => hit.add(code), flush: flushSave, pauseKey: () => (G.scene === 'play' ? 'KeyP' : null) });
+const shell: NativeHooks = { back: () => (G.scene === 'title' && titleShowsName() ? 'leave' : 'key'), press: code => hit.add(code), flush: flushSave, pauseKey: () => (G.scene === 'play' ? 'KeyP' : null) };
+if (!startNative(shell)) startWebBack(shell); // 브라우저: 뒤로 버튼·뒤로 쓸기를 게임 안의 뒤로로 (영업 중이면 일시정지). 시작 화면에서는 그대로 나간다
 reset();
 G.scene = params.get('scene') || 'title';
 lastScene = G.scene;

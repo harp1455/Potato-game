@@ -18,6 +18,19 @@ export function seasonOf<T>(week: number, seasonWeek: number, seasons: readonly 
   return week >= seasonWeek ? seasons[(week - seasonWeek) % seasons.length] : null;
 }
 
+/** 창밖의 계절. 순서대로 돈다. */
+export const WEATHER_SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
+/** 계절 id. */
+export type WeatherSeason = typeof WEATHER_SEASONS[number];
+/**
+ * 그 주의 계절 (시즌 메뉴와는 따로 돈다). seasonLen 주마다 다음 계절로 넘어간다.
+ * @param start 첫 주의 계절 (WEATHER_SEASONS 의 자리). 본편 앞쪽의 장마 이야기와 맞게 여름에서 시작한다.
+ */
+export function weatherOf(week: number, seasonLen: number, start: number): WeatherSeason {
+  const n = WEATHER_SEASONS.length, i = Math.floor((Math.max(1, week) - 1) / Math.max(1, seasonLen)) + start;
+  return WEATHER_SEASONS[((i % n) + n) % n];
+}
+
 /** 그날의 배달 라이더: 날마다 번갈아 맡는다. */
 export function riderOf<T>(day: number, riders: readonly T[]): T {
   return riders[(day - 1) % riders.length];

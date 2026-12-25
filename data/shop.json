@@ -280,7 +280,7 @@
       "id": "insole",
       "name": "쿠션 깔창",
       "price": 45000,
-      "needRank": 4,
+      "needRank": 3,
       "effect": {
         "tiredSlow": 1.08
       },
@@ -345,6 +345,20 @@
         "id": "ph_bunny",
         "name": "버니가 보고 있다",
         "price": 4000
+      },
+      {
+        "id": "ph_hard",
+        "name": "바쁠수록 잘하는 사람",
+        "price": 0,
+        "needFlag": "honor_hard",
+        "desc": "한 주 내내 어려움으로 일하고 평균 A 이상이면 열려요."
+      },
+      {
+        "id": "ph_expert",
+        "name": "피크타임이 무서워하는 사람",
+        "price": 0,
+        "needFlag": "honor_expert",
+        "desc": "한 주 내내 아주 어려움으로 일하고 평균 A 이상이면 열려요."
       }
     ],
     "magnet": [
@@ -395,7 +409,7 @@
       "price": 1200000,
       "title": "엠티 총무",
       "flag": "life_trip",
-      "desc": "다 같이 놀러 갈 돈을 모아 둬요."
+      "desc": "다 모으면 주말에 여섯 명이랑 강가로 놀러 가요."
     },
     {
       "id": "sv_scooter",

@@ -13,7 +13,7 @@
 | 크루별 연애 길 | `src/content/<크루>-romance.ts` | `STORY.arc.<크루>` |
 | 반응 조각 (누가 사귀기 시작했을 때 다른 크루) | 같은 파일 | `STORY.react.<크루>` |
 | 크루끼리·다인 장면 | `src/content/ensemble.ts` | `STORY.ensemble` |
-| 화면 문구 (경로 표시, 약속 지킴/어김 줄, 잠긴 약속 안내, 6판 첫 안내) | `src/content/arc-common.ts` | `STORY.arcUi` |
+| 화면 문구 (경로 표시, 약속 지킴/어김 줄, 6판 첫 안내) | `src/content/arc-common.ts` | `STORY.arcUi` |
 
 파일은 이미 등록돼 있다 (`src/content/index.ts`). 새 파일을 만들면 거기에 `import './새파일';` 을 더한다.
 
@@ -34,7 +34,7 @@
 | 키 | 값 | 뜻 |
 |---|---|---|
 | `id` | `<크루>_<이름>` (연애 길), `react_<크루>_…`, `ens_…` | 전체에서 하나 |
-| `slot` | `after` · `card` · `before` · `weekend` · `morning` · `hoesik` · `daily` · `date:<약속 종류>` | 어느 때 나오나 (아래) |
+| `slot` | `after` · `card` · `before` · `weekend` · `morning` · `hoesik` · `daily` · `date:<약속 종류>` | 어느 때 나오나 (아래). 두 자리에서 나올 수 있으면 배열로 적는다: `['date:drink', 'after']` |
 | `gate` | `ans` · `blocked` · `conflict` · `anniv` | 엔진이 따로 계산하는 문 (연애 길만) |
 | `when` | 조건식 (3절) | 이 장면이 나올 수 있는 조건 |
 | `once` | `true` | 한 번만 |
@@ -46,6 +46,9 @@
 | `on` | `dating` · `dating-hi` · `dating-lo` · `held` · `friend` · `anniv` | 반응 조각이 붙는 사건 |
 | `about` | 크루 id | 반응 조각이 특정 크루에 대한 것일 때 |
 | `tail` | `true` | 다른 반응 조각 뒤에 한 줄로 붙는다 |
+| `soon` | `true` | 다인 장면 사이의 간격(`ensembleEvery`)을 기다리지 않는다. 내가 산 엠티처럼 바로 이어져야 하는 장면 |
+| `edition` | `hof` · `gogi` | 회식 장면(`slot: 'hoesik'`)이 벌어지는 가게를 못 박는다 |
+| `second` | `{ <크루>: { f, t, … } }` | 그 회식의 2차에서 할 말. 없으면 회식 사건의 2차 대사 |
 | `loc`, `place`, `nodes`, `bonus` | 옛 형식 그대로 | |
 
 slot:
@@ -55,7 +58,7 @@ slot:
 | `after` | 퇴근 후 그 크루를 골랐을 때 (옛 이야기 다음 순서) |
 | `card` | 퇴근 후 목록에 카드로 뜬다 (`card.label`) |
 | `before` | 출근 전 (그날 파트너, 그다음 라이더) |
-| `weekend` | 주말 (연애 길: 그 크루와의 주말 약속 자리. 다인 장면: 주말 메뉴 앞, 주급 화면 다음) |
+| `weekend` | 주말 (연애 길: 그 크루와의 주말 약속 자리. 다인 장면: 주말 메뉴 앞, 주급 화면 다음). 연애 길이면 주말 화면의 카드에 뜨는 청하는 말 `ask`(48자까지)를 꼭 적는다 |
 | `morning` | 아침 브리핑 앞 (크루끼리) |
 | `hoesik` | 회식 여는 장면 (크루끼리) |
 | `daily` | 일상 장면 자리에 섞인다 (연애 길만) |
@@ -95,6 +98,10 @@ gate:
 | 직급 | `rank>=senior` | `data/progression.json` 의 순서 |
 | 크루 사이 | `bond(daeheon,minjun)>=12`, `rival(gwangsik,seongdo)>=3` | |
 | 사건 횟수 | `inc:hoesik>=2` | |
+| 근무조 | `shift=night`, `shift!=open` | `open` `middle` `close` `night` (마감 후 장면이면 방금 끝난 근무) |
+| 계절 | `season=winter`, `season!=summer` | `spring` `summer` `autumn` `winter`. 4주마다 바뀌고 첫 달은 여름 |
+| 체력 | `stamina<=2` | 내 체력 |
+| 다투는 중 | `tense`, `!tense` | 주인 크루와 갈등(`_rd3`)을 봤고 화해 전, 또는 서운함이 크다 |
 
 검사기가 잡는 것: 읽을 수 없는 식 (C-1), 어디서도 세우지 않는 표시 (C-2), 없는 장면 (C-3),
 `route=dating,route=friend` 같은 모순 (C-4), 근무 중 칸(잡담)의 `route=dating`·`partner=me` (C-12).
@@ -139,13 +146,13 @@ gate:
 ```
 
 - 축 값은 −4~4 정수, 한 선택지의 양수 합은 4 이하.
-- `promise.keep`: `pick:<크루>` (출근 파트너로 고름), `after:<크루>` (퇴근 후 고름), `date:<크루>[:<종류>]`, `weekend:<크루>`. `days` 1~30. 지키면 신뢰 `promiseKeepTrust` 와 `<id>_kept`, 기한을 넘기면 서운함 +1 과 `<id>_broken`.
+- `promise.keep`: `pick:<크루>` (출근 파트너로 고름), `after:<크루>` (퇴근 후 고름), `date:<크루>[:<종류>]` (퇴근 후 약속). 주말(`weekend`)은 쓰지 않는다: 주말 장면은 한 번씩만 나와서 지킬 길이 없을 수 있다. `days` 1~30. 지키면 신뢰 `promiseKeepTrust` 와 `<id>_kept`, 기한을 넘기면 서운함 +1 과 `<id>_broken`.
 - `route`: `dating` 에는 `when: 'partner=none'`, `held` 에는 `when: 'route=none'` (보류는 크루당 한 번). 답 장면에는 받기(dating)와 거절(friend)이 둘 다 있어야 한다. 거절은 사이를 깨지 않는다: 동료·친구 길로 이어진다.
 - 연인은 한 번에 한 사람. 엔진이 지킨다 (연인이 있는데 다른 크루가 dating 을 고르면 friend 가 된다).
 
 ### 치환
 
-`{name}` (주인공. 조사가 바로 붙으면 `{name이}` `{name을}` `{name과}` `{name은}` 꼴로 써야 받침에 맞는다. `{name}이` 처럼 고정하면 경고), `{partner}` (지금 연인 이름. 조사는 `{partner이}` `{partner을}` `{partner과}` `{partner은}` 꼴로 쓰면 받침에 맞춘다), `{weeks}` (사귄 주 수).
+`{name}` (주인공. 조사가 바로 붙으면 `{name이}` `{name을}` `{name과}` `{name은}` 꼴로 써야 받침에 맞는다. `{name}이` 처럼 고정하면 경고), `{partner}` (지금 연인 이름. 조사는 `{partner이}` `{partner을}` `{partner과}` `{partner은}` 꼴로 쓰면 받침에 맞춘다), `{weeks}` (사귄 주 수. 오늘 끝난 주는 `{weeksDone}`).
 `{partner…}` 를 쓰는 노드·장면은 조건에 `partner=other` 나 `partner=me` 가 있어야 한다 (C-11).
 
 ## 5. 말투와 수위 (검사기가 보는 것)
@@ -153,7 +160,7 @@ gate:
 - 근무 중 대사는 전원 존댓말. 근무 밖: 민준·광식 반말, 관철·태범 존댓말(태범의 "~네." 끝맺음은 그대로 둔다), 성도·대헌은 `banmal_seongdo`/`banmal_daeheon` 뒤 반말이고 **자기** 연애 길 장면의 `t` 는 반말로 쓴다. 남의 연애 길에서 성도·대헌의 존댓말 `t` 는 플래그 전일 수 있어 괜찮지만 `tb` 나 `alt: [{ when: 'flag:banmal_<화자>', t: 반말 }]` 갈래가 있어야 한다 (C-9, 경고). 이 규칙은 주인공에게 하는 말에만 건다: 듣는 사람 판별은 4장 `to`. 대헌이 태범에게 반말 어미를 쓰면 경고.
 - 사건 문장 키는 `inc.<사건>.say|handoff|done.<크루>` 대사만 근무 중 존댓말을 본다. `inc.<사건>.choices.<id>.label` 은 선택지 이름(주인공의 행동 서술)이라 보지 않는다.
 - 대헌 말투 금칙어 (C-10): 옛 줄은 경고, 새 장면은 오류. 대헌은 무뚝뚝해도 날이 서지 않게.
-- 수위 (C-14, 오류): 입맞춤·성적 묘사 금지, 신체 접촉은 손·어깨·머리카락·옷깃까지. 태범의 근무 밖 일에 대한 단서 금지.
+- 수위 (C-14, 오류): 입맞춤·성적 묘사 금지, 신체 접촉은 손·어깨·머리카락·옷깃까지. 예외는 `<크루>_rd6`(첫 포옹·첫 입맞춤) 하나이고, 거기서도 짧고 담백하게만. 태범의 근무 밖 일에 대한 단서 금지.
 - 같은 장면 안 같은 문장, 크루별 새 장면끼리 같은 대사 (C-13, 경고).
 
 ## 6. 분량 (경고, `--final` 이면 오류)
@@ -175,3 +182,11 @@ gate:
 - `tb_pried` (태범의 밤일을 캐물음)
 - `mj_reply`, `mj_open` 약속 (`kept:` 로 읽힌다)
 - `gs_refuse2`
+
+## 8. 2026-12-24 에 더한 규칙
+
+- **근무 중 장면이 시각과 계절을 말하면 조건을 단다.** 지문에 시각("새벽 여섯 시"), 불 켜진 간판, 눈, 땀이 있으면 `shift`·`season` 조건이나 `alt` 갈래로 맞춘다. 출근 전 장면은 네 근무조 어디에서나 열린다.
+- **같은 장면에서 고른 답의 표시를 바깥 줄이 읽지 않는다.** 노드의 `if`·`ifnot`·`when` 은 장면이 시작될 때 한 번 계산된다. 방금 고른 답에 이어지는 줄은 그 선택지의 `then` 안에 쓰고, `then` 안의 갈래는 `if` 가 아니라 `when` 으로 건다. 검사기가 오류로 잡는다(`gate`·`gapDays`·`once: false` 장면은 다시 볼 수 있어 뺀다).
+- **친구로 정한 뒤의 갈래.** 설레는 장면은 `route!=friend` 로 막거나, 같은 자리에 `route=friend` 줄을 둔다. 약속 장면(`STORY.dates`)은 막을 수 없으므로 반드시 갈래를 둔다.
+- **짧은 말의 형식과 길이(utf-16).** 근무 중 한마디 42자, 속마음 34자, 주간 평가 한 줄 72자, 답이 막혔을 때의 귀띔 44자까지. 한마디는 `{ base, r1, r2, r3, dating, tense }` 로 나눠 쓸 수 있고, 없는 판은 아래 단계로 내려간다. 다투는 동안에는 `tense` 만 쓴다.
+- **크루마다 더 있는 장면**: `_rd6`(첫 포옹·첫 입맞춤), `_ts`(다투는 동안), `_care`(내가 지친 날), `_life`(큰 목표를 산 뒤), `minjun_past`(민준의 지난 일). 분량은 `_rd6` 만 중간 크기이고 나머지는 조각이다.

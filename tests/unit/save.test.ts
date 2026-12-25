@@ -9,7 +9,7 @@ import type { SaveData } from '../../src/core/types';
 import { PROGRESSION } from '../../src/game/data';
 import { blankGrowth } from '../../src/game/progression';
 import { STATION_IDS } from '../../src/game/growth-types';
-import { blankBondSave } from '../../src/game/bond';
+import { blankBondSave, cutsOf, rescaleAff } from '../../src/game/bond';
 import { cfgOf } from './helpers/bond';
 
 const CREW = ['seongdo', 'minjun', 'gwangsik', 'daeheon', 'yuna', 'rider'];
@@ -18,6 +18,9 @@ const STAMINA_START = 5, T0 = 1_700_000_000_000;
 /** 저장소에 넘기는 3단계 데이터 (게임의 save.ts 가 넘기는 것과 같다). */
 const BOND_CFG = cfgOf(CREW);
 const GROWTH_OPT = { weekDays: WEEK_DAYS, riders: RIDERS, progression: PROGRESSION, bonds: BOND_CFG };
+
+/** 6 → 7 이관이 옮긴 호감도 (문턱이 올라 자리를 그대로 옮긴다). */
+const moved = (aff: Record<string, number>) => Object.fromEntries(CREW.map(c => [c, rescaleAff(aff[c] || 0, cutsOf(c, BOND_CFG))]));
 
 /** 메모리 저장소. failOn 에 걸리는 키는 쓰기가 던진다. */
 class MemStorage implements StorageLike {
@@ -214,7 +217,7 @@ describe('옛 저장 이관', () => {
     expect(r.data.seen.seongdo).toBe(4);
     expect(r.data.seen.minjun).toBe(2);
     expect(r.data.flags).toEqual({ banmal_seongdo: true, tut_done: true, v5_migrated: true, v6_migrated: true }); // v4 → v5, v5 → v6 이관이 안내 장면용 표시를 하나씩 더한다
-    expect(r.data.aff).toEqual({ seongdo: 60, minjun: 10, gwangsik: 0, daeheon: 0, yuna: 0, rider: 0 });
+    expect(r.data.aff).toEqual(moved({ seongdo: 60, minjun: 10 })); // v6 → v7: 새 문턱의 같은 자리로
     expect(r.data.daily).toEqual({});
     expect([r.data.name, r.data.week, r.data.day, r.data.total]).toEqual(['옛날', 5, 3, 90000]);
     expect(store.getActive()).toBe(1);
@@ -531,7 +534,8 @@ describe('v5 이관: 성장 필드 (설계 4.10)', () => {
     mem.setItem(slotKey(1), sealed(4, old));
     const r = store.read(1);
     if (r.status !== 'ok') throw new Error('read');
-    for (const k of Object.keys(old)) if (k !== 'v' && k !== 'flags') expect(r.data[k], k).toEqual(old[k]);
+    for (const k of Object.keys(old)) if (k !== 'v' && k !== 'flags' && k !== 'aff') expect(r.data[k], k).toEqual(old[k]);
+    expect(r.data.aff).toEqual(moved(old.aff as Record<string, number>)); // 호감도만 새 문턱의 같은 자리로 (v6 → v7)
     expect(r.data.flags).toEqual({ ...(old.flags as object), v5_migrated: true, v6_migrated: true }); // 표시는 그대로에 이관 표시만 더한다 (v5hello, v6hello 장면을 한 번 보여 주려고)
   });
   it('새 칸은 빈 저장의 값으로 채워진다 (사건의 기억, 오늘의 계획, 주간 상태 …)', () => {
@@ -548,14 +552,14 @@ describe('v5 이관: 성장 필드 (설계 4.10)', () => {
     const ra = a.store.read(1), rb = b.store.read(1);
     expect(ra.status === 'ok' && rb.status === 'ok' && ra.data.seedBase === rb.data.seedBase).toBe(true);
   });
-  it('문턱: 끝낸 근무일 9일은 수습, 10일은 크루, 30일은 시니어 크루', () => {
+  it('문턱: 끝낸 근무일 9일은 수습, 10일은 크루, 26일은 시니어 크루', () => {
     const rankAt = (week: number, day: number) => {
       const { mem, store } = setup();
       mem.setItem(slotKey(1), sealed(4, v4Save('문턱', week, day)));
       const r = store.read(1);
       return r.status === 'ok' ? r.data.rank : -1;
     };
-    expect([rankAt(2, 5), rankAt(2, 6), rankAt(6, 5), rankAt(6, 6)]).toEqual([0, 1, 1, 2]); // 2주차 5일 = 9일 끝냄, 6일(주간 평가 대기) = 10일
+    expect([rankAt(2, 5), rankAt(2, 6), rankAt(6, 1), rankAt(6, 2)]).toEqual([0, 1, 1, 2]); // 2주차 5일 = 9일 끝냄, 6일(주간 평가 대기) = 10일
   });
   it('지갑은 상한에서 멈춘다', () => {
     const { mem, store } = setup();
@@ -571,7 +575,7 @@ describe('v5 이관: 성장 필드 (설계 4.10)', () => {
     if (r.status !== 'ok') throw new Error('read');
     const d = r.data, days = (2 - 1) * WEEK_DAYS + (4 - 1);
     expect([d.v, d.seen.seongdo, d.flags.tut_done]).toEqual([SCHEMA_V, 4, true]); // 3 → 4
-    expect([d.workPts, d.rank, d.wallet, d.aff.seongdo, d.count.seongdo, d.total]).toEqual([days * 10, 0, 30000 + 20000 * days, 12, 6, 700]); // 4 → 5 (8일은 아직 수습)
+    expect([d.workPts, d.rank, d.wallet, d.aff.seongdo, d.count.seongdo, d.total]).toEqual([days * 10, 0, 30000 + 20000 * days, moved({ seongdo: 12 }).seongdo, 6, 700]); // 4 → 5 (8일은 아직 수습)
     expect(store.validate(d)).toBeNull();
   });
   it('내보낸 v4 코드를 가져와도 같은 이관을 거친다', () => {
@@ -643,7 +647,7 @@ describe('v5 검증: 범위를 벗어난 저장을 거른다', () => {
     s.streak = { partner: 'seongdo', n: 2 }; s.review = { fails: 1 }; s.goalsDone = { fast: 4 }; s.lastGoal = 'fast'; s.lastLen = 'short';
     s.inc = { log: [{ id: 'rain', day: 30, choice: 'towel' }, { id: 'hoesik', day: 31, choice: null }], last: { rain: 30, hoesik: 31 }, lastCat: { weather: 30, social: 31 }, count: { rain: 2, hoesik: 1 }, streak: 2, quiet: 0, queue: [{ id: 'absent_return', day: 34, param: { who: 'minjun' } }] };
     s.today = { day: 33, incident: 'break_grill', param: { station: 'grill', rider: 'daeheon' }, choice: null, at: 0.31, goals: ['fast', 'nowaste', 'gradeA'], goal: 'fast', len: 'short', promo: 'fries', rider: null };
-    s.weekly = { focus: 'training', launch: true, targetSold: 12, riderSwaps: 1 };
+    s.weekly = { focus: 'training', launch: true, targetSold: 12, riderSwaps: 1, diffDays: { normal: 1, hard: 2 } };
     expect(store.write(1, s)).toMatchObject({ ok: true });
     const r = store.read(1);
     expect(r.status === 'ok' && r.data).toEqual(s);
@@ -664,7 +668,7 @@ describe('v6 이관: 관계 축 (relationships.md 4.3, AC-R1)', () => {
     ['단계 2 진행', s => { s.aff.minjun = BOND_CFG.rel2 + 3; s.seen.minjun = 4; s.flags.mj_box = true; s.daily.minjun_d2 = 1; s.before.minjun_b1 = 1; }],
     ['아홉 이야기 다 봄', s => { for (const c of CREW) { s.aff[c] = 61.5; s.seen[c] = 9; } s.weekend.seongdo_w1 = 1; s.dates.daeheon = { night: 2 }; s.flags.dh_rest = true; }],
   ];
-  for (const [name, f] of fixtures) it(`${name}: 옛 칸은 그대로, 축의 합 = aff 의 정수 몫`, () => {
+  for (const [name, f] of fixtures) it(`${name}: 옛 칸은 그대로, 호감도는 새 문턱의 같은 자리로, 축의 합 = aff 의 정수 몫`, () => {
     const { mem, store } = setup(), s = played('축', 4, 3);
     f(s);
     const old = v5Save(s);
@@ -672,7 +676,8 @@ describe('v6 이관: 관계 축 (relationships.md 4.3, AC-R1)', () => {
     const r = store.read(1);
     if (r.status !== 'ok') throw new Error(JSON.stringify(r));
     const d = r.data;
-    for (const k of ['aff', 'seen', 'daily', 'before', 'weekend', 'dates', 'count'] as const) expect(d[k], k).toEqual(old[k]);
+    expect(d.aff).toEqual(moved(old.aff as Record<string, number>));
+    for (const k of ['seen', 'daily', 'before', 'weekend', 'dates', 'count'] as const) expect(d[k], k).toEqual(old[k]);
     for (const c of CREW) expect(axSum(d.bond[c]), c).toBe(Math.max(0, Math.floor(d.aff[c])));
     for (const c of CREW) expect(d.bond[c].strain).toBe(0);
     expect([d.v, d.partner, d.flags.v6_migrated, d.promises.length]).toEqual([SCHEMA_V, null, true, 0]);
@@ -700,9 +705,39 @@ describe('v6 이관: 관계 축 (relationships.md 4.3, AC-R1)', () => {
     const r = store.read(1);
     if (r.status !== 'ok') throw new Error('read');
     const d = r.data;
-    expect([d.v, d.aff.seongdo, axSum(d.bond.seongdo), d.flags.v6_migrated, d.route.seongdo]).toEqual([SCHEMA_V, 12, 12, true, 'none']);
+    expect([d.v, d.aff.seongdo, axSum(d.bond.seongdo), d.flags.v6_migrated, d.route.seongdo]).toEqual([SCHEMA_V, moved({ seongdo: 12 }).seongdo, moved({ seongdo: 12 }).seongdo, true, 'none']);
     expect(store.validate(d)).toBeNull();
   });
+});
+
+describe('v7 이관: 오른 관계 문턱 (relationships.md 3.5)', () => {
+  /** v6 저장: 필드는 지금과 같고 호감도와 축이 옛 문턱의 값이다. */
+  function v6Save(f: (s: SaveData) => void): SaveData {
+    const s = played('칠', 4, 3); f(s); (s as Record<string, unknown>).v = 6;
+    const weekly = s.weekly as unknown as Record<string, unknown>; delete weekly.diffDays; // 6 판에는 없던 칸
+    return s;
+  }
+  function up(f: (s: SaveData) => void): SaveData {
+    const { mem, store } = setup(); mem.setItem(slotKey(1), sealed(6, v6Save(f)));
+    const r = store.read(1); if (r.status !== 'ok') throw new Error(JSON.stringify(r));
+    expect(store.validate(r.data)).toBeNull();
+    return r.data;
+  }
+  it('관계 단계와 답 장면의 자리가 내려가지 않는다: 옛 문턱에 딱 있던 저장은 새 문턱에 딱 있다', () => {
+    const d = up(s => { s.aff.seongdo = 36; s.aff.minjun = 44; s.aff.daeheon = 20; s.aff.gwangsik = 19; });
+    expect([d.aff.seongdo, d.aff.minjun, d.aff.daeheon]).toEqual([cutsOf('seongdo', BOND_CFG)[2], cutsOf('minjun', BOND_CFG)[3], cutsOf('daeheon', BOND_CFG)[1]]);
+    expect(d.aff.gwangsik).toBeLessThan(cutsOf('gwangsik', BOND_CFG)[1]);
+  });
+  it('축은 늘어난 몫만큼 비율대로 늘고, 연애 길·서운함·연인은 그대로다', () => {
+    const d = up(s => {
+      s.aff.minjun = 50; s.bond.minjun = { ...s.bond.minjun, trust: 10, close: 10, heart: 30, strain: 2, base: 50 };
+      s.route.minjun = 'dating'; s.routeAt.minjun = 12; s.partner = 'minjun'; s.partnerSince = 12;
+    });
+    expect(axSum(d.bond.minjun)).toBe(d.aff.minjun);
+    expect(d.bond.minjun.heart).toBeGreaterThan(d.bond.minjun.trust * 2);
+    expect([d.bond.minjun.strain, d.route.minjun, d.routeAt.minjun, d.partner, d.partnerSince]).toEqual([2, 'dating', 12, 'minjun', 12]);
+  });
+  it('난이도별 근무 수 칸이 없던 저장도 읽힌다', () => expect(up(() => {}).weekly.diffDays).toEqual({}));
 });
 
 describe('v6 검증: 관계 필드가 틀린 저장을 거른다', () => {

@@ -5,11 +5,11 @@ import { expectNoErrors, openGame, watchErrors, SEED } from './helpers';
 
 const QUERY = `manual=1&seed=${SEED}&debug=1`;
 const CREW = 'seongdo';
-/** 성도의 답 문을 넉넉히 넘는 축 (data/bonds.json gate.seongdo: trust>=18, close>=10, heart>=5). */
+/** 성도의 답 문을 넉넉히 넘는 축 (data/bonds.json gate.seongdo: trust>=26, close>=10, heart>=8, flag:sd_val). */
 const AXES = { trust: 30, close: 30, heart: 30, strain: 0 };
 
 type Sv = { week: number; day: number; aff: Record<string, number>; seen: Record<string, number>; seenAt: Record<string, number>; arcSeen: Record<string, number>; bond: Record<string, Record<string, number>>; flags: Record<string, unknown>; route: Record<string, string>; partner: string | null; partnerSince: number | null };
-type Gb = { G: { scene: string; state: { save: Sv; vn: { nodes: { c?: unknown[] }[]; i: number } } }; CONFIG: { tune: Record<string, number> }; tune: Record<string, number>; newSave(n: string, s: number): Sv; arc: { pickArc(c: string, s: string): { id: string } | null; setRoute(c: string, to: string): unknown }; p5: { noteScene(id: string, o: string | null): void; memClear(): void; openMemories(f: string): void }; scenes: Record<string, { act(i: string): void }> };
+type Gb = { G: { scene: string; state: { save: Sv; vn: { nodes: { c?: unknown[] }[]; i: number } } }; CONFIG: { tune: Record<string, number> }; tune: Record<string, number>; newSave(n: string, s: number): Sv; arc: { pickArc(c: string, s: string): { id: string } | null; finishScene(id: string, kind: 'arc', keys: string[]): void; setRoute(c: string, to: string): unknown }; p5: { noteScene(id: string, o: string | null): void; memClear(): void; openMemories(f: string): void }; scenes: Record<string, { act(i: string): void }> };
 
 test('보류한 고백은 holdDays 뒤에 다시 답할 수 있고, 기념일은 회차마다 돌아온다', async ({ page }) => {
   const errors = watchErrors(page);
@@ -17,7 +17,7 @@ test('보류한 고백은 holdDays 뒤에 다시 답할 수 있고, 기념일은
   const r = await page.evaluate(({ crew, axes }) => {
     const gb = (window as unknown as { __gb: Gb }).__gb, t = gb.tune;
     const sv = gb.newSave('감자', 7);
-    sv.week = 6; sv.day = 0; sv.flags.tut_done = true; sv.aff[crew] = 300;
+    sv.week = 6; sv.day = 1; sv.flags.tut_done = true; sv.flags.sd_val = true; sv.aff[crew] = 300; // sd_val: 가치관 장면까지 본 사이
     gb.G.state.save = sv;
     const today = () => sv.week * t.weekDays + sv.day; // 날짜 차이만 쓴다 (기준점은 상관없다)
     const skip = (days: number) => { sv.week += Math.ceil(days / t.weekDays); };
@@ -35,7 +35,7 @@ test('보류한 고백은 holdDays 뒤에 다시 답할 수 있고, 기념일은
     sv.arcSeen[crew + '_ans'] = 2; gb.arc.setRoute(crew, 'dating');
     out.datingAns = idOf('card');
     out.annivEarly = idOf('after') === crew + '_anniv';
-    const seenAnniv = () => { sv.arcSeen[crew + '_anniv'] = (sv.arcSeen[crew + '_anniv'] || 0) + 1; };
+    const seenAnniv = () => gb.arc.finishScene(crew + '_anniv', 'arc', []); // 본 날까지 적힌다
     const anniv: boolean[] = [];
     for (let n = 0; n < 6; n++) { // 여섯 번의 기념일: 판 수(vary)를 넘겨도 회차마다 다시 온다
       skip(t.anniversaryEvery);

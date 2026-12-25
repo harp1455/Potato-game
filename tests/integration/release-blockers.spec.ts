@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectNoErrors, openGame, watchErrors, SEED } from './helpers';
 
 const QUERY = `manual=1&seed=${SEED}&debug=1`;
-const GAP = 6; // gwangsik_q 의 gapDays (민준 minjun_q 와 같은 간격)
+const GAP = 3; // gwangsik_q 의 gapDays (막힌 동안 되풀이되는 장면의 간격)
 const REFUSALS = ['gs_refuse', 'gs_cant', 'gs_wait', 'gs_light', 'gs_refuse2']; // data/bonds.json gate.gwangsik 의 거절 기록
 
 type Sv = { name: string; week: number; day: number; aff: Record<string, number>; seen: Record<string, number>; seenAt: Record<string, number>; arcSeen: Record<string, number>; bond: Record<string, Record<string, number>>; flags: Record<string, unknown> };
@@ -15,7 +15,7 @@ type Gb = {
   persist(): { ok: boolean; reason?: string }; loadSave(slot?: number): Sv | null; useSlot(slot: number): void; wipeSave(slot?: number): unknown; saveStale(): boolean;
 };
 
-test('광식 택시비 장면: 받은 뒤에도 6근무일마다 다시 오고, 거절 기록이 생기면 멈춘다', async ({ page }) => {
+test('광식 택시비 장면: 받은 뒤에도 며칠마다 다시 오고, 거절 기록이 생기면 멈춘다', async ({ page }) => {
   const errors = watchErrors(page);
   await openGame(page, QUERY);
   const r = await page.evaluate(({ gap, refusals }) => {

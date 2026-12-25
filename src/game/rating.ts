@@ -11,14 +11,21 @@ export interface DayTally {
   wastes: number;
   /** 완벽한 감자튀김과 콘의 수. */
   perfects: number;
+  /** 파트너가 만든 완벽한 감자튀김과 콘의 수 (없으면 0). 가산점은 partnerPerfectMul 배만 받는다. */
+  pperfects?: number;
 }
 
 /** 평가의 조정값. */
-export interface RatingTune { wastePenalty: number; perfectPts: number }
+export interface RatingTune { wastePenalty: number; perfectPts: number; perfectMax: number; partnerPerfectMul: number }
 
-/** 하루의 점수 (0~100). 주문이 하나도 없었으면 100. 폐기는 감점, 완벽한 조리는 가산점. */
+/** 완벽한 조리의 가산점: 하나에 perfectPts, 파트너의 것은 partnerPerfectMul 배. 하루에 perfectMax 점까지만 (떠난 손님을 끝없이 덮어 주지 않게). */
+export function perfectBonus(d: Pick<DayTally, 'perfects' | 'pperfects'>, t: Pick<RatingTune, 'perfectPts' | 'perfectMax' | 'partnerPerfectMul'>): number {
+  return Math.min(t.perfectMax, t.perfectPts * (d.perfects + t.partnerPerfectMul * (d.pperfects || 0)));
+}
+
+/** 하루의 점수 (0~100). 주문이 하나도 없었으면 100. 폐기는 감점, 완벽한 조리는 가산점(하루 상한이 있다). */
 export function rating(d: DayTally, t: RatingTune): number {
-  return d.n ? clamp(100 * d.qsum / d.n - t.wastePenalty * d.wastes + t.perfectPts * d.perfects, 0, 100) : 100;
+  return d.n ? clamp(100 * d.qsum / d.n - t.wastePenalty * d.wastes + perfectBonus(d, t), 0, 100) : 100;
 }
 
 /** 등급. */

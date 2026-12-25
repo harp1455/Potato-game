@@ -56,7 +56,7 @@
       "name": "시니어 크루",
       "wage": 11800,
       "need": {
-        "workPts": 300,
+        "workPts": 260,
         "gradeAvg": 2.0,
         "mastery": 12
       },
@@ -69,13 +69,14 @@
       "name": "트레이너",
       "wage": 12800,
       "need": {
-        "workPts": 600,
+        "workPts": 480,
         "gradeAvg": 2.4,
         "mastery": 22
       },
       "unlock": [
         "riderSay",
-        "tasteSay"
+        "tasteSay",
+        "weekFocus"
       ]
     },
     {
@@ -83,7 +84,7 @@
       "name": "스윙매니저",
       "wage": 14200,
       "need": {
-        "workPts": 1000,
+        "workPts": 740,
         "gradeAvg": 2.8,
         "mastery": 32
       },
@@ -96,12 +97,12 @@
       "name": "부점장",
       "wage": 16000,
       "need": {
-        "workPts": 1500,
+        "workPts": 1000,
         "gradeAvg": 3.0,
-        "mastery": 40
+        "mastery": 38
       },
       "unlock": [
-        "weekFocus"
+        "goalBoost"
       ]
     }
   ],
@@ -130,6 +131,11 @@
     "weekFocus": {
       "name": "주간 계획",
       "desc": "월요일에 이번 주 매장의 중점을 정해요."
+    },
+    "goalBoost": {
+      "name": "목표 보상 추가",
+      "desc": "오늘의 목표를 이루면 보상을 절반 더 받아요.",
+      "mul": 1.5
     }
   },
   "gradePoints": {
@@ -138,6 +144,13 @@
     "B": 2,
     "A": 3,
     "S": 4
+  },
+  "gradeWork": {
+    "D": 0.4,
+    "C": 0.7,
+    "B": 1,
+    "A": 1.2,
+    "S": 1.5
   },
   "review": {
     "reliefAfterFails": 2,
@@ -260,7 +273,7 @@
           "level": 2,
           "id": "undo",
           "name": "한 장 되돌리기",
-          "desc": "맨 위에 올린 재료 하나를 다시 뺄 수 있어요. 근무마다 3번.",
+          "desc": "맨 위 재료를 다시 빼는 '되돌리기'를 근무마다 3번 더 쓸 수 있어요.",
           "uses": 3
         },
         {
@@ -287,12 +300,6 @@
           "queue": 1
         },
         {
-          "level": 4,
-          "id": "lowAlert",
-          "name": "재고 알림",
-          "desc": "패티가 1장 이하로 남으면 그릴이 깜빡여요."
-        },
-        {
           "level": 6,
           "id": "queue2",
           "name": "두 판 예약",
@@ -301,12 +308,6 @@
         }
       ],
       "fry": [
-        {
-          "level": 2,
-          "id": "perfectMark",
-          "name": "완벽 구간 표시",
-          "desc": "프라이어 막대에 완벽하게 건질 구간이 보여요."
-        },
         {
           "level": 4,
           "id": "perfectWide",
@@ -331,12 +332,6 @@
           "queue": 1
         },
         {
-          "level": 4,
-          "id": "needBadge",
-          "name": "필요한 잔 수",
-          "desc": "음료 칸에 지금 주문에 필요한 잔 수가 보여요."
-        },
-        {
           "level": 6,
           "id": "twoCups",
           "name": "두 잔 한 번에",
@@ -345,12 +340,6 @@
         }
       ],
       "cone": [
-        {
-          "level": 2,
-          "id": "guide",
-          "name": "가운데 안내선",
-          "desc": "콘 기계에 완벽 구간이 옅게 보여요."
-        },
         {
           "level": 4,
           "id": "perfectWide",
@@ -368,19 +357,6 @@
       ],
       "service": [
         {
-          "level": 2,
-          "id": "almost",
-          "name": "거의 다 됐어요",
-          "desc": "메뉴 하나만 남은 주문표에 표시가 떠요."
-        },
-        {
-          "level": 4,
-          "id": "soothe",
-          "name": "잠시만요",
-          "desc": "손님을 길게 누르면 6초 더 기다려 줘요. 손님마다 1번.",
-          "patienceAdd": 6
-        },
-        {
           "level": 6,
           "id": "serveAll",
           "name": "한 번에 내기",
@@ -388,19 +364,6 @@
         }
       ],
       "delivery": [
-        {
-          "level": 2,
-          "id": "packMark",
-          "name": "포장 순서 표시",
-          "desc": "배달 주문표에서 아직 안 담은 메뉴가 강조돼요."
-        },
-        {
-          "level": 4,
-          "id": "callAhead",
-          "name": "콜 예고",
-          "desc": "배달 주문이 들어오기 3초 전에 라이더가 알려 줘요.",
-          "aheadSec": 3
-        },
         {
           "level": 6,
           "id": "quickPick",

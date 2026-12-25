@@ -1,6 +1,6 @@
 // 대본 자동 검사 (tools/content/validate.ts): 실제 대본이 통과하는지, 그리고 검사기가 어긋난 대본을 잡는지.
 import { describe, expect, it } from 'vitest';
-import { MAX_OPT, MAX_T, STORY_COUNT, endsBanmal, engineFlags, validateGrowthData, validateStory, type StoryData } from '../../tools/content/validate';
+import { MAX_OPT, MAX_T, STORY_COUNT, endsBanmal, engineFlags, unreadPerks, validateGrowthData, validateStory, type StoryData } from '../../tools/content/validate';
 import { STORY } from '../../src/content/index';
 import { BONDS, GROWTH } from '../../src/game/data';
 import CONFIG_JSON from '../../data/config.json';
@@ -109,7 +109,7 @@ describe('대본 검사: 어긋난 대본을 잡는다', () => {
     const cut = (s: StoryData) => { s.events[WHO].pop(); };
     expect(broken(cut, true).errors.some(e => e.includes(`긴 이야기 ${STORY_COUNT - 1}개`))).toBe(true);
     const draft = broken(cut, false);
-    expect(draft.errors).toEqual([]);
+    expect(draft.errors.filter(e => e.includes('긴 이야기'))).toEqual([]); // 잘린 9편이 세우던 표시를 읽는 줄의 오류는 이 시험의 것이 아니다
     expect(draft.warnings.some(e => e.includes(`긴 이야기 ${STORY_COUNT - 1}개`))).toBe(true);
   });
   it('금칙어: 실제 브랜드 이름과 줄표', () => {
@@ -333,4 +333,22 @@ describe('문장 키 검사: 근무 중 존댓말은 대사에만 건다', () =>
     const r = validateGrowthData(GROWTH, { ...base(), incidentLines: lines });
     expect(r.warnings.some(w => w.startsWith(`inc.${d.id}.handoff.${p}`) && w.includes('존댓말'))).toBe(true);
   });
+});
+
+describe('숙련 편의: 설명만 있고 효과가 없는 것을 잡는다', () => {
+  it('코드가 구역과 id 로 읽는 편의는 통과하고, 읽지 않거나 다른 구역에서만 읽는 편의는 이름을 돌려준다', () => {
+    const perks = { grill: [{ id: 'queue1' }, { id: 'lowAlert' }], drink: [{ id: 'twoCups' }] };
+    const code = "const a = perk('grill', 'queue1'), b = uses('grill', 'twoCups'), lowAlert = 1;";
+    expect(unreadPerks(perks, code)).toEqual(['grill.lowAlert', 'drink.twoCups']);
+  });
+});
+
+describe('주말 화면의 청하는 말', () => {
+  it('주말에 나오는 연애 길 장면에 ask 가 없으면 오류다 (카드에 "undefined" 가 뜨던 문제)', () => {
+    const r = broken(s => { for (const list of Object.values(s.arc!)) for (const e of list) if ([e.slot].flat().includes('weekend')) delete (e as { ask?: string }).ask; }, false);
+    const bad = r.errors.filter(e => e.includes('ask 없음')), all = Object.values(story.arc!).flat().filter(e => [e.slot].flat().includes('weekend'));
+    expect(all.length).toBeGreaterThan(0);
+    expect(bad.length).toBe(all.length);
+  });
+  it('실제 대본의 주말 장면에는 모두 청하는 말이 있다', () => expect(check(story, {}).errors.filter(e => e.includes('ask'))).toEqual([]));
 });

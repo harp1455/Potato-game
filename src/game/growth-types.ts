@@ -4,7 +4,7 @@
 export type DifficultyId = 'normal' | 'hard' | 'expert';
 export type StationId = 'assemble' | 'grill' | 'fry' | 'drink' | 'cone' | 'service' | 'delivery';
 export type ShiftLen = 'normal' | 'short';
-export type UnlockId = 'shiftLength' | 'promoMenu' | 'riderSay' | 'tasteSay' | 'repairSign' | 'weekFocus';
+export type UnlockId = 'shiftLength' | 'promoMenu' | 'riderSay' | 'tasteSay' | 'repairSign' | 'weekFocus' | 'goalBoost';
 export type FocusId = 'sales' | 'training' | 'friendly';
 /** 구역 → 누적 경험치. */
 export type XpMap = Record<StationId, number>;
@@ -14,7 +14,7 @@ export const STATION_IDS: readonly StationId[] = ['assemble', 'grill', 'fry', 'd
 /** 난이도의 차례. */
 export const DIFFICULTY_IDS: readonly DifficultyId[] = ['normal', 'hard', 'expert'];
 /** 재량의 목록. */
-export const UNLOCK_IDS: readonly UnlockId[] = ['shiftLength', 'promoMenu', 'riderSay', 'tasteSay', 'repairSign', 'weekFocus'];
+export const UNLOCK_IDS: readonly UnlockId[] = ['shiftLength', 'promoMenu', 'riderSay', 'tasteSay', 'repairSign', 'weekFocus', 'goalBoost'];
 
 // ---- data/progression.json --------------------------------------------------------------
 export interface RankDef { id: string; name: string; wage: number; need: { workPts: number; gradeAvg: number; mastery: number } | null; unlock: UnlockId[] }
@@ -38,8 +38,10 @@ export interface MasteryData {
 export interface ProgressionData {
   stations: { id: StationId; name: string }[];
   ranks: RankDef[];
-  unlocks: Record<UnlockId, { name: string; desc: string; perWeek?: number }>;
+  unlocks: Record<UnlockId, { name: string; desc: string; perWeek?: number; mul?: number }>;
   gradePoints: Record<string, number>;
+  /** 그날 평가에 따라 근무 점수에 곱하는 값 (잘한 날이 승진에 더 크게 남는다). 모르는 등급이면 1. */
+  gradeWork: Record<string, number>;
   review: { reliefAfterFails: number; reliefStep: number; reliefMax: number };
   promotionBonus: number[];
   shift: Record<ShiftLen, ShiftDef>;
@@ -53,7 +55,9 @@ export interface ProgressionData {
 
 // ---- data/difficulty.json ---------------------------------------------------------------
 export interface DifficultyDef { name: string; desc: string; spawnMul: number; patienceMul: number; complexMul: number; deliveryMul: number; customMul: number; coneSpeedMul: number; gradeShift: number; wageMul: number; xpMul: number }
-export interface DifficultyData { default: DifficultyId; order: DifficultyId[]; levels: Record<DifficultyId, DifficultyDef>; complexKeys: string[]; gradeCap: Record<string, number>; chanceCap: Record<string, number> }
+export interface DifficultyData { default: DifficultyId; order: DifficultyId[]; levels: Record<DifficultyId, DifficultyDef>; complexKeys: string[]; gradeCap: Record<string, number>; chanceCap: Record<string, number>;
+  /** 어려운 난이도로 한 주를 잘 마친 주의 칭호: 그 난이도(이상)로 days 일을 채우고 주간 평가가 gradeAvg 이상이면 flags 의 표시가 선다 (난이도 id → 표시). */
+  weekHonor: { days: number; gradeAvg: number; flags: Partial<Record<DifficultyId, string>> } }
 
 // ---- data/crew-skills.json --------------------------------------------------------------
 export interface SpecialtyDef {
@@ -88,7 +92,8 @@ export interface AffGift { who: string; n: number }
 export interface SnackDef { id: string; name: string; price: number; stamina: number; desc: string; aff?: AffGift; perWeek?: number }
 export interface GiftDef { id: string; name: string; price: number; tags: string[] }
 export interface GearDef { id: string; name: string; price: number; needRank: number; effect: Record<string, number | boolean>; desc: string }
-export interface CosmeticDef { id: string; name: string; price: number; color?: string; icon?: string | null }
+/** needFlag: 돈으로 사지 않고 그 표시(어려운 난이도의 주간 칭호)가 서면 열리는 것. desc: 여는 방법. */
+export interface CosmeticDef { id: string; name: string; price: number; color?: string; icon?: string | null; needFlag?: string; desc?: string }
 export interface SavingDef { id: string; name: string; price: number; title: string; flag: string; desc: string }
 export interface GiftData {
   perCrewPerWeek: number;
@@ -236,7 +241,8 @@ export interface TodayPlan {
   rider: string | null;
 }
 /** 이번 주의 상태. */
-export interface WeeklyState { focus: FocusId | null; launch: boolean; targetSold: number; riderSwaps: number }
+/** diffDays: 이번 주에 그 난이도로 마친 근무일 (난이도 id → 날 수). 옛 저장에는 없을 수 있다. */
+export interface WeeklyState { focus: FocusId | null; launch: boolean; targetSold: number; riderSwaps: number; diffDays?: Partial<Record<DifficultyId, number>> }
 /** 저장 v5 에서 더해진 필드 전부 (core/types.ts 의 SaveData 가 이것을 품는다). */
 export interface GrowthSave {
   /** 난이도. 설정에서 바꾸면 바로 바뀌고, 영업은 startDay 때 읽은 값으로 간다. */

@@ -6,11 +6,11 @@ import { H, W } from '../core/env';
 import { ctx } from '../core/screen';
 import { ART } from '../assets/art';
 import { getImg, imgFade } from '../assets/images';
-import { UI, clamp, darkA, easeBack, easeOut, fillRect, hc, lerp, panel, rgbA, setContrast, setFont, shade, text, uiCard, uiIcon, uiScrim } from './art';
+import { UI, clamp, darkA, easeBack, easeOut, fillRect, hc, lerp, panel, rgbA, setContrast, setFont, shade, text, uiCard, uiIcon, uiScrim, uiTag } from './art';
 import { drawBolt, drawCrewBust } from './figures';
 import { held, press, zone } from '../input/input';
-import { calmFx, highContrast, onSettings } from '../settings/index';
-import { relIdx } from '../relationship/rel';
+import { calmFx, highContrast, onSettings, uiText } from '../settings/index';
+import { relStage } from '../relationship/rel';
 import { routeTag } from '../narrative/arc';
 import { fxClock } from './fx';
 import { FS, LW, MOTION, R, SHADOW, SP, TAP_LOW } from './tokens';
@@ -84,6 +84,24 @@ export function drawChibi(id: string, cx: number, bottom: Loose, h: number) { //
   else if (!p) drawPortrait(id, 'work', cx - h * 0.5, bottom - h * 0.94, h, h * 0.94, null, { shadow: 0, r: R.sm });
 }
 
+// ---- 메뉴의 글자 ---------------------------------------------------------------------------
+/** fitSize(s, size, maxW, bold, min): 폭 maxW 에 들어갈 때까지 줄인 글자 크기 (min 아래로는 줄이지 않는다). */
+export function fitSize(s: Loose, size: number, maxW: number, bold = false, min: number = FS.xs) {
+  for (let k = size; ; k--) { setFont(k, bold); if (k <= min || ctx.measureText(String(s)).width <= maxW) return k; }
+}
+/** menuText(s, x, y, base, color, align, bold, maxW): 설정의 글자 크기를 따르는 메뉴 글자 한 줄. maxW 를 주면 그 폭을 넘지 않게 줄인다. 그린 폭을 돌려준다. */
+export function menuText(s: Loose, x: number, y: number, base: number, color: Loose, align: CanvasTextAlign = 'left', bold = false, maxW = 0) {
+  const want = uiText(base), size = maxW > 0 ? fitSize(s, want, maxW, bold, Math.min(base, FS.xs)) : want;
+  text(s, x, y, size, color, align, bold);
+  return ctx.measureText(String(s)).width;
+}
+const MIN_TAG = 18; // 자리가 모자란 꼬리표가 줄어들 수 있는 아래 한계
+/** menuTag(x, y, label, bg, fg, o): 글자 크기 설정을 따르는 꼬리표 (uiTag 와 같다. o.maxW 를 넘으면 글자를 줄인다). 폭을 돌려준다. */
+export function menuTag(x: number, y: number, label: string, bg = UI.paper2, fg = UI.ink, o: Loose = {}) {
+  const size = uiText(o.size || FS.xs), room = (o.maxW || 0) - (size + 14) * 0.84 - 2 - (o.icon ? size + 6 : 0); // room = 안쪽 여백과 아이콘을 뺀 글자 자리
+  return uiTag(x, y, label, bg, fg, { ...o, size: o.maxW ? fitSize(label, size, room, true, MIN_TAG) : size });
+}
+
 // ---- 버튼 ---------------------------------------------------------------------------------
 // 눌리는 것은 전부 같은 규칙: 아래에 같은 색의 짙은 턱이 있고, 누르고 있는 동안 턱만큼 내려앉으며 살짝 어두워진다. 그 밖의 그림자는 없다.
 // 메뉴의 버튼은 손을 뗄 때 실행된다(밖으로 끌고 나가 떼면 취소). 영업 중 조작은 누른 순간 실행되고 눌림은 잠깐 보인다.
@@ -115,7 +133,7 @@ export function btn(id: string, x: number, y: number, w: number, h: number, c1: 
 const BTN_KIND: Record<string, string[]> = {};
 /** 버튼 종류별 [면, 턱, 글자] 색. 색 대비 설정이 UI 를 바꾸므로 바뀔 때 다시 만든다. */
 function kinds() {
-  BTN_KIND.primary = [UI.brand, UI.brandD, UI.ink]; BTN_KIND.danger = [UI.cherry, UI.cherryD, UI.white]; BTN_KIND.ghost = [UI.card, UI.lineD, UI.ink]; BTN_KIND.pink = [UI.pink, UI.pinkD, UI.white];
+  BTN_KIND.primary = [UI.brand, UI.brandD, UI.ink]; BTN_KIND.danger = [UI.cherry, UI.cherryD, UI.white]; BTN_KIND.ghost = [UI.card, UI.lineD, UI.ink]; BTN_KIND.pink = [UI.pink, UI.pinkD, UI.ink]; // 분홍 위의 흰 글자는 대비가 2.7 뿐이라 남색으로 쓴다
   BTN_KIND.accent = BTN_KIND.primary;
 }
 kinds();
@@ -175,15 +193,28 @@ export function relMark(i: number, x: number, y: number, s = 20, onDark = false)
   if (i <= 0) { ctx.save(); ctx.translate(x, y); ctx.scale(s / 24, s / 24); ctx.beginPath(); ctx.moveTo(0, 9); ctx.bezierCurveTo(-16.5, -3, -9, -15, 0, -6.5); ctx.bezierCurveTo(9, -15, 16.5, -3, 0, 9); ctx.strokeStyle = onDark ? UI.inkSoft : UI.ink3; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); return; }
   uiIcon('heart', x, y, s, i === 1 ? shade(UI.pink, 0.35) : i === 2 ? UI.pink : UI.pinkD);
 }
-/** relLabel(id 또는 단계, x, y, o): 관계 표시 + 단계 이름 한 줄. o.size(FS.xs) · o.color(ink2) · o.align · o.bold · o.onDark. 폭을 돌려준다. */
+/** relLabel(id 또는 단계, x, y, o): 관계 표시 + 단계 이름 한 줄. o.size(FS.xs) · o.color(ink2) · o.align · o.bold · o.onDark · o.tag(false 면 '사귀는 중' 같은 꼬리표를 빼고 단계만). 폭을 돌려준다. */
 export function relLabel(who: Loose, x: number, y: number, o: Loose = {}) {
-  const tag = typeof who === 'string' ? routeTag(who) : null; // 4단계: 사귀는 중 · 친구 · 서운함 꼬리표 (narrative/arc.ts)
-  const i = typeof who === 'number' ? who : relIdx(G.state.save.aff[who]), label = STORY.rel[i].label + (tag ? ` · ${tag}` : ''), size = o.size || FS.xs, is = size, gap = 6;
+  const tag = typeof who === 'string' && o.tag !== false ? routeTag(who) : null; // 4단계: 사귀는 중 · 친구 · 서운함 꼬리표 (narrative/arc.ts). o.tag === false 면 붙이지 않는다 (따로 딱지로 그리는 화면)
+  const i = typeof who === 'number' ? who : relStage(who), label = STORY.rel[i].label + (tag ? ` · ${tag}` : ''), size = o.size || FS.xs, is = size, gap = 6;
   setFont(size, !!o.bold); const tw = ctx.measureText(label).width, w = is + gap + tw, x0 = o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x;
   relMark(i, x0 + is / 2, y, is, !!o.onDark);
   text(label, x0 + is + gap, y + 1, size, o.color || UI.ink2, 'left', !!o.bold);
   return w;
 }
+
+/** routeBadge(id, x, y, o): '사귀는 중 · 대답 대기 · 친구 · 절친 · 서운함' 딱지. 그림이나 카드 위에 따로 붙인다. 사귀는 사이만 분홍이다. 붙일 것이 없으면 0, 있으면 폭을 돌려준다. */
+export function routeBadge(id: string, x: number, y: number, o: Loose = {}): number {
+  const tag = routeTag(id), names: Loose = (STORY.arcUi && STORY.arcUi.routeTag) || {};
+  if (!tag) return 0;
+  const k = tag === names.dating ? 'dating' : tag === names.held ? 'held' : tag === names.strain ? 'strain' : 'friend';
+  if (k === 'dating') return menuTag(x, y, tag, UI.pink, UI.ink, { icon: 'heart', ...o });
+  if (k === 'held') return menuTag(x, y, tag, UI.pinkL, UI.ink, { stroke: UI.pink, ...o });
+  if (k === 'strain') return menuTag(x, y, tag, UI.navy, UI.white, o);
+  return menuTag(x, y, tag, UI.mintL, UI.ink, { stroke: UI.mint, ...o });
+}
+/** dating(id): 지금 사귀는 사이로 보이는가 (서운한 동안에는 아니다). 카드 테두리와 표정을 고를 때 쓴다. */
+export function dating(id: string): boolean { const t = routeTag(id); return !!t && t === ((STORY.arcUi && STORY.arcUi.routeTag) || {}).dating; }
 
 // ---- 움직임 ---------------------------------------------------------------------------------
 /** 움직임의 세기: 설정의 '흔들림·번쩍임 줄이기'가 켜져 있으면 0, 아니면 1. 숨쉬기 · 튐 · 올라오는 거리에 곱한다. */

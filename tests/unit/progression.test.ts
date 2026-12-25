@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   canPickFocus, canSwapRider, riderSwapsLeft,
-  addXp, blankGrowth, dayXp, emptyTally, gradeAvg, hasPerk, hasUnlock, levelOf, levelProgress, masterySum, migrateGrowth, perkOf, perksOf, rankByWork, reviewPromotion, reviewRelief,
+  addXp, blankGrowth, dayWork, dayXp, emptyTally, gradeAvg, hasPerk, hasUnlock, levelOf, levelProgress, masterySum, migrateGrowth, perkOf, perksOf, rankByWork, reviewPromotion, reviewRelief,
   shiftDef, shiftLength, staminaAfter, unlockRank, unlocksOf, zeroXp,
 } from '../../src/game/progression';
 import { dayLength, peakLength } from '../../src/game/calendar';
@@ -107,10 +107,14 @@ describe('편의', () => {
     const add = (xp: number) => { const p = perkOf({ ...zeroXp(), fry: xp }, 'fry', 'perfectWide', M); return tune.fryPerfect + (p ? (p.fryPerfectAdd as number) : 0); };
     expect([add(LV[3] - 1), add(LV[3]), add(TOP)]).toEqual([tune.fryPerfect, tune.fryPerfect + 1, tune.fryPerfect + 1]);
   });
-  it('구역마다 2·4·6 레벨에 하나씩, 전부 21개', () => {
-    for (const s of STATION_IDS) expect(M.perks[s].map(p => p.level), s).toEqual([2, 4, 6]);
+  it('구역마다 2·4·6 레벨 가운데 하나에서 셋, Lv6 에는 모두 있고 전부 13개', () => {
+    for (const s of STATION_IDS) {
+      const at = M.perks[s].map(p => p.level);
+      expect(at, s).toEqual([2, 4, 6].filter(l => at.includes(l)));
+      expect(at.at(-1), s).toBe(6);
+    }
     const full = zeroXp(); for (const s of STATION_IDS) full[s] = TOP;
-    expect(Object.values(perksOf(full, M)).flat().length).toBe(21);
+    expect(Object.values(perksOf(full, M)).flat().length).toBe(13);
   });
   it('다른 구역의 같은 이름 편의와 섞이지 않는다', () => {
     const x = { ...zeroXp(), grill: LV[1] };
@@ -172,7 +176,7 @@ describe('승진 심사', () => {
 
 describe('재량', () => {
   it('그 직급부터만 열린다: 바로 아래 직급, 그 직급, 위 직급', () => {
-    for (const id of ['shiftLength', 'promoMenu', 'riderSay', 'tasteSay', 'repairSign', 'weekFocus'] as const) {
+    for (const id of ['shiftLength', 'promoMenu', 'riderSay', 'tasteSay', 'repairSign', 'weekFocus', 'goalBoost'] as const) {
       const at = unlockRank(id, P);
       expect(at, id).toBeGreaterThan(0);
       expect([hasUnlock(at - 1, id, P), hasUnlock(at, id, P), hasUnlock(Math.min(at + 1, P.ranks.length - 1), id, P)], id).toEqual([false, true, true]);
@@ -180,10 +184,10 @@ describe('재량', () => {
   });
   it('수습은 재량이 없고 부점장은 전부 가진다', () => {
     expect(unlocksOf(0, P)).toEqual([]);
-    expect(unlocksOf(P.ranks.length - 1, P).length).toBe(6);
+    expect(unlocksOf(P.ranks.length - 1, P)).toHaveLength(Object.keys(P.unlocks).length);
   });
   it('근무 점수만으로 정하는 직급 (이관)', () => {
-    expect([99, 100, 299, 300, 599, 600, 999, 1000, 1499, 1500, 99999].map(w => rankByWork(w, P))).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+    expect([99, 100, 259, 260, 479, 480, 739, 740, 999, 1000, 99999].map(w => rankByWork(w, P))).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
   });
 });
 
@@ -208,6 +212,11 @@ describe('근무 길이', () => {
   it('근무 점수: 보통 10, 짧게 6. 모르는 길이는 보통', () => {
     expect([N.workPts, S.workPts, shiftDef('long', P)]).toEqual([10, 6, N]);
   });
+  it('하루의 근무 점수는 그날 평가로 달라진다: S 15, A 12, B 10, C 7, D 4 (36번)', () => {
+    expect(['S', 'A', 'B', 'C', 'D'].map(g => dayWork(g, 'normal', P))).toEqual([15, 12, 10, 7, 4]);
+    expect(['S', 'B', 'D'].map(g => dayWork(g, 'short', P))).toEqual([9, 6, 2]);
+    expect(dayWork('?', 'normal', P)).toBe(10); // 모르는 등급은 배율 없이
+  });
 });
 
 describe('새 게임과 이관', () => {
@@ -225,8 +234,8 @@ describe('새 게임과 이관', () => {
     expect(g.rideCount).toEqual({ [RIDERS[0]]: 6, [RIDERS[1]]: 5 });
   });
   const migrated = (days: number) => migrateGrowth({ name: 'x', week: Math.floor(days / tune.weekDays) + 1, day: (days % tune.weekDays) + 1, total: 0 }, tune.weekDays, RIDERS, P);
-  it('이관한 숙련은 스윙매니저까지 그 직급의 숙련 조건을 넘는다', () => {
-    for (const days of [10, 30, 60, 100]) {
+  it('이관한 숙련은 시니어 크루까지 그 직급의 숙련 조건을 넘는다 (그 위는 근무 점수가 등급만큼 빨라져 숙련이 뒤따른다)', () => {
+    for (const days of [10, 26]) { // 그 직급의 근무 점수를 막 채운 날
       const g = migrated(days);
       expect(g.workDays).toBe(days);
       expect(masterySum(g.xp, LV), `${days}일`).toBeGreaterThanOrEqual(need(g.rank).mastery);
@@ -260,7 +269,7 @@ describe('재량: 라이더 바꾸기와 주간 중점', () => {
     expect(canSwapRider(r, P.unlocks.riderSay.perWeek!, true, false, P)).toBe(true); // 오늘 바꾼 것은 되돌릴 수 있다
     expect(canSwapRider(r, 0, false, true, P)).toBe(false); // 사건이 라이더를 정해 둔 날
   });
-  it('주간 중점은 부점장부터: 안 골랐으면 언제든, 골랐으면 월요일에만 바꾼다', () => {
+  it('주간 중점은 트레이너부터: 안 골랐으면 언제든, 골랐으면 월요일에만 바꾼다', () => {
     const r = rankOf('weekFocus');
     expect(canPickFocus(r - 1, 1, null, P)).toBe(false);
     expect([canPickFocus(r, 3, null, P), canPickFocus(r, 3, 'sales', P), canPickFocus(r, 1, 'sales', P)]).toEqual([true, false, true]);

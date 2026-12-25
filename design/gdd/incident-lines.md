@@ -214,7 +214,7 @@ STORY.growth = { promote: {…}, gift: {…}, specialty: {…}, teamwork: {…},
 
 | 파일 | 글자 |
 |---|---|
-| `data/progression.json` | 직급 이름 6, 재량 이름·설명 6, 주간 계획 이름·설명 3, 숙련 편의 이름·설명 21, 목표 이름 11 |
+| `data/progression.json` | 직급 이름 6, 재량 이름·설명 6, 주간 계획 이름·설명 3, 숙련 편의 이름·설명 13, 목표 이름 11 |
 | `data/shop.json` | 간식 4, 선물 13, 장비 6, 명찰 문구 5, 큰 목표 5 (이름과 설명) |
 | `data/crew-skills.json` | 특기 4, 약점 4, 배달 방식 2, 호흡 보너스 6 (이름과 설명) |
 | `data/difficulty.json` | 난이도 이름·설명 3 |
