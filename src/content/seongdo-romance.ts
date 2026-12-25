@@ -126,7 +126,7 @@ STORY.arc.seongdo.push(
   ] },
 
   // 사귄 첫 약속: PT 일지처럼 짠 데이트가 비에 무너진다
-  { id: 'seongdo_rd1', slot: 'weekend', when: 'route=dating', once: true, loc: 'eaves', place: '편의점 처마', ask: '토요일 아침에 공원에서 볼래? 데이트 프로그램 벌써 다 짜 놨어!', nodes: [
+  { id: 'seongdo_rd1', slot: 'weekend', when: 'route=dating', once: true, loc: 'eaves', place: '공원 앞 편의점', ask: '토요일 아침에 공원에서 볼래? 데이트 프로그램 벌써 다 짜 놨어!', nodes: [
     { n: '토요일 아침, 공원 입구. 성도가 접힌 종이를 편다. 맨 위에 "1회차 데이트 프로그램"이라고 적혀 있다.' },
     { s: 'seongdo', t: '워밍업은 산책, 본운동은 맛집, 쿨다운은 카페. 칼로리 계산까지 끝냈어.', f: 'happy' },
     { s: 'seongdo', t: '산책은 이십 분만 잡았어. 첫날 다리가 네 다리가 아니라며. 그거 아직 기억해.', f: 'smile', when: 'flag:sd_legs' },
