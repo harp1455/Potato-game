@@ -126,7 +126,7 @@ STORY.arc.seongdo.push(
   ] },
 
   // 사귄 첫 약속: PT 일지처럼 짠 데이트가 비에 무너진다
-  { id: 'seongdo_rd1', slot: 'weekend', when: 'route=dating', once: true, loc: 'eaves', place: '편의점 처마', nodes: [
+  { id: 'seongdo_rd1', slot: 'weekend', when: 'route=dating', once: true, loc: 'eaves', place: '편의점 처마', ask: '토요일 아침에 공원에서 볼래? 데이트 프로그램 벌써 다 짜 놨어!', nodes: [
     { n: '토요일 아침, 공원 입구. 성도가 접힌 종이를 편다. 맨 위에 "1회차 데이트 프로그램"이라고 적혀 있다.' },
     { s: 'seongdo', t: '워밍업은 산책, 본운동은 맛집, 쿨다운은 카페. 칼로리 계산까지 끝냈어.', f: 'happy' },
     { s: 'seongdo', t: '산책은 이십 분만 잡았어. 첫날 다리가 네 다리가 아니라며. 그거 아직 기억해.', f: 'smile', when: 'flag:sd_legs' },
@@ -518,7 +518,7 @@ STORY.arc.seongdo.push(
   ] },
 
   // 친구 길 장기: 체험 PT 1호 회원 (이야기 3·6의 약속)
-  { id: 'seongdo_f2', slot: 'weekend', when: 'route=friend,ago:seongdo_f1>=10', once: true, loc: 'park', place: '공원 운동장', nodes: [
+  { id: 'seongdo_f2', slot: 'weekend', when: 'route=friend,ago:seongdo_f1>=10', once: true, loc: 'park', place: '공원 운동장', ask: '토요일 아침에 운동장으로 와! 1호 회원 첫 수업 하는 날이야.', nodes: [
     { n: '토요일 아침, 공원 운동장. 성도가 회원 카드를 내민다. 번호 칸에 001. 그 옆 이름은 {name}.' },
     { s: 'seongdo', t: '드디어 1호 회원 첫 수업! 이거 몇 번 미뤘는지 알아? 다 적어 놨어.', f: 'happy' },
     { s: 'seongdo', t: '네가 안 갔으면 좋겠다 해서 반만 나간 헬스장이잖아. 그 반쪽 덕분에 이 수업도 생겼어.', f: 'smile', when: 'flag:sd_stay' },

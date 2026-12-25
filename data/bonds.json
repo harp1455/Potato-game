@@ -243,11 +243,5 @@
     "ens": 10,
     "arcDaily": 6,
     "react": 0
-  },
-  "datingLocksOthers": [
-    "night",
-    "cinema",
-    "home",
-    "weekend"
-  ]
+  }
 }

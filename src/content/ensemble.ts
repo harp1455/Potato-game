@@ -270,7 +270,7 @@ STORY.ensemble.push(
   ] },
 
   // E09 질투(다인): 회식 옆자리 쟁탈. 설렘 높은 크루마다 자기 방식으로 자리를 맡는다
-  { id: 'ens_seat_war', slot: 'hoesik', edition: 'gogi', castRule: 'top2heart', when: 'top2(heart)>=12,partner=none', once: true, loc: 'bar', place: '회식 자리', nodes: [
+  { id: 'ens_seat_war', slot: 'hoesik', edition: 'gogi', castRule: 'top2heart', when: 'top2(heart)>=12', once: true, loc: 'bar', place: '회식 자리', nodes: [
     { n: '회식 자리. 다들 신발을 벗는 사이, {name} 옆 빈자리 하나로 손이 여러 개 간다.' },
     { s: 'seongdo', when: 'heart@seongdo>=12', t: '여기 방석 깔아 놨어요! 허리 받쳐 주는 쪽이에요. 자세가 중요하거든요!', f: 'happy', alt: [
       { when: BM_SD, t: '여기 방석 깔아 놨어! 허리 받쳐 주는 쪽이야. 자세가 중요하거든!' } ] },
@@ -607,7 +607,7 @@ STORY.ensemble.push(
     { s: 'gwancheol', t: '말씀하실 때까지 기다렸어요. …근데 서운하긴 해요. 그달에 저는 며칠을 못 잤거든요.', f: 'neutral', to: 'gwangsik' },
     { n: '광식의 손이 안주머니로 가다가 만다. 봉투도 지갑도 나오지 않는다. 빈손을 내리고 고개를 숙인다.' },
     { s: 'gwangsik', t: '미안하다. 관철 씨한테도, 민준이한테도. 이건 돈으로 낼 게 아닌 것 같아서, 말로 해.', f: 'neutral' },
-    { s: 'minjun', t: '근데 사장님. 아니, 광식 씨. 쉬고 싶어서 닫아 놓고 왜 매일 출근해요?', f: 'neutral', to: 'gwangsik' },
+    { s: 'minjun', t: '근데 사장님. 쉬고 싶어서 닫아 놓고 왜 매일 출근해요?', f: 'neutral', to: 'gwangsik' },
     { n: '관철이 크게 웃다가 손등으로 눈가를 누른다. 유리문이 열린다. "저기요, 여기 공부하는 데예요." 셋이 나란히 고개를 숙인다.' },
     { c: [
       { t: '관철에게 휴지를 건넨다', aff: 0, axTo: { gwancheol: { trust: 1 } }, pairTo: { 'gwancheol|gwangsik': { bond: 1 } }, then: [
@@ -619,46 +619,11 @@ STORY.ensemble.push(
         { s: 'minjun', t: '모르겠어. 집에 가서 생각해 볼래. 지금은 다행인 쪽이 더 커. 안 망해서.', f: 'neutral' } ] },
     ] },
     { s: 'gwangsik', t: '두 사람 자리 잡는 것만 보고 나가려고 했지. 근데 이제 내가 나가기가 싫어.', f: 'shy' },
-    { s: 'minjun', t: '그럼 나가지 마요. 저는 그릴, 형은 홀, 광식 씨는 계산대. 다 자리 있잖아요.', f: 'smile', to: 'gwangsik' },
+    { s: 'minjun', t: '그럼 나가지 마요. 저는 그릴, 형은 홀, 사장님은 계산대. 다 자리 있잖아요.', f: 'smile', to: 'gwangsik' },
     { s: 'gwangsik', t: '하나 더 있어. 나 {name과} 만나. 이것도 내 입으로 말하고 싶었어.', f: 'shy', when: 'route@gwangsik=dating', alt: [
       { when: 'seen:ens_rumor', t: '하나 더 있어. 나 {name과} 만나. 소문으로 들었겠지만, 내 입으로 말하고 싶었어.' } ] },
     { s: 'gwancheol', t: '밥 먹으러 가요. 오늘은 제가 살게요.', f: 'smile', alt: [
       { when: 'route@gwangsik=dating', t: '그건 진작 알았어요. 계산대에서 주방만 보시잖아요. …밥 먹으러 가요. 오늘은 제가 살게요.' } ] },
     { n: '광식이 {name} 쪽을 본다. 저 밥이 제일 비싸다는 얼굴이다. 신호가 바뀌고 넷이 길을 건넌다. 광식은 돌아보지 않는다.' },
-  ] },
-
-  // E20 고백(다인): 태범이 밤일을 대헌에게 말한다 (taebeom4 "대헌이도 몰라요, 이건." 의 끝). 무슨 일인지는 이름을 대지 않는다. 사귀는 길이면 taebeom_rd5 뒤에만 열린다
-  { id: 'ens_tb_truth', slot: 'card', rel: 1, cast: ['taebeom', 'daeheon'], when: `seen:taebeom9,any(route@taebeom!=dating,seen:taebeom_rd5),any(route@taebeom=friend,seen:taebeom_rd5,ago:taebeom9>=8),${calm('taebeom', 'daeheon')}`, once: true, card: { label: '태범이 대헌을 계단에 앉혔다' }, loc: 'alley', place: '뒷문 계단', nodes: [
-    { n: '마감 후 뒷문. 태범이 계단 옆자리를 두드리자 대헌이 영문도 모르고 앉는다. 태범은 껍질 깐 껌을 씹지 않고 쥐고만 있다.' },
-    { s: 'taebeom', t: '대헌아. 너 나 쉬는 날 밤에 전화 안 받는 거 알지.', f: 'neutral', to: 'daeheon' },
-    { s: 'daeheon', t: '알죠! 형님 한번 잠들면 못 일어나는 거잖아요. …아니에요?', f: 'smile', to: 'taebeom' },
-    { s: 'taebeom', t: '안 잤어. 밤에 하는 일이 하나 더 있어. 너한테만 자꾸 미뤘어.', f: 'neutral', to: 'daeheon' },
-    { n: '태범이 가지 말라는 눈으로 {name} 쪽을 한 번 보고 목소리를 낮춘다. 환풍기 소리에 말이 반쯤 묻힌다.' },
-    { n: '대헌의 귀가 위쪽부터 빨개진다. 입이 벌어졌다가, 다물렸다가, 다시 벌어진다.' },
-    { s: 'daeheon', t: '잠깐만요. 형님이요? 그, 그걸요?', f: 'surprised', to: 'taebeom' },
-    { s: 'taebeom', t: '응. 내가 좋아서 하는 거야. 누가 시킨 것도 아니고.', f: 'neutral', to: 'daeheon' },
-    { n: '대헌이 말없이 골목을 한 바퀴 돌고 온다. 그새 헬멧을 썼다. 실드까지 내리고 아까 그 자리에 다시 앉는다.' },
-    { s: 'daeheon', t: '위험한 건 아니죠? 누가 형님 괴롭히는 것도 아니고요?', f: 'neutral', to: 'taebeom' },
-    { s: 'taebeom', t: '아니야. 규칙 정해 놓고 해. 여기랑은 이름도 주소도 하나도 안 섞었고.', f: 'smile', to: 'daeheon' },
-    { s: 'daeheon', t: '그럼 됐어요! 됐는데… 사흘만 이러고 말해도 돼요? 지금 형님 얼굴을 못 보겠어요.', f: 'flustered', to: 'taebeom' },
-    { s: 'taebeom', t: '사흘이면 되겠어? 나는 일주일 잡고 있었는데.', f: 'smile', to: 'daeheon' },
-    { c: [
-      { t: '대헌 씨, 귀 빨개요', aff: 0, axTo: { daeheon: { close: 1 } }, pairTo: { 'daeheon|taebeom': { bond: 1 } }, then: [
-        { s: 'daeheon', t: '헬멧 썼는데 어떻게 봐요! …보여요?', f: 'flustered', alt: [
-          { when: BM_DH, t: '헬멧 썼는데 어떻게 봐! …보여?' } ] },
-        { s: 'taebeom', t: '그렇죠? 저거 나 혼자 보기 아까웠어요.', f: 'smile' } ] },
-      { t: '대헌 씨, 태범 씨 오래 고민했어요', aff: 0, axTo: { taebeom: { trust: 1 } }, pairTo: { 'daeheon|taebeom': { bond: 1 } }, then: [
-        { s: 'taebeom', t: '신입, 그런 건 모르는 척해 주는 거예요.', f: 'shy', alt: [
-          { when: 'route@taebeom=dating', t: '{name} 씨, 그런 건 모르는 척해 주는 거예요.' } ] },
-        { s: 'daeheon', t: '고민을 왜 해요, 형님! 저한테 말하는 건데!', f: 'surprised', to: 'taebeom' } ] },
-    ] },
-    { s: 'daeheon', t: '저 첫 바이크 끌고 갔을 때요. 돈 없다니까 앞타이어 그냥 갈아 줬잖아요. 저한테 형님은 계속 그 형님이에요.', f: 'neutral', to: 'taebeom' },
-    { n: '태범이 농담을 하나 꺼내려다 만다. 손안의 껌이 다 물러 있다.' },
-    { s: 'taebeom', t: '고맙다. 그 말 들을 줄 알았으면 진작 할걸.', f: 'shy', to: 'daeheon' },
-    { s: 'daeheon', t: '대신 이제 숨기는 거 없기예요! 더 있으면 지금 다 말해요. 어차피 실드 내렸으니까!', f: 'happy', to: 'taebeom', alt: [
-      { when: 'route@taebeom=dating', t: '사귀는 것도 한참 있다 말하더니! 이제 숨기는 거 없기예요. 더 있으면 실드 내린 김에 다 말해요!' } ] },
-    { s: 'taebeom', t: '하나 있지. 그 앞타이어 값 사만 원. 아직 안 지웠다.', f: 'smile', to: 'daeheon' },
-    { n: '대헌이 벌떡 일어나는 바람에 실드가 덜컥 올라간다. 눈이 마주친다. 둘이 동시에 웃음이 터진다.' },
-    { s: 'daeheon', t: '어? 보이네요. 그냥 형님이네요!', f: 'happy', to: 'taebeom' },
   ] },
 );

@@ -342,3 +342,13 @@ describe('숙련 편의: 설명만 있고 효과가 없는 것을 잡는다', ()
     expect(unreadPerks(perks, code)).toEqual(['grill.lowAlert', 'drink.twoCups']);
   });
 });
+
+describe('주말 화면의 청하는 말', () => {
+  it('주말에 나오는 연애 길 장면에 ask 가 없으면 오류다 (카드에 "undefined" 가 뜨던 문제)', () => {
+    const r = broken(s => { for (const list of Object.values(s.arc!)) for (const e of list) if ([e.slot].flat().includes('weekend')) delete (e as { ask?: string }).ask; }, false);
+    const bad = r.errors.filter(e => e.includes('ask 없음')), all = Object.values(story.arc!).flat().filter(e => [e.slot].flat().includes('weekend'));
+    expect(all.length).toBeGreaterThan(0);
+    expect(bad.length).toBe(all.length);
+  });
+  it('실제 대본의 주말 장면에는 모두 청하는 말이 있다', () => expect(check(story, {}).errors.filter(e => e.includes('ask'))).toEqual([]));
+});

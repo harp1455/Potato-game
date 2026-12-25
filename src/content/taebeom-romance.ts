@@ -123,7 +123,7 @@ STORY.arc.taebeom.push(
   ] },
 
   // 사귄 첫 약속: 밤 일정을 처음 비운 날. 야시장, 공구 노점, 껌 반 통
-  { id: 'taebeom_rd1', slot: ['date:night', 'weekend'], when: 'route=dating', once: true, loc: 'street', place: '야시장', nodes: [
+  { id: 'taebeom_rd1', slot: ['date:night', 'weekend'], when: 'route=dating', once: true, loc: 'street', place: '야시장', ask: '쉬는 날 밤에 야시장 갈래요? 그날은 아무것도 안 잡았어요.', nodes: [
     { n: '밤, 야시장 입구. 태범이 바이크에 헬멧을 걸고 기다린다. 폰 화면을 보여 주며 웃는다. 비행기 모드다.' },
     { s: 'taebeom', t: '오늘 밤은 통째로 비웠어요. 그 일도 쉰다고 해 놨고요. 이유는 안 적었어요. 신입만 알아요.', f: 'smile' },
     { c: [
@@ -364,8 +364,7 @@ STORY.arc.taebeom.push(
     ] },
     { n: '대헌이 시동을 건다. 골목 끝에서 경적을 한 번 크게 울리고 사라진다.' },
     { s: 'taebeom', t: '쟤는 저게 축하예요. 내일 아침이면 단톡방에 이모티콘 백 개 올라올 거예요.', f: 'smile' },
-    { s: 'taebeom', t: '앞으로는 숨기는 거 줄일게요. 신입한테도, 대헌이한테도. 말할 수 있는 만큼부터.', f: 'neutral', alt: [
-      { when: 'seen:ens_tb_truth', t: '이제 대헌이한테 숨기는 거 진짜 하나도 없네요. 이상하게 어깨가 가벼워요.' } ] },
+    { s: 'taebeom', t: '앞으로는 숨기는 거 줄일게요. 신입한테도, 대헌이한테도. 말할 수 있는 만큼부터.', f: 'neutral' },
   ], bonus: [
     { n: '태범의 폰이 울린다. 대헌의 문자다. "형님, 저 바람 빼는 공구 샀어요. 농담 아니에요."' },
     { s: 'taebeom', t: '큰일 났네. 쟤는 진짜 사요. 신입, 나 이제 신입 절대 못 울려요.', f: 'smile' },
@@ -546,7 +545,7 @@ STORY.arc.taebeom.push(
   ] },
 
   // 친구 길 장기: 장난 없는 정비 수업
-  { id: 'taebeom_f2', slot: 'weekend', when: 'route=friend,ago:taebeom_f1>=10', once: true, loc: 'park', place: '매장 뒤 공터', nodes: [
+  { id: 'taebeom_f2', slot: 'weekend', when: 'route=friend,ago:taebeom_f1>=10', once: true, loc: 'park', place: '매장 뒤 공터', ask: '쉬는 날 뭐 해요? 매장 뒤 공터로 와요. 정비 가르쳐 줄게요.', nodes: [
     { n: '쉬는 날 낮, 매장 뒤 공터. 태범이 공구 가방을 펼쳐 놓았다. 렌치가 크기 순서대로 누워 있다.' },
     { s: 'taebeom', t: '오늘은 장난 없는 날이에요. 수업이니까. 수업료는 점심 한 끼.', f: 'smile' },
     { n: '공터 한쪽에 {name}의 스쿠터가 서 있다. 태범이 타이어를 엄지로 눌러 본다.', when: 'flag:life_scooter' },

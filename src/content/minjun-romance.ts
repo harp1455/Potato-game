@@ -184,7 +184,7 @@ STORY.arc.minjun.push(
   ] },
 
   // 사귄 첫 약속: 데이트 3종을 한 저녁에
-  { id: 'minjun_rd1', slot: ['date:meal', 'weekend'], when: 'route=dating', once: true, loc: 'street', place: '편의점 앞', nodes: [
+  { id: 'minjun_rd1', slot: ['date:meal', 'weekend'], when: 'route=dating', once: true, loc: 'street', place: '편의점 앞', ask: '쉬는 날 만나. 책에 데이트가 3종 있어. 다 하려고.', nodes: [
     { n: '만나자마자 민준이 폰 메모를 보여 준다. "첫 데이트 3종. 영화, 밥, 산책. 순서 상관없음."', alt: [
       { when: 'since>=10', n: '만나자마자 민준이 폰 메모를 보여 준다. "밀린 첫 데이트 3종. 영화, 밥, 산책. 순서 상관없음."' } ] },
     { s: 'minjun', t: '책에 셋 중 하나 하래. 근데 셋 다 하면 세 배잖아.', f: 'neutral' },
@@ -224,7 +224,7 @@ STORY.arc.minjun.push(
     { n: '광식 앞에 하나, 민준 자리에 하나. {name} 앞에 놓인 버거만 높이가 다르다.' },
     { s: 'minjun', t: '먹어. 식기 전에.', f: 'neutral' },
     { s: 'gwangsik', t: '민준아.', f: 'neutral' },
-    { s: 'minjun', t: '네, 광식 씨.', f: 'neutral' },
+    { s: 'minjun', t: '네, 사장님.', f: 'neutral' },
     { s: 'gwangsik', t: '그 패티 한 장, 내 계산엔 없는 패티야. 직원 식사는 한 장씩이고.', f: 'neutral' },
     { s: 'minjun', t: '제 몫에서 뺐어요. 제 건 빵만 있어요.', f: 'neutral', to: 'gwangsik' },
     { n: '민준의 버거를 열어 보니 정말 번 두 장 사이에 양상추뿐이다.' },

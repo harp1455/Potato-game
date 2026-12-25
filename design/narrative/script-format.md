@@ -13,7 +13,7 @@
 | 크루별 연애 길 | `src/content/<크루>-romance.ts` | `STORY.arc.<크루>` |
 | 반응 조각 (누가 사귀기 시작했을 때 다른 크루) | 같은 파일 | `STORY.react.<크루>` |
 | 크루끼리·다인 장면 | `src/content/ensemble.ts` | `STORY.ensemble` |
-| 화면 문구 (경로 표시, 약속 지킴/어김 줄, 잠긴 약속 안내, 6판 첫 안내) | `src/content/arc-common.ts` | `STORY.arcUi` |
+| 화면 문구 (경로 표시, 약속 지킴/어김 줄, 6판 첫 안내) | `src/content/arc-common.ts` | `STORY.arcUi` |
 
 파일은 이미 등록돼 있다 (`src/content/index.ts`). 새 파일을 만들면 거기에 `import './새파일';` 을 더한다.
 
@@ -58,7 +58,7 @@ slot:
 | `after` | 퇴근 후 그 크루를 골랐을 때 (옛 이야기 다음 순서) |
 | `card` | 퇴근 후 목록에 카드로 뜬다 (`card.label`) |
 | `before` | 출근 전 (그날 파트너, 그다음 라이더) |
-| `weekend` | 주말 (연애 길: 그 크루와의 주말 약속 자리. 다인 장면: 주말 메뉴 앞, 주급 화면 다음) |
+| `weekend` | 주말 (연애 길: 그 크루와의 주말 약속 자리. 다인 장면: 주말 메뉴 앞, 주급 화면 다음). 연애 길이면 주말 화면의 카드에 뜨는 청하는 말 `ask`(48자까지)를 꼭 적는다 |
 | `morning` | 아침 브리핑 앞 (크루끼리) |
 | `hoesik` | 회식 여는 장면 (크루끼리) |
 | `daily` | 일상 장면 자리에 섞인다 (연애 길만) |

@@ -171,14 +171,6 @@ describe('연애 길과 한 번에 한 사람 (3.5)', () => {
     B.reactSeen(sv, sv.reactQ.find(x => x.crew === 'minjun')!, 3, cfg);
     expect(sv.pair[B.pairKey('daeheon', 'minjun')].bond).toBe(b0 + 1);
   });
-  it('사귀는 동안 다른 크루의 밤 약속·주말은 잠기고 친구끼리 약속은 열린다', () => {
-    const sv = bsaveOf();
-    expect(B.dateLocked(sv, 'minjun', 'night', cfg)).toBe(false);
-    B.setRoute(sv, 'daeheon', 'dating', 2, cfg);
-    for (const t of cfg.datingLocksOthers) expect(B.dateLocked(sv, 'minjun', t, cfg), t).toBe(true);
-    expect(B.dateLocked(sv, 'minjun', 'coffee', cfg)).toBe(false);
-    expect(B.dateLocked(sv, 'daeheon', 'night', cfg)).toBe(false);
-  });
 });
 
 describe('약속 (3.6)', () => {

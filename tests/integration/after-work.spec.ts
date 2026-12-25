@@ -47,6 +47,30 @@ test('퇴근 후 약속: 마감 후 약속을 지키고, 연인이 근무한 날
   expectNoErrors(errors);
 });
 
+test('사귀는 중에도 다른 크루의 집·야경·심야 영화·주말 약속과 장면을 막지 않는다', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openGame(page, QUERY); await install(page);
+  const r = await page.evaluate(() => {
+    const w = window as any, { T } = w, gb = w.__gb, G = gb.G, FULL = 300, out: any = { types: {}, said: [], weekend: [] }; // FULL: 모든 단계가 열린 호감도 (예시 값)
+    const dating = () => { const sv = T.mk(); sv.aff.minjun = sv.aff.seongdo = FULL; sv.route.minjun = 'dating'; sv.partner = 'minjun'; sv.partnerSince = 5; return sv; };
+    for (const t of gb.STORY.dateTypes) {
+      const sv = dating(); G.state.sum = { partner: 'seongdo', rider: 'daeheon', grade: 'A', len: 'normal', week: sv.week, day: sv.day, plan: gb.ensurePlan() };
+      G.state.after = { present: ['seongdo', 'daeheon'], request: null, mode: 'main', who: null, said: null, hoesik: null }; G.scene = 'after';
+      T.date('seongdo', t.id); out.types[t.id] = G.scene; if (G.state.after && G.state.after.said) out.said.push(G.state.after.said.text);
+    }
+    for (let i = 0; i < 3; i++) { dating(); G.state.vn = null; G.scene = 'weekend'; gb.scenes.weekend.act('w' + i); if (G.scene === 'event') out.weekend.push(G.state.vn.owner); }
+    const sv = dating(), ok = (e: unknown, crew: string | null) => gb.arc.sceneOk(e, crew); // 장면도 연인이 있다고 닫히지 않는다: 회식 옆자리 다툼, 성도의 리본 이야기
+    sv.bond.minjun.heart = sv.bond.seongdo.heart = 20; out.seat = ok(gb.STORY.ensemble.find((e: any) => e.id === 'ens_seat_war'), null);
+    sv.route.minjun = 'none'; sv.route.gwancheol = 'dating'; sv.partner = 'gwancheol'; out.ribbon = ok(gb.STORY.daily.seongdo.find((e: any) => e.id === 'seongdo_d6'), 'seongdo');
+    return out;
+  });
+  expect([r.seat, r.ribbon]).toEqual([true, true]);
+  expect(new Set(Object.values(r.types)), JSON.stringify(r.types)).toEqual(new Set(['event']));
+  expect(r.said).toEqual([]);
+  expect(r.weekend).toContain('seongdo');
+  expectNoErrors(errors);
+});
+
 test('근무에서 오른 호감도: 저녁에 누구를 고르든 라이더는 신뢰, 파트너는 친밀로 간다', async ({ page }) => {
   const errors = watchErrors(page);
   await openGame(page, QUERY); await install(page);

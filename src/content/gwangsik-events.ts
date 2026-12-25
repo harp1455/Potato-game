@@ -77,7 +77,6 @@ STORY.events.gwangsik.push(
     { s: 'gwangsik', t: '…됐네.', f: 'surprised' },
     { n: '뒷문 쪽에서 민준이 가방을 메고 지나가다 멈춘다. 탄 패티 더미와 광식을 한 번씩 본다.' },
     { s: 'minjun', t: '사장님. 불이 세요. 한 칸만 낮추세요.', f: 'neutral' },
-    { s: 'minjun', t: '…아. 광식 씨.', f: 'neutral' },
     { n: '민준이 손잡이를 한 칸 돌려 주고 뒷문으로 간다.' },
     { s: 'gwangsik', t: '민준아. …고맙다.', f: 'neutral' },
     { s: 'gwangsik', t: '몇 년을 데리고 있으면서 고맙다는 말을 안 했더라. 월급 주면 다 한 건 줄 알았거든.', f: 'neutral' },

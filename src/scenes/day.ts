@@ -126,7 +126,7 @@ scenes.after = { // 마감 후: 누구와 시간을 보낼까
     else if (id === 'yes') startDate(a.request.id, a.request.type, false);
     else if (id === 'invite') { const can = canInvite(); if (can.length === 1) { a.who = can[0]; a.mode = 'type'; } else a.mode = 'who'; }
     else if (id.startsWith('w_')) { a.who = id.slice(2); a.mode = 'type'; }
-    else if (id.startsWith('t_')) { const x = acts.find(y => y.id === id); if (x.locked) { a.said = { id: a.who, text: x.byPartner && STORY.arcUi && STORY.arcUi.dateLocked ? STORY.arcUi.dateLocked : `${STORY.rel[x.type.rel].label} 단계부터 갈 수 있어요.`, sys: true }; return; } startDate(a.who, x.type.id, true); }
+    else if (id.startsWith('t_')) { const x = acts.find(y => y.id === id); if (x.locked) { a.said = { id: a.who, text: `${STORY.rel[x.type.rel].label} 단계부터 갈 수 있어요.`, sys: true }; return; } startDate(a.who, x.type.id, true); }
   },
   update(dt: number) { G.state.t += dt; },
   draw() {
@@ -184,7 +184,7 @@ scenes.after = { // 마감 후: 누구와 시간을 보낼까
         uiRow(x.id, 24, y, 672, 98, { locked: x.locked }, () => {
           if (i < 7) menuNum(i + 1, 62, y + 49, x.locked ? UI.line : UI.brand, x.locked ? UI.ink2 : UI.ink);
           text(x.type.name, TOUCH ? 52 : 96, y + 50, FS.lg, x.locked ? UI.ink2 : UI.ink, 'left', true);
-          if (x.locked) uiTag(676, y + 49, x.byPartner ? STORY.arcUi.dateLockedTag : `${STORY.rel[x.type.rel].label} 단계부터`, UI.line, UI.ink2, { align: 'right', icon: 'lock' });
+          if (x.locked) uiTag(676, y + 49, `${STORY.rel[x.type.rel].label} 단계부터`, UI.line, UI.ink2, { align: 'right', icon: 'lock' });
           else {
             const tw = went ? uiTag(676, y + 49, '가 본 적 있어요', UI.mintL, UI.ink, { align: 'right', icon: 'check' }) : uiTag(676, y + 49, '아직 안 가 봤어요', UI.paper2, UI.ink2, { align: 'right' });
             const cost = SHOP.dateCost[x.type.id] || 0; if (cost) text(cost.toLocaleString('en-US') + '원', 676 - tw - 12, y + 50, FS.xs, UI.ink2, 'right'); // 내가 청하면 전액. 모자라도 잠그지 않는다

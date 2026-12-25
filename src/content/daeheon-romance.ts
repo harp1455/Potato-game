@@ -123,7 +123,7 @@ STORY.arc.daeheon.push(
   ] },
 
   // 사귄 첫 약속: 콜 앱을 끄고 처음 통으로 비운 휴무. 근교 드라이브
-  { id: 'daeheon_rd1', slot: 'weekend', when: 'route=dating', once: true, loc: 'park', place: '국도 휴게소', nodes: [
+  { id: 'daeheon_rd1', slot: 'weekend', when: 'route=dating', once: true, loc: 'park', place: '국도 휴게소', ask: '쉬는 날 하루 통째로 비웠다! 뒤에 타, 서울 밖으로 나가자!', nodes: [
     { n: '쉬는 날 아침, 매장 뒷문. 대헌이 폰 화면을 {name} 코앞에 들이민다. 배달 앱이 "운행 종료"로 꺼져 있다.' },
     { s: 'daeheon', t: '봤지? 껐다! 오늘 하루 통으로. 놀러 가려고 끈 건 육 년 만에 처음이야!', f: 'happy' },
     { s: 'daeheon', t: '저번에 쉬겠다고 약속했잖아. 그거 한 번 지켜 보니까 끄는 손이 덜 떨리더라.', f: 'smile', when: 'kept:dh_off' },
@@ -325,7 +325,7 @@ STORY.arc.daeheon.push(
   ] },
 
   // 위기 → 장기: 대헌세탁 앞 그네. 소개말은 대헌이, 속도는 주인공이 정한다
-  { id: 'daeheon_rd5', slot: 'weekend', when: 'route=dating,since>=15,seen:daeheon_rd4', once: true, loc: 'park', place: '세탁소 건너편', nodes: [
+  { id: 'daeheon_rd5', slot: 'weekend', when: 'route=dating,since>=15,seen:daeheon_rd4', once: true, loc: 'park', place: '세탁소 건너편', ask: '쉬는 날 그네 타러 갈래? 그, 우리 집 세탁소 건너편에 있는 거.', nodes: [
     { n: '쉬는 날 낮, 세탁소 건너편 놀이터. 대헌이 그네에 앉아 있다. 줄이 짧아서 무릎이 귀까지 올라온다.' },
     { s: 'daeheon', t: '목록 13번, 그네! 근데 이거 원래 이렇게 작았냐?', f: 'happy' },
     { n: '길 건너 "대헌세탁" 유리문 안에서 다리미 김이 오른다. 대헌이 그쪽을 자꾸 본다.' },

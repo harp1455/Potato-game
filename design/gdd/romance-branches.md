@@ -205,7 +205,7 @@
 
 ### 3.4 한 번에 한 사람 규칙과 다른 크루의 반응
 
-**규칙** (엔진, `relationships.md` 3.5): `partner` 가 있으면 다른 크루의 답 장면은 친구판. 사귀는 동안 다른 크루와 밤 약속·주말 약속 잠김. `held` 였던 크루는 다음 만남에 마음 접기 조각 → `friend`.
+**규칙** (엔진, `relationships.md` 3.5): `partner` 가 있으면 다른 크루의 답 장면은 친구판. 다른 크루와의 약속·주말·일상 장면은 사귀는 동안에도 그대로 열린다. `held` 였던 크루는 다음 만남에 마음 접기 조각 → `friend`.
 
 **반응 조각** `STORY.react.<Y>` (Y 가 X 와 주인공이 사귀는 것을 알게 된 뒤 처음 만날 때, 출근 전 장면 앞에 4~7줄. 근무 밖 말투):
 
@@ -273,7 +273,7 @@
 
 ## 7. Tuning Knobs
 
-`relationships.md` 7절의 `relR`, `ansDelay`, `holdDays`, `conflictAfter`, `conflictStrain`, `anniversaryEvery`, `heartHigh`, `datingLocksOthers` 와 크루별 `bondGate`. 이 문서 고유: 장면별 `ago:… >= 10`(친구 장기까지 거리), d5 의 `since>=15` 는 대본의 조건이라 작가가 고친다.
+`relationships.md` 7절의 `relR`, `ansDelay`, `holdDays`, `conflictAfter`, `conflictStrain`, `anniversaryEvery`, `heartHigh` 와 크루별 `bondGate`. 이 문서 고유: 장면별 `ago:… >= 10`(친구 장기까지 거리), d5 의 `since>=15` 는 대본의 조건이라 작가가 고친다.
 
 ## 8. Acceptance Criteria
 

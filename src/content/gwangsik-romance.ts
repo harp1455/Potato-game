@@ -150,7 +150,7 @@ STORY.arc.gwangsik.push(
   ] },
 
   // 사귄 첫 주말: 예약 없는 첫 데이트. 분식집 메뉴판을 사장처럼 읽다가 넥타이를 국물에.
-  { id: 'gwangsik_rd1', slot: 'weekend', when: 'route=dating', once: true, loc: 'cafe', place: '시장 분식집', nodes: [
+  { id: 'gwangsik_rd1', slot: 'weekend', when: 'route=dating', once: true, loc: 'cafe', place: '시장 분식집', ask: '쉬는 날 점심 먹자. 예약은 안 했어. 이번엔 그냥 들어가 보려고.', nodes: [
     { n: '쉬는 날 낮, 시장 골목 분식집. 광식이 넥타이까지 매고 나타났다. 예약 없이 가 보자고 한 건 광식이다.' },
     { s: 'gwangsik', t: '예약 안 하고 식당 들어가는 건 아직도 어색해. 자리 없으면 어떡해.', f: 'neutral' },
     { n: '자리는 많다. 테이블 넷에 손님은 둘뿐이다. 광식이 벽에 붙은 메뉴판을 위에서부터 읽는다.' },

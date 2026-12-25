@@ -476,7 +476,7 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
       cur = { id: e.id || '', kind, crew: c, pending: isPending, conds: e.when ? [String(e.when)] : [], cast: kind === 'ens' && Array.isArray(e.cast) ? (e.cast as string[]) : kind === 'ens' ? CREW : null, newer: true, slot: String(slotsOf(e)[0] || ''), onShift: e.onShift === true, tb: hasTaebeom(e) }; cur.present = presentIn(e, c, cur.cast === CREW ? null : cur.cast);
       if (!e.id) errs.push(`${w}: id 없음`); else if (ids.has(e.id)) errs.push(`${w}: id 중복`); else ids.add(e.id);
       const st = arcStat[c || 'ensemble'] = arcStat[c || 'ensemble'] || { written: 0, pending: 0 };
-      const allowed = ['id', 'slot', 'gate', 'when', 'once', 'gapDays', 'onShift', 'memo', 'card', 'cast', 'castRule', 'soon', 'owner', 'pending', 'loc', 'place', 'nodes', 'bonus', 'rel', 'max', 'on', 'about', 'tail', ...(kind === 'ens' && slotsOf(e).includes('hoesik') ? ['edition', 'second'] : [])];
+      const allowed = ['id', 'slot', 'gate', 'when', 'once', 'gapDays', 'onShift', 'memo', 'card', 'cast', 'castRule', 'soon', 'owner', 'pending', 'loc', 'place', 'nodes', 'bonus', 'rel', 'max', 'on', 'about', 'tail', ...(kind === 'ens' && slotsOf(e).includes('hoesik') ? ['edition', 'second'] : []), ...(kind === 'arc' && slotsOf(e).includes('weekend') ? ['ask'] : [])];
       for (const k of Object.keys(e)) if (!allowed.includes(k)) errs.push(`${w}: 모르는 장면 키 ${k}`);
       if (kind === 'arc' && e.id && !e.id.startsWith(c + '_')) errs.push(`${w}: 연애 길 장면 id 는 ${c}_ 로 시작`);
       if (kind !== 'react') {
@@ -488,6 +488,7 @@ export function validateStory(S: StoryData, opts: Options = {}): Report {
         if (kind === 'arc' && !e.once && e.gapDays === undefined && !e.gate && ['before', 'weekend', 'card'].includes(slot)) warns.push(`${w}: once 도 gapDays 도 없이 다시 나오는 연애 길 장면 (반복 노출)`);
         if (kind === 'ens' && !e.once && e.gapDays === undefined) warns.push(`${w}: once 도 gapDays 도 없이 다시 나오는 다인 장면 (반복 노출)`);
         if (e.gate !== undefined && (kind !== 'arc' || !GATES.includes(e.gate as string))) errs.push(`${w}: gate 는 연애 길 장면의 ${GATES.join('/')}`);
+        if (kind === 'arc' && slot === 'weekend' && !isPending) { if (typeof e.ask !== 'string' || !e.ask) errs.push(`${w}: ask 없음 (주말 화면의 카드에 뜨는 청하는 말)`); else if (e.ask.length > MAX_ASK) errs.push(`${w}: ask ${e.ask.length}자 (최대 ${MAX_ASK}자)`); }
         if (slot === 'card') { const cd = e.card as { label?: string } | undefined; if (!cd || typeof cd.label !== 'string' || !cd.label || cd.label.length > MAX_CARD) errs.push(`${w}: card.label (1~${MAX_CARD}자)`); }
         }
       } else {

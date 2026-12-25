@@ -161,7 +161,7 @@ STORY.arc.gwancheol.push(
   ] },
 
   // 사귄 첫 주말: 한강 돗자리와 도시락. 처음으로 자기 몫을 먼저 집는다.
-  { id: 'gwancheol_rd1', slot: 'weekend', when: 'route=dating', once: true, loc: 'park', place: '한강 공원', nodes: [
+  { id: 'gwancheol_rd1', slot: 'weekend', when: 'route=dating', once: true, loc: 'park', place: '한강 공원', ask: '쉬는 날 한강 갈래요? 도시락은 제가 쌀게요. 돗자리도 있어요.', nodes: [
     { n: '쉬는 날 낮, 한강 공원. 관철이 돗자리 네 귀퉁이에 신발을 하나씩 올려 둔다. 바람이 세다.', alt: [
       { when: 'season=winter', n: '쉬는 날 낮, 한강 공원. 볕 드는 자리에 돗자리, 무릎 담요 두 장. 관철이 귀퉁이마다 신발을 올린다. 바람이 세다.' } ] },
     { s: 'gwancheol', t: '좀 작죠. 아들 운동회 때 쓰던 돗자리예요. 그때도 둘이 앉았어요.', f: 'smile' },
@@ -578,7 +578,7 @@ STORY.arc.gwancheol.push(
   ] },
 
   // 친구 길 장기: 관철·아들·주인공 셋이 밥. "아빠 친구분".
-  { id: 'gwancheol_f2', slot: 'weekend', when: 'route=friend,ago:gwancheol_f1>=10', once: true, loc: 'cafe', place: '동네 백반집', nodes: [
+  { id: 'gwancheol_f2', slot: 'weekend', when: 'route=friend,ago:gwancheol_f1>=10', once: true, loc: 'cafe', place: '동네 백반집', ask: '쉬는 날 저녁 같이 먹을래요? 아들이 제 친구를 보고 싶대요.', nodes: [
     { n: '쉬는 날 저녁, 동네 백반집. 관철 옆에 후드를 쓴 청년이 앉아 있다. 계산대 앞에서 봤던 그 아들이다.' },
     { n: '아들이 꾸벅 인사한다. "저번에 카운터에서 뵀죠. 이제 아빠 친구분이시라면서요."' },
     { s: 'gwancheol', t: '친구분이래요.', f: 'smile' },

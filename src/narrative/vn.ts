@@ -207,9 +207,8 @@ export function startBefore(id: string) { // 출근 전: 파트너와의 짧은 
 }
 export function weekendCrew() { // 주말 약속을 잡을 수 있는 크루: 관계 단계에 맞는(장면의 rel) 볼 장면이 있고 다투지 않는 사람, 가까운 순서로 셋까지
   const sv = G.state.save;
-  const lock = (id: string) => BD.dateLocked(bsave(), id, 'weekend', bondCfg()); // 사귀는 동안 다른 크루의 주말 약속은 잠긴다 (연애 길 장면은 예외: 친구 길의 주말)
-  const can = CREW_IDS.filter(id => A.pickArc(id, 'weekend') || (!lock(id) && !tense(id) && pickScene(STORY.weekend[id], id, sv.weekend, 'weekend'))), arc = (id: string) => (A.pickArc(id, 'weekend') ? 0 : 1);
-  return byCloseness(can).sort((a, b) => arc(a) - arc(b)).slice(0, 3); // 사귀는 사이의 주말처럼 이야기가 이어지는 약속이 먼저
+  const can = CREW_IDS.filter(id => A.pickArc(id, 'weekend') || (!tense(id) && pickScene(STORY.weekend[id], id, sv.weekend, 'weekend'))), order = (id: string) => (A.pickArc(id, 'weekend') ? 0 : id === sv.partner ? 1 : 2);
+  return byCloseness(can).sort((a, b) => order(a) - order(b)).slice(0, 3); // 이야기가 이어지는 약속, 연인, 나머지 차례. 사귀는 중에도 다른 크루의 약속을 막지 않는다
 }
 /** 주말 첫머리의 다인 장면 (slot 'weekend', 예: 한강 공원 소풍). 있으면 틀고 끝나면 then, 없으면 false. */
 export function startWeekendEns(then: () => void): boolean {
@@ -236,7 +235,7 @@ export function openAfter() { // 정산 뒤: 누구와 시간을 보낼지 고�
     const k = relStage(id);
     if (tense(id) || waiting(id)) continue; // 다투는 동안과, 볼 이야기·할 말이 기다리는 날에는 약속을 청하지 않는다 (약속을 받을수록 이야기가 늦어지지 않게)
     if (k < 1 || !(!sv.flags['asked_' + id] || rng() < tune.dateChance)) continue;
-    const types = STORY.dateTypes.filter((t: Loose) => k >= t.rel && STORY.dates[id][t.id] && !BD.dateLocked(bsave(), id, t.id, bondCfg())), fresh = types.filter((t: Loose) => !sv.dates[id + ':' + t.id]), pool = fresh.length ? fresh : types;
+    const types = STORY.dateTypes.filter((t: Loose) => k >= t.rel && STORY.dates[id][t.id]), fresh = types.filter((t: Loose) => !sv.dates[id + ':' + t.id]), pool = fresh.length ? fresh : types;
     if (!pool.length) continue;
     request = { id, type: pool[Math.floor(rng() * pool.length)].id }; sv.flags['asked_' + id] = true;
     break;
@@ -268,7 +267,7 @@ export function afterActs(): Loose[] { // 지금 고를 수 있는 것들
   } else if (a.mode === 'who') {
     can.forEach((id: Loose) => out.push({ id: 'w_' + id, kind: 'who', who: id })); out.push({ id: 'back', kind: 'back' });
   } else {
-    STORY.dateTypes.filter((t: Loose) => STORY.dates[a.who][t.id]).forEach((t: Loose) => out.push({ id: 't_' + t.id, kind: 'type', type: t, who: a.who, locked: relStage(a.who) < t.rel || BD.dateLocked(bsave(), a.who, t.id, bondCfg()), byPartner: BD.dateLocked(bsave(), a.who, t.id, bondCfg()) })); out.push({ id: 'back', kind: 'back' });
+    STORY.dateTypes.filter((t: Loose) => STORY.dates[a.who][t.id]).forEach((t: Loose) => out.push({ id: 't_' + t.id, kind: 'type', type: t, who: a.who, locked: relStage(a.who) < t.rel })); out.push({ id: 'back', kind: 'back' });
   }
   return out;
 }

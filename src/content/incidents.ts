@@ -123,7 +123,7 @@ const HOESIK_HOF: Loose = {
       { s: 'gwangsik', t: '관철 씨는 요즘 말이 늘었어. 내가 사장일 때는 그런 말 안 했잖아.', f: 'smile' },
     ],
     gwangsik_minjun: [
-      { s: 'minjun', t: '사장님. 아니, 광식 씨. 오늘 포스 잘 찍으셨어요.', f: 'neutral' },
+      { s: 'minjun', t: '사장님. 오늘 포스 잘 찍으셨어요.', f: 'neutral' },
       { s: 'gwangsik', t: '민준아. 네가 나를 칭찬하는 날이 오는구나.', f: 'surprised' },
       { s: 'minjun', t: '칭찬 아니고 사실이에요. 어제는 세 번 틀렸는데 오늘은 한 번이에요.', f: 'neutral' },
       { s: 'gwangsik', t: '…세고 있었어?', f: 'flustered' },

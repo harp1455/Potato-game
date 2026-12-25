@@ -77,7 +77,6 @@ export interface BondCfg {
   migrateTrustAny: string[];
   migrateHeart: Record<string, string[]>;
   gap: Record<string, number>;
-  datingLocksOthers: string[];
   relR: number; ansDelay: number; holdDays: number; heartHigh: number; friendBest: number;
   strainMax: number; strainDecayEvery: number; strainEmoji: number; strainMind: number; missEvery: number;
   conflictAfter: number; conflictStrain: number; promiseKeepTrust: number; promiseMax: number;
@@ -86,7 +85,7 @@ export interface BondCfg {
 }
 
 /** data/bonds.json 의 모양. */
-export type BondTables = Pick<BondCfg, 'split' | 'sources' | 'gate' | 'firstMover' | 'pairs' | 'pairDefault' | 'migrateTrust' | 'migrateTrustAny' | 'migrateHeart' | 'gap' | 'datingLocksOthers'>;
+export type BondTables = Pick<BondCfg, 'split' | 'sources' | 'gate' | 'firstMover' | 'pairs' | 'pairDefault' | 'migrateTrust' | 'migrateTrustAny' | 'migrateHeart' | 'gap'>;
 /** 스칼라 조정값 (data/config.json). */
 export const BOND_TUNE_KEYS = ['rel1', 'rel2', 'rel3', 'relRiderMul', 'relR', 'ansDelay', 'holdDays', 'heartHigh', 'friendBest', 'strainMax', 'strainDecayEvery', 'strainEmoji', 'strainMind', 'missEvery',
   'conflictAfter', 'conflictStrain', 'promiseKeepTrust', 'promiseMax', 'anniversaryEvery', 'dayScenesMax', 'ensembleEvery', 'pairBondMax', 'pairRivalMax'] as const;
@@ -288,11 +287,6 @@ export function setRoute(sv: BondSave, crew: string, to: Route, today: number, c
 export function reactSeen(sv: BondSave, item: ReactItem, today: number, cfg: BondCfg): void {
   if (sv.route[item.crew] === 'held' && item.on === 'dating-hi') { sv.route[item.crew] = 'friend'; sv.routeAt[item.crew] = today; setFlag(sv, `route_${item.crew}_friend`, today); }
   if (item.on === 'dating-lo' && item.about && sv.route[item.crew] === 'friend') addPair(sv, item.crew, item.about, { bond: 1 }, cfg);
-}
-
-/** 사귀는 동안 다른 크루에게 잠긴 약속인가 (datingLocksOthers). */
-export function dateLocked(sv: Pick<BondSave, 'partner'>, crew: string, type: string, cfg: Pick<BondCfg, 'datingLocksOthers'>): boolean {
-  return !!sv.partner && sv.partner !== crew && cfg.datingLocksOthers.includes(type);
 }
 
 /** 연인이 근무한 날 마감 후에 다른 크루를 골랐다: missEvery 번마다 연인 서운함 +1 (3.6). */
