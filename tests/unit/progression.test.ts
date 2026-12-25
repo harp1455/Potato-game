@@ -107,10 +107,14 @@ describe('편의', () => {
     const add = (xp: number) => { const p = perkOf({ ...zeroXp(), fry: xp }, 'fry', 'perfectWide', M); return tune.fryPerfect + (p ? (p.fryPerfectAdd as number) : 0); };
     expect([add(LV[3] - 1), add(LV[3]), add(TOP)]).toEqual([tune.fryPerfect, tune.fryPerfect + 1, tune.fryPerfect + 1]);
   });
-  it('구역마다 2·4·6 레벨에 하나씩, 전부 21개', () => {
-    for (const s of STATION_IDS) expect(M.perks[s].map(p => p.level), s).toEqual([2, 4, 6]);
+  it('구역마다 2·4·6 레벨 가운데 하나에서 셋, Lv6 에는 모두 있고 전부 13개', () => {
+    for (const s of STATION_IDS) {
+      const at = M.perks[s].map(p => p.level);
+      expect(at, s).toEqual([2, 4, 6].filter(l => at.includes(l)));
+      expect(at.at(-1), s).toBe(6);
+    }
     const full = zeroXp(); for (const s of STATION_IDS) full[s] = TOP;
-    expect(Object.values(perksOf(full, M)).flat().length).toBe(21);
+    expect(Object.values(perksOf(full, M)).flat().length).toBe(13);
   });
   it('다른 구역의 같은 이름 편의와 섞이지 않는다', () => {
     const x = { ...zeroXp(), grill: LV[1] };

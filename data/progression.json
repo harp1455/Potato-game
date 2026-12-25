@@ -300,12 +300,6 @@
           "queue": 1
         },
         {
-          "level": 4,
-          "id": "lowAlert",
-          "name": "재고 알림",
-          "desc": "패티가 1장 이하로 남으면 그릴이 깜빡여요."
-        },
-        {
           "level": 6,
           "id": "queue2",
           "name": "두 판 예약",
@@ -314,12 +308,6 @@
         }
       ],
       "fry": [
-        {
-          "level": 2,
-          "id": "perfectMark",
-          "name": "완벽 구간 표시",
-          "desc": "프라이어 막대에 완벽하게 건질 구간이 보여요."
-        },
         {
           "level": 4,
           "id": "perfectWide",
@@ -344,12 +332,6 @@
           "queue": 1
         },
         {
-          "level": 4,
-          "id": "needBadge",
-          "name": "필요한 잔 수",
-          "desc": "음료 칸에 지금 주문에 필요한 잔 수가 보여요."
-        },
-        {
           "level": 6,
           "id": "twoCups",
           "name": "두 잔 한 번에",
@@ -358,12 +340,6 @@
         }
       ],
       "cone": [
-        {
-          "level": 2,
-          "id": "guide",
-          "name": "가운데 안내선",
-          "desc": "콘 기계에 완벽 구간이 옅게 보여요."
-        },
         {
           "level": 4,
           "id": "perfectWide",
@@ -381,19 +357,6 @@
       ],
       "service": [
         {
-          "level": 2,
-          "id": "almost",
-          "name": "거의 다 됐어요",
-          "desc": "메뉴 하나만 남은 주문표에 표시가 떠요."
-        },
-        {
-          "level": 4,
-          "id": "soothe",
-          "name": "잠시만요",
-          "desc": "손님을 길게 누르면 6초 더 기다려 줘요. 손님마다 1번.",
-          "patienceAdd": 6
-        },
-        {
           "level": 6,
           "id": "serveAll",
           "name": "한 번에 내기",
@@ -401,19 +364,6 @@
         }
       ],
       "delivery": [
-        {
-          "level": 2,
-          "id": "packMark",
-          "name": "포장 순서 표시",
-          "desc": "배달 주문표에서 아직 안 담은 메뉴가 강조돼요."
-        },
-        {
-          "level": 4,
-          "id": "callAhead",
-          "name": "콜 예고",
-          "desc": "배달 주문이 들어오기 3초 전에 라이더가 알려 줘요.",
-          "aheadSec": 3
-        },
         {
           "level": 6,
           "id": "quickPick",

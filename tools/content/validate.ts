@@ -994,6 +994,11 @@ export function unreadLineKeys(incLines: unknown, growthLines: unknown, code: st
   return { unread, staleAllow };
 }
 
+/** 숙련 편의 가운데 코드가 읽지 않는 것 (`구역.id`). 코드는 perk('구역', 'id') · uses('구역', 'id') 로 읽는다. 설명만 있고 효과가 없는 편의를 막는다. */
+export function unreadPerks(perks: Record<string, { id: string }[]>, code: string): string[] {
+  return Object.entries(perks).flatMap(([s, list]) => list.filter(p => !new RegExp(`\\(\\s*'${s}'\\s*,\\s*'${p.id}'`).test(code)).map(p => `${s}.${p.id}`));
+}
+
 /** 프로젝트의 대본(src/content)과 3단계 데이터(data/*.json)를 검사한다. */
 export async function validateProject(opts: Options = {}): Promise<Report> {
   const { STORY } = await import('../../src/content/index');
@@ -1013,6 +1018,7 @@ export async function validateProject(opts: Options = {}): Promise<Report> {
   const code = files.map(f => readFileSync(f, 'utf8')).join('\n');
   const u = unreadLineKeys(story.incidents, story.growth, code);
   const wireErrs = [...u.unread.map(k => `${k}: 작성된 문장인데 코드가 읽지 않음 (화면에 안 나옴). 연결하거나 UNWIRED_LINE_KEYS 에 까닭과 함께 적기`), ...u.staleAllow.map(k => `${k}: 코드가 읽는데 UNWIRED_LINE_KEYS 에 남아 있음`)];
+  wireErrs.push(...unreadPerks(GROWTH.progression.mastery.perks, code).map(k => `progression.mastery.perks.${k}: 설명만 있고 코드가 읽지 않는 숙련 편의`));
   const summary2 = { wiring: `코드가 읽지 않는 문장 키 ${u.unread.length}개 · 일부러 남긴 것 ${Object.keys(UNWIRED_LINE_KEYS).length}개`, voiceTo: `듣는 사람 표시 to ${a.toUses ?? 0}줄 (C-9, script-format.md 4장)` };
   return { summary: { ...a.summary, ...b.summary, ...summary2 }, errors: [...a.errors, ...b.errors, ...wireErrs], warnings: [...a.warnings, ...b.warnings], banned: [...a.banned, ...b.banned], pending: [...(a.pending || []), ...(b.pending || [])] };
 }

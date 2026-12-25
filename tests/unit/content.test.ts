@@ -1,6 +1,6 @@
 // 대본 자동 검사 (tools/content/validate.ts): 실제 대본이 통과하는지, 그리고 검사기가 어긋난 대본을 잡는지.
 import { describe, expect, it } from 'vitest';
-import { MAX_OPT, MAX_T, STORY_COUNT, endsBanmal, engineFlags, validateGrowthData, validateStory, type StoryData } from '../../tools/content/validate';
+import { MAX_OPT, MAX_T, STORY_COUNT, endsBanmal, engineFlags, unreadPerks, validateGrowthData, validateStory, type StoryData } from '../../tools/content/validate';
 import { STORY } from '../../src/content/index';
 import { BONDS, GROWTH } from '../../src/game/data';
 import CONFIG_JSON from '../../data/config.json';
@@ -332,5 +332,13 @@ describe('문장 키 검사: 근무 중 존댓말은 대사에만 건다', () =>
     (lines[d.id].handoff as Record<string, unknown>)[p] = '내가 할게. 비켜 봐.';
     const r = validateGrowthData(GROWTH, { ...base(), incidentLines: lines });
     expect(r.warnings.some(w => w.startsWith(`inc.${d.id}.handoff.${p}`) && w.includes('존댓말'))).toBe(true);
+  });
+});
+
+describe('숙련 편의: 설명만 있고 효과가 없는 것을 잡는다', () => {
+  it('코드가 구역과 id 로 읽는 편의는 통과하고, 읽지 않거나 다른 구역에서만 읽는 편의는 이름을 돌려준다', () => {
+    const perks = { grill: [{ id: 'queue1' }, { id: 'lowAlert' }], drink: [{ id: 'twoCups' }] };
+    const code = "const a = perk('grill', 'queue1'), b = uses('grill', 'twoCups'), lowAlert = 1;";
+    expect(unreadPerks(perks, code)).toEqual(['grill.lowAlert', 'drink.twoCups']);
   });
 });

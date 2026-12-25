@@ -395,8 +395,8 @@ scenes.me = {
           menuText(stationName(st), 48, y + 34, FS.lg, UI.ink, 'left', true, 292 - lw - 12);
           uiBar(48, y + 60, 292, 12, lp.need > 0 ? lp.into / lp.need : 1, UI.mint); // 막대는 칸 전체 폭, 숫자는 그 아래: 서로 덮지 않는다
           menuText(lp.need > 0 ? `${lp.into} / ${lp.need}` : 'MAX', 340, y + 92, FS.xs, UI.ink2, 'right', false, 292);
-          (M.perks[st] || []).slice(0, 3).forEach((p, k) => {
-            const x = 364 + k * 104, has = lp.level >= p.level;
+          (M.perks[st] || []).slice(0, 3).forEach((p, k, all) => { // 편의가 하나나 둘인 구역은 오른쪽에 맞춘다: Lv.6 칸이 한 줄로 선다
+            const x = 364 + (3 - all.length + k) * 104, has = lp.level >= p.level;
             ctx.fillStyle = has ? UI.brandL : UI.off; ctx.beginPath(); ctx.roundRect(x, y + 24, 96, 68, R.sm); ctx.fill();
             if (has) { uiIcon('check', x + 48, y + 46, 20, UI.ink); menuText(fmt(T.perkLock, { n: p.level }), x + 48, y + 74, FS.xs, UI.ink, 'center', true); }
             else { uiIcon('lock', x + 48, y + 46, 20, UI.ink2); menuText(fmt(T.perkLock, { n: p.level }), x + 48, y + 74, FS.xs, UI.ink2, 'center'); }
