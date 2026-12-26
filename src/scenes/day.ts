@@ -25,6 +25,7 @@ import { btn, dating, drawChibi, drawPortrait, enter, enterEnd, header, menuTag,
 import { AFTER, afterFit } from '../render/after-layout';
 import { forTense, pickArc } from '../narrative/arc';
 import { scenes } from './registry';
+import { persist } from '../save/save';
 import { FS, LW, R, SP } from '../render/tokens';
 import { uiText } from '../settings/index';
 // 장면: 파트너 선택, 마감 후 선택 (+ 메뉴 화면이 같이 쓰는 작은 부품)
@@ -114,7 +115,7 @@ scenes.after = { // 마감 후: 누구와 시간을 보낼까
   act(id: string) {
     const a = G.state.after, sv = G.state.save, acts = afterActs();
     if (id[0] === 'k') { const x = acts[Number(id[1]) - 1]; if (!x) return; id = x.id; }
-    if (id === 'no') { if (!a.request) return; const cr = STORY.crew[a.request.id]; a.said = { id: a.request.id, text: (bm(a.request.id) && cr.laterB) || cr.later }; a.request = null; sfx.tap(); return; }
+    if (id === 'no') { if (!a.request) return; const cr = STORY.crew[a.request.id]; a.said = { id: a.request.id, text: (bm(a.request.id) && cr.laterB) || cr.later }; a.request = null; if (sv.closing) { sv.closing.request = null; persist(); } sfx.tap(); return; } // 거절은 확정: 새로 고침해도 같은 제안이 돌아오지 않는다
     if (id === 'back') { a.mode = 'main'; sfx.tap(); return; }
     if (id === 'me') { openMe('after'); return; }
     if (id === 'shop') { openShop('after'); return; }
