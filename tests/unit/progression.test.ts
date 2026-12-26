@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   canPickFocus, canSwapRider, riderSwapsLeft,
-  addXp, blankGrowth, dayWork, dayXp, emptyTally, gradeAvg, hasPerk, hasUnlock, levelOf, levelProgress, masterySum, migrateGrowth, perkOf, perksOf, rankByWork, reviewPromotion, reviewRelief,
+  addXp, blankGrowth, dayWork, dayXp, emptyTally, gradeAvg, gradeAvgName, hasPerk, hasUnlock, levelOf, levelProgress, masterySum, migrateGrowth, perkOf, perksOf, rankByWork, reviewPromotion, reviewRelief,
   shiftDef, shiftLength, staminaAfter, unlockRank, unlocksOf, zeroXp,
 } from '../../src/game/progression';
 import { dayLength, peakLength } from '../../src/game/calendar';
@@ -171,6 +171,13 @@ describe('승진 심사', () => {
   it('이번 주 등급이 없으면 평균은 0', () => {
     expect(gradeAvg([], P.gradePoints)).toBe(0);
     expect(gradeAvg(['S', 'A', 'B', 'C', 'D'], P.gradePoints)).toBe(2);
+  });
+  it('주간 평가의 평균 이름은 반올림해 올라가면 \'-\'가 붙는다: 명찰 문구의 \'평균 A 이상\'과 어긋나지 않게', () => {
+    expect(gradeAvgName(['A', 'A', 'A', 'A', 'B'], P.gradePoints)).toBe('A-'); // 2.8: 명찰 문구 기준(3.0)에 못 미친다
+    expect(gradeAvgName(['A', 'A', 'A', 'A', 'A'], P.gradePoints)).toBe('A');
+    expect(gradeAvgName(['S', 'A', 'A', 'A', 'A'], P.gradePoints)).toBe('A'); // 3.2: A 를 넘으면 그대로
+    expect(gradeAvgName(['B', 'B', 'B', 'B', 'A'], P.gradePoints)).toBe('B');
+    expect(gradeAvgName([], P.gradePoints)).toBe('-');
   });
 });
 

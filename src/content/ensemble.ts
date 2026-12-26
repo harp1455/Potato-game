@@ -518,7 +518,7 @@ STORY.ensemble.push(
   } },
 
   // E15 갈등→화해: 같은 사람을 좋아하는 친구 둘
-  { id: 'ens_rivals_friends', slot: 'card', cast: ['minjun', 'daeheon'], when: `heart@minjun>=12,heart@daeheon>=12,rival(daeheon,minjun)>=2,partner=none,route@minjun!=friend,route@daeheon!=friend,${calm('minjun', 'daeheon')}`, once: true, card: { label: '대헌이 민준을 불렀다' }, loc: 'alley', place: '뒷문 골목', nodes: [
+  { id: 'ens_rivals_friends', slot: 'card', cast: ['minjun', 'daeheon'], when: `heart@minjun>=12,heart@daeheon>=12,partner=none,route@minjun!=friend,route@daeheon!=friend,${calm('minjun', 'daeheon')}`, once: true, card: { label: '대헌이 민준을 불렀다' }, loc: 'alley', place: '뒷문 골목', nodes: [
     { n: '쓰레기봉투를 든 {name} 앞으로 대헌이 민준의 팔을 끌고 나온다. 민준은 끌려 나오면서도 앞치마를 갠다.' },
     { s: 'daeheon', t: '야 하민준! 우리 이거 정정당당하게 하자!', f: 'happy' },
     { s: 'minjun', t: '…뭘?', f: 'neutral' },

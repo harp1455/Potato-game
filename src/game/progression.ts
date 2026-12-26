@@ -114,6 +114,16 @@ export function gradeAvg(grades: readonly string[], points: Record<string, numbe
   return grades.length ? grades.reduce((a, g) => a + (points[g] || 0), 0) / grades.length : 0;
 }
 
+/**
+ * 평균 등급의 이름: 가장 가까운 등급, 그 등급에 못 미치면 뒤에 '-' (A·A·A·A·B 는 2.8 이라 'A-').
+ * 명찰 문구처럼 '평균 A 이상'을 원점수로 재는 판정과 화면이 어긋나지 않게 한다. 등급이 없으면 '-'.
+ */
+export function gradeAvgName(grades: readonly string[], points: Record<string, number>): string {
+  if (!grades.length) return '-';
+  const avg = gradeAvg(grades, points), near = Object.entries(points).sort((a, b) => Math.abs(a[1] - avg) - Math.abs(b[1] - avg) || b[1] - a[1])[0];
+  return near[0] + (avg < near[1] - 1e-9 ? '-' : '');
+}
+
 /** 승진 심사에 넣는 것. */
 export interface ReviewInput { rank: number; workPts: number; xp: XpMap; grades: readonly string[]; fails: number }
 /** 조건 하나: 지금 값, 기준, 통과 여부. */

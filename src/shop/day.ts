@@ -641,6 +641,7 @@ function finishDay(d: Loose) {
   const r = closeDay(sv, { totalDay: totalDay(sv), week: sv.week, len: d.shift, diff: d.diff, grade, tips: d.tips, partner: d.partner, rider: d.riderPts > 0 ? d.rider : null, tally: d.tally, goalTally: goalTally(d, grade), goal: d.goal, mods: d.mods, incidentHappened: happened },
     d.partner ? sv.count[d.partner] || 0 : 0, GROWTH);
   Object.assign(sv, r.save);
+  if (plan && def && def.timing === 'after') sv.today = plan; // 마감 후 사건(회식)은 그날 계획이 끝까지 있어야 한다: 이어하기가 회식을 되찾고, 옆자리 보상이 회식 몫(친밀)으로 간다. 하루를 닫을 때 지운다 (vn.ts endDay)
   if (d.extraIn) { r.report.pay = { ...r.report.pay, extra: r.report.pay.extra + d.extraIn, total: r.report.pay.total + d.extraIn }; } // 출근 때 이미 주급에 들어간 사건 수당도 그날 정산에 보인다 (지갑·주급에는 다시 더하지 않는다)
   const insp = modsOf(d.mods as Mod[], 'inspection')[0], inspect = insp ? incSay('hq_inspection', r.report.flags.includes(insp.flagPass) ? 'pass' : 'fail', null) : null;
   for (const id of Object.keys(r.report.aff)) if (sv.aff[id] !== undefined) sv.aff[id] += r.report.aff[id];

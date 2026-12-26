@@ -161,7 +161,7 @@ await p.evaluate(({ O, SHOP }) => {
     const sv = g.state.save;
     if (sv && sv.aff) {
       const day = tot(sv);
-      for (const c of CREW) { if (sv.seen && sv.seen[c] >= 9 && B.relDay[c + ':story9'] === undefined) B.relDay[c + ':story9'] = day; const r = gb.relIdx(sv.aff[c]); for (let k = 0; k <= r; k++) if (B.relDay[c + ':' + k] === undefined) B.relDay[c + ':' + k] = day; const ro = sv.route && sv.route[c]; if (ro && ro !== 'none' && B.routeDay[c + ':' + ro] === undefined) B.routeDay[c + ':' + ro] = day; }
+      for (const c of CREW) { if (sv.seen && sv.seen[c] >= 9 && B.relDay[c + ':story9'] === undefined) B.relDay[c + ':story9'] = day; const r = gb.relIdx(sv.aff[c], c); for (let k = 0; k <= r; k++) if (B.relDay[c + ':' + k] === undefined) B.relDay[c + ':' + k] = day; const ro = sv.route && sv.route[c]; if (ro && ro !== 'none' && B.routeDay[c + ':' + ro] === undefined) B.routeDay[c + ':' + ro] = day; }
     }
   };
   B.buy = function () {
@@ -206,7 +206,7 @@ const fin = await p.evaluate(() => {
   return {
     scene: g.scene, steps: B.steps, stalls: B.stalls, forced: B.forced, relDay: B.relDay, routeDay: B.routeDay, answered: B.answered, days: B.days,
     save: { week: sv.week, day: sv.day, rank: sv.rank, wallet: sv.wallet, aff: sv.aff, seen: sv.seen, route: sv.route, bond: sv.bond, arcSeen: sv.arcSeen, ensSeen: sv.ensSeen, daily: sv.daily, before: sv.before, weekend: sv.weekend, dates: sv.dates, inc: sv.inc && { count: sv.inc.count }, flags: Object.keys(sv.flags).length },
-    rel: Object.fromEntries(Object.keys(sv.aff).map(c => [c, gb.relIdx(sv.aff[c])])),
+    rel: Object.fromEntries(Object.keys(sv.aff).map(c => [c, gb.relIdx(sv.aff[c], c)])),
     arcAll, evAll, ensAll: (gb.STORY.ensemble || []).filter(e => !e.pending && Array.isArray(e.nodes) && e.nodes.length).map(e => e.id),
   };
 });

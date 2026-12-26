@@ -278,7 +278,7 @@ function endDay() {
   A.closeDay(sum.partner || null, sum.rider || null); // 축 정리(근무·배달·사건에서 오른 몫), 같이 일한 크루의 서운함, 기한 지난 약속
   G.state.after = null;
   sv.stamina = clamp(sv.stamina - (tune.staminaDayCost + shiftDef(sum.len || 'normal', PROGRESSION).staminaCostAdd) + tune.staminaSleep, 1, 5); // 짧은 근무는 덜 지친다
-  sv.day++; sv.closing = null; persist();
+  sv.day++; sv.today = null; sv.closing = null; persist();
   if (sv.day > tune.weekDays) G.scene = 'results'; else goMorning();
 }
 /**

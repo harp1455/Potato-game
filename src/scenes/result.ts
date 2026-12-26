@@ -9,7 +9,7 @@ import { drawStar } from '../render/figures';
 import { zone } from '../input/input';
 import { sfx } from '../audio/sfx';
 import { burst, flyTo, fxClock, shake } from '../render/fx';
-import { CREW_IDS, bm, byCloseness, relStage } from '../relationship/rel';
+import { CREW_IDS, RIDERS, bm, byCloseness, relStage } from '../relationship/rel';
 import { GRADES, GRADE_COLOR } from '../shop/calendar';
 import { fill } from '../narrative/text';
 import { ITEMS, itemName, priceOf } from '../shop/day';
@@ -23,7 +23,7 @@ import { uiText } from '../settings/index';
 import { uiBar } from '../render/art';
 import { GU, PROGRESSION, fmt, incInfo, pp, stationName } from '../shop/growth';
 import { openPayday } from './growth';
-import { levelProgress } from '../game/progression';
+import { gradeAvgName, levelProgress } from '../game/progression';
 import { STATION_IDS } from '../game/growth-types';
 import type { GoalDef } from '../game/growth-types';
 import { perfectBonus } from '../game/rating';
@@ -200,7 +200,7 @@ scenes.results = { // 주간 평가: 한 주가 끝날 때마다 나오고, 다�
     menuTop(`${sv.week}주차 주간 평가`, `${sv.name} · 누적 매출 ${won(sv.total)}`, UI.mintL, 330);
     enter(stagger(0));
     uiCard(24, 136, 672, 290);
-    const avg = sv.grades.length ? GRADES[Math.round(sv.grades.reduce((a, g) => a + GRADES.indexOf(g), 0) / sv.grades.length)] : '-';
+    const avg = gradeAvgName(sv.grades, PROGRESSION.gradePoints); // 반올림해 올라간 평균은 'A-': 명찰 문구의 '평균 A 이상'은 원점수로 잰다
     fillRect(56, 312, 608, 1.5, UI.line); fillRect(359, 330, 1.5, 76, UI.line);
     menuText('평균', 208, 348, FS.xs, UI.ink2, 'center'); text(`${avg} 등급`, 208, 386, FS.lg, UI.ink, 'center', true);
     menuText('이번 주 매출', 512, 348, FS.xs, UI.ink2, 'center'); uiNum(won(sv.sales * easeOut((t - 0.5) / 1)), 512, 386, FS.xl, UI.ink, 'center', 284); // 가운데 세로줄을 덮지 않는 폭
@@ -212,11 +212,11 @@ scenes.results = { // 주간 평가: 한 주가 끝날 때마다 나오고, 다�
       enter(stagger(i + 2));
       uiCard(x, y, 216, 182, { r: UI.rBtn });
       drawPortrait(id, k >= 2 ? 'smile' : 'neutral', x + 8, y + 8, 200, 100, null, { shadow: 0, r: R.sm });
-      text(cr.name, x + 16, y + 132, FS.sm, UI.ink, 'left', true); text(`같이 근무 ${sv.count[id]}회`, x + 200, y + 132, FS.xs, UI.ink2, 'right');
+      text(cr.name, x + 16, y + 132, FS.sm, UI.ink, 'left', true); text(RIDERS.includes(id) ? `배달 동행 ${sv.rideCount[id] || 0}회` : `같이 근무 ${sv.count[id] || 0}회`, x + 200, y + 132, FS.xs, UI.ink2, 'right'); // 라이더는 파트너가 아니라 배달을 같이 뛴 날을 센다 (내 정보의 호흡과 같은 집계)
       relLine(id, x + 16, y + 158);
       enterEnd();
     });
-    const top = byCloseness(CREW_IDS.filter(id => sv.count[id] > 0))[0];
+    const top = byCloseness(CREW_IDS.filter(id => (RIDERS.includes(id) ? sv.rideCount[id] : sv.count[id]) > 0))[0]; // 같이 일한 크루(라이더는 배달 동행) 가운데 가장 가까운 사람이 한마디
     enter(stagger(8));
     uiCard(24, 842, 672, 150);
     if (top) {
