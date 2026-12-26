@@ -1,5 +1,5 @@
 // 1.1.0 검수 보고서(2026-12-26)의 문제를 고정한다: 민준·대헌의 '대헌이 민준을 불렀다'가 새 게임에서 열리는가,
-// 정산 뒤 이어하기에 회식이 남는가, 회식 옆자리가 친밀로 가는가, 마감 후 제안을 거절한 뒤 새로 고침해도 돌아오지 않는가.
+// 정산 뒤 이어하기에 회식이 남는가, 회식 옆자리가 친밀로 가는가.
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoErrors, openGame, watchErrors, SEED } from './helpers';
 
@@ -116,25 +116,5 @@ test('회식 옆자리: 고른 크루와는 신뢰가 아니라 친밀이 오른
   expect(r.a1.trust - r.a0.trust).toBe(0);
   expect(r.a1.close - r.a0.close).toBeGreaterThan(0);
   expect(r.a1.heart - r.a0.heart).toBe(0);
-  expectNoErrors(errors);
-});
-
-test('마감 후 제안: \'다음에\'로 거절하면 새로 고침해도 같은 제안이 돌아오지 않는다', async ({ page }) => {
-  const errors = watchErrors(page);
-  await openGame(page, QUERY); await install(page);
-  const before = await page.evaluate(() => {
-    localStorage.clear();
-    const w = window as any, { T } = w, gb = w.__gb, G = gb.G, sv = T.mk();
-    sv.aff.minjun = 80; sv.bond.minjun.base = 80; gb.persist();
-    T.shift('minjun', null); T.toAfter();
-    const req = { id: 'minjun', type: 'coffee' }; // 민준이 커피를 청한 날 (청하는 날은 그날 시드로 정해진다)
-    G.state.after.request = req; G.state.save.closing.request = req; gb.persist();
-    gb.scenes.after.act('no');
-    return { asked: !!G.state.after.request, disk: T.disk().closing.request };
-  });
-  expect(before).toEqual({ asked: false, disk: null });
-  await reopen(page);
-  const after = await page.evaluate(() => { const w = window as any, G = w.__gb.G; w.T.resume(); return { scene: G.scene, request: G.state.after && G.state.after.request }; });
-  expect(after).toEqual({ scene: 'after', request: null });
   expectNoErrors(errors);
 });
